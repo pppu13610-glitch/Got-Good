@@ -19,7 +19,9 @@ export const DEFAULT_SETTINGS: GameSettings = {
   musicTrack: 'just-the-two-of-us',
   playerCharacter: 'tea-artisan',
   isMuted: false,
-  ambience: 'none',
+  ambience: 'breeze',
+  ambienceSoundEnabled: false,
+  timeOfDay: 'morning',
   graphicsQuality: 'high',
   resolutionScale: 'hd-plus',
   shadowsEnabled: true,
@@ -229,9 +231,20 @@ export function migrateSettingsPayload(raw: unknown): GameSettings {
     ambience:
       parsed.ambience === 'rain' ||
       parsed.ambience === 'breeze' ||
-      parsed.ambience === 'none'
+      parsed.ambience === 'strong-wind' ||
+      parsed.ambience === 'fan'
         ? parsed.ambience
         : DEFAULT_SETTINGS.ambience,
+    ambienceSoundEnabled:
+      typeof parsed.ambienceSoundEnabled === 'boolean'
+        ? parsed.ambienceSoundEnabled
+        : (parsed.ambience as string) === 'rain' || (parsed.ambience as string) === 'breeze'
+          ? true
+          : DEFAULT_SETTINGS.ambienceSoundEnabled,
+    timeOfDay:
+      parsed.timeOfDay === 'night' || parsed.timeOfDay === 'morning'
+        ? parsed.timeOfDay
+        : DEFAULT_SETTINGS.timeOfDay,
     graphicsQuality:
       parsed.graphicsQuality === 'low' ||
       parsed.graphicsQuality === 'medium' ||

@@ -1,5 +1,34 @@
-import {GuestCharacter, GuestOrder} from '../types/tea';
+import {GuestCharacter, GuestOrder, TimeOfDay} from '../types/tea';
 import {getUnlockedTeas} from './progression';
+
+function makePortraitSvgDataUrl(
+  bgHex: string,
+  skinHex: string,
+  hairHex: string,
+  coatHex: string,
+  accentHex: string,
+  accessory: 'none' | 'cap' | 'headset' | 'nurse' | 'glasses' | 'scarf' = 'none',
+): string {
+  const extraHead =
+    accessory === 'cap'
+      ? `<path d="M22 30 Q40 12 58 30 Z" fill="${accentHex}"/><rect x="18" y="28" width="44" height="5" rx="2.5" fill="${coatHex}"/>`
+      : accessory === 'nurse'
+        ? `<path d="M25 26 L55 26 L51 15 L29 15 Z" fill="#ffffff" stroke="${accentHex}" stroke-width="1.5"/><rect x="38" y="18" width="4" height="7" fill="#d45d5d"/><rect x="36.5" y="19.5" width="7" height="4" fill="#d45d5d"/>`
+        : accessory === 'headset'
+          ? `<path d="M20 42 C20 22 60 22 60 42" fill="none" stroke="${accentHex}" stroke-width="4"/><rect x="15" y="37" width="7" height="14" rx="3" fill="${accentHex}"/><rect x="58" y="37" width="7" height="14" rx="3" fill="${accentHex}"/>`
+          : '';
+  const extraFace =
+    accessory === 'glasses'
+      ? `<circle cx="32.5" cy="43" r="5" fill="none" stroke="#362c26" stroke-width="1.6"/><circle cx="47.5" cy="43" r="5" fill="none" stroke="#362c26" stroke-width="1.6"/><line x1="37.5" y1="43" x2="42.5" y2="43" stroke="#362c26" stroke-width="1.5"/>`
+      : '';
+  const extraNeck =
+    accessory === 'scarf'
+      ? `<path d="M24 62 Q40 70 56 62 L58 74 Q40 80 22 74 Z" fill="${accentHex}"/>`
+      : '';
+
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><rect width="80" height="80" fill="${bgHex}"/><circle cx="40" cy="42" r="22" fill="${hairHex}"/><path d="M12 80 C14 61 66 61 68 80 Z" fill="${coatHex}"/><path d="M31 62 L40 74 L49 62 Z" fill="#f7f2e8"/>${extraNeck}<ellipse cx="40" cy="43" rx="14.5" ry="16" fill="${skinHex}"/><path d="M24 38 C24 23 56 23 56 38 C50 31 30 31 24 38 Z" fill="${hairHex}"/><circle cx="33" cy="43" r="2.2" fill="#2d221c"/><circle cx="47" cy="43" r="2.2" fill="#2d221c"/><circle cx="29" cy="48" r="2.4" fill="#e5978d" opacity="0.48"/><circle cx="51" cy="48" r="2.4" fill="#e5978d" opacity="0.48"/><path d="M36 51 Q40 54 44 51" fill="none" stroke="#7c4738" stroke-width="1.8" stroke-linecap="round"/>${extraFace}${extraHead}</svg>`;
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+}
 
 export const GUESTS: GuestCharacter[] = [
   {
@@ -9,6 +38,7 @@ export const GUESTS: GuestCharacter[] = [
     portraitUrl: '/src/assets/images/guest_somo_human_1795781410921.jpg',
     fallbackInitial: 'ส',
     accentBg: '#D8E0D4',
+    shiftPreference: 'any',
   },
   {
     id: 'elara',
@@ -17,6 +47,7 @@ export const GUESTS: GuestCharacter[] = [
     portraitUrl: '/src/assets/images/guest_writer_1795626509986.jpg',
     fallbackInitial: 'อ',
     accentBg: '#E4DFD4',
+    shiftPreference: 'any',
   },
   {
     id: 'malee',
@@ -25,6 +56,7 @@ export const GUESTS: GuestCharacter[] = [
     portraitUrl: '/src/assets/images/guest_grandma_1795626510510.jpg',
     fallbackInitial: 'ม',
     accentBg: '#E7E3D8',
+    shiftPreference: 'day',
   },
   {
     id: 'non',
@@ -33,6 +65,7 @@ export const GUESTS: GuestCharacter[] = [
     portraitUrl: '/src/assets/images/guest_non_architect_1795859226814.jpg',
     fallbackInitial: 'น',
     accentBg: '#DDE0E3',
+    shiftPreference: 'any',
   },
   {
     id: 'milin',
@@ -41,6 +74,7 @@ export const GUESTS: GuestCharacter[] = [
     portraitUrl: '/src/assets/images/guest_milin_student_1795859228444.jpg',
     fallbackInitial: 'ล',
     accentBg: '#DAE4D8',
+    shiftPreference: 'day',
   },
   {
     id: 'somchai',
@@ -49,6 +83,7 @@ export const GUESTS: GuestCharacter[] = [
     portraitUrl: '/src/assets/images/guest_somchai_grandpa_1795859229126.jpg',
     fallbackInitial: 'ช',
     accentBg: '#EBDCCB',
+    shiftPreference: 'day',
   },
   {
     id: 'kiryu',
@@ -57,6 +92,7 @@ export const GUESTS: GuestCharacter[] = [
     portraitUrl: '/src/assets/images/guest_kiryu_musician_1795859230534.jpg',
     fallbackInitial: 'ค',
     accentBg: '#E5D6D8',
+    shiftPreference: 'any',
   },
   {
     id: 'ploysai',
@@ -65,6 +101,7 @@ export const GUESTS: GuestCharacter[] = [
     portraitUrl: '/src/assets/images/guest_ploysai_florist_1795859230160.jpg',
     fallbackInitial: 'พ',
     accentBg: '#EBDDD9',
+    shiftPreference: 'day',
   },
   {
     id: 'pheem',
@@ -73,6 +110,7 @@ export const GUESTS: GuestCharacter[] = [
     portraitUrl: '/src/assets/images/guest_pheem_vet_1795859252991.jpg',
     fallbackInitial: 'ภ',
     accentBg: '#D8E1EA',
+    shiftPreference: 'any',
   },
   {
     id: 'meilin',
@@ -81,6 +119,7 @@ export const GUESTS: GuestCharacter[] = [
     portraitUrl: '/src/assets/images/guest_meilin_pastry_1795859253412.jpg',
     fallbackInitial: 'ห',
     accentBg: '#EAE0D2',
+    shiftPreference: 'any',
   },
   {
     id: 'win',
@@ -89,6 +128,7 @@ export const GUESTS: GuestCharacter[] = [
     portraitUrl: '/src/assets/images/guest_win_photographer_1795859254147.jpg',
     fallbackInitial: 'ว',
     accentBg: '#DCE2D5',
+    shiftPreference: 'any',
   },
   {
     id: 'chandra',
@@ -97,6 +137,7 @@ export const GUESTS: GuestCharacter[] = [
     portraitUrl: '/src/assets/images/guest_chandra_music_1795859254499.jpg',
     fallbackInitial: 'จ',
     accentBg: '#E6D9E1',
+    shiftPreference: 'day',
   },
   {
     id: 'tea-master',
@@ -105,6 +146,7 @@ export const GUESTS: GuestCharacter[] = [
     portraitUrl: '/src/assets/images/guest_teamaster_classic_1795860705619.jpg',
     fallbackInitial: 'อ',
     accentBg: '#D4DFD1',
+    shiftPreference: 'any',
   },
   {
     id: 'spirit-blossom-kindred',
@@ -113,6 +155,7 @@ export const GUESTS: GuestCharacter[] = [
     portraitUrl: '/src/assets/images/guest_kindred_spirit_1795860705820.jpg',
     fallbackInitial: 'ค',
     accentBg: '#EAD9EC',
+    shiftPreference: 'any',
   },
   {
     id: 'mococo-abyssgard',
@@ -121,6 +164,7 @@ export const GUESTS: GuestCharacter[] = [
     portraitUrl: '/src/assets/images/guest_mococo_girl_1795860705637.jpg',
     fallbackInitial: 'ม',
     accentBg: '#F2DCE4',
+    shiftPreference: 'any',
   },
   {
     id: 'diego-body',
@@ -129,6 +173,7 @@ export const GUESTS: GuestCharacter[] = [
     portraitUrl: '/src/assets/images/guest_diego_dapper_1795860706465.jpg',
     fallbackInitial: 'ด',
     accentBg: '#DADDE2',
+    shiftPreference: 'any',
   },
   {
     id: 'cicada-suit-v2',
@@ -137,6 +182,96 @@ export const GUESTS: GuestCharacter[] = [
     portraitUrl: '/src/assets/images/guest_cicada_agent_1795860705872.jpg',
     fallbackInitial: 'ซ',
     accentBg: '#DCD7E3',
+    shiftPreference: 'any',
+  },
+  // === ลูกค้าใหม่ประจำวันและนักเดินทางสายชาโลก ===
+  {
+    id: 'fahsai',
+    name: 'คุณฟ้าใส',
+    role: 'พนักงานร้านหนังสือเดินทาง',
+    portraitUrl: '/src/assets/images/guest_fahsai_bookstore_1796055774191.jpg',
+    fallbackInitial: 'ฟ',
+    accentBg: '#DCE7EA',
+    shiftPreference: 'day',
+  },
+  {
+    id: 'kenji',
+    name: 'คุณเคนจิ',
+    role: 'ช่างซ่อมนาฬิกาวินเทจ',
+    portraitUrl: '/src/assets/images/guest_kenji_watchmaker_1796055773100.jpg',
+    fallbackInitial: 'ค',
+    accentBg: '#E5DFD3',
+    shiftPreference: 'any',
+  },
+  {
+    id: 'niran',
+    name: 'คุณนิรันดร์',
+    role: 'นักเล่านิทานประจำห้องสมุด',
+    portraitUrl: '/src/assets/images/guest_niran_storyteller_1796055773964.jpg',
+    fallbackInitial: 'ร',
+    accentBg: '#EAE1D8',
+    shiftPreference: 'any',
+  },
+  // === ลูกค้ากะกลางคืน (เฉพาะตอนกลางคืนเท่านั้น) ===
+  {
+    id: 'khao-hom',
+    name: 'พยาบาลข้าวหอม',
+    role: 'พยาบาลเวรดึกโรงพยาบาลใกล้บ้าน',
+    portraitUrl: '/src/assets/images/guest_khaohom_nurse_1796055775435.jpg',
+    fallbackInitial: 'ข',
+    accentBg: '#D5E1EC',
+    shiftPreference: 'night',
+    shiftBadge: 'เฉพาะตอนกลางคืน',
+  },
+  {
+    id: 'lung-lek',
+    name: 'ลุงเล็ก',
+    role: 'คนขับแท็กซี่กะดึก',
+    portraitUrl: '/src/assets/images/guest_lunglek_driver_1796055775762.jpg',
+    fallbackInitial: 'ล',
+    accentBg: '#E2DDD4',
+    shiftPreference: 'night',
+    shiftBadge: 'เฉพาะตอนกลางคืน',
+  },
+  {
+    id: 'dj-midnight',
+    name: 'ดีเจมิดไนท์',
+    role: 'นักจัดรายการวิทยุรอบเที่ยงคืน',
+    portraitUrl: '/src/assets/images/guest_djmidnight_radio_1796055776039.jpg',
+    fallbackInitial: 'ม',
+    accentBg: '#DFD7E8',
+    shiftPreference: 'night',
+    shiftBadge: 'เฉพาะตอนกลางคืน',
+  },
+  {
+    id: 'chef-pao',
+    name: 'เชฟเปา',
+    role: 'พ่อครัวร้านราเมนโต้รุ่ง',
+    portraitUrl: '/src/assets/images/guest_chefpao_ramen_1796055915137.jpg',
+    fallbackInitial: 'ป',
+    accentBg: '#EADCD1',
+    shiftPreference: 'night',
+    shiftBadge: 'เฉพาะตอนกลางคืน',
+  },
+  {
+    id: 'dr-dao',
+    name: 'ดร.ดาริน',
+    role: 'นักดาราศาสตร์หอดูดาว',
+    portraitUrl: '/src/assets/images/guest_drdao_astronomer_1796055915535.jpg',
+    fallbackInitial: 'ด',
+    accentBg: '#D8DCE8',
+    shiftPreference: 'night',
+    shiftBadge: 'เฉพาะตอนกลางคืน',
+  },
+  {
+    id: 'sompong-guard',
+    name: 'พี่สมปอง',
+    role: 'เจ้าหน้าที่ลาดตระเวนยามค่ำคืน',
+    portraitUrl: '/src/assets/images/guest_sompong_guard_1796055916809.jpg',
+    fallbackInitial: 'ส',
+    accentBg: '#D9E0D8',
+    shiftPreference: 'night',
+    shiftBadge: 'เฉพาะตอนกลางคืน',
   },
 ];
 
@@ -594,7 +729,7 @@ const ORDER_TEMPLATES: OrderTemplate[] = [
     minLevel: 1,
     requestTemplate:
       'ช่วงพักเวรรักษาความปลอดภัย ขอสั่ง「{tea}」จากเมนูช่วยตื่นตัวสักแก้วครับ',
-    preferredTeaIds: ['thai-tea', 'earl-grey', 'darjeeling-black'],
+    preferredTeaIds: ['thai-tea', 'earl-grey', 'darjeeling-black', 'english-breakfast'],
     happyReply: 'เข้มข้นถึงใจและชัดเจนดีมากครับ พร้อมกลับไปปฏิบัติหน้าที่ต่อแล้ว',
     gentleReply: 'รสชาติดีใช้ได้เลยครับ ขอบคุณมากเจ้าของร้าน',
   },
@@ -603,10 +738,161 @@ const ORDER_TEMPLATES: OrderTemplate[] = [
     minLevel: 3,
     requestTemplate:
       'ขอสั่ง「{tea}」ร้อนรสหนักแน่นจากเมนูร้านสักถ้วยครับ',
-    preferredTeaIds: ['tieguanyin-oolong', 'uji-roasted-matcha', 'gyokuro-green'],
+    preferredTeaIds: ['tieguanyin-oolong', 'uji-roasted-matcha', 'gyokuro-green', 'yunnan-puerh'],
     preferredTemp: 'hot',
     happyReply: 'หนักแน่นและนิ่งสงบดีมากครับ สมกับเป็นร้านชามืออาชีพ',
     gentleReply: 'ดื่มง่ายและสดชื่นขึ้นเยอะเลยครับ ไว้จะแวะมาใหม่',
+  },
+
+  // === ลูกค้าใหม่ช่วงวัน ===
+  {
+    guestId: 'fahsai',
+    minLevel: 1,
+    requestTemplate:
+      'เพิ่งจัดชั้นหนังสือท่องเที่ยวเสร็จค่ะ เห็นป้ายเมนูมี「{tea}」เลยแวะมาชิมกลิ่นอายต่างแดนสักแก้ว!',
+    preferredTeaIds: [
+      'moroccan-mint',
+      'korean-yuja',
+      'turkish-apple-tea',
+      'egyptian-hibiscus',
+      'english-breakfast',
+    ],
+    preferredToppings: ['honey', 'mint', 'ice'],
+    happyReply: 'กลิ่นหอมเหมือนได้ออกเดินทางรอบโลกเลยค่ะ! ประทับใจมากค่ะ~',
+    gentleReply: 'นุ่มนวลสบายใจดีจัง มีแรงกลับไปจัดร้านหนังสือต่อแล้วค่ะ',
+  },
+  {
+    guestId: 'kenji',
+    minLevel: 1,
+    requestTemplate:
+      'พักสายตาจากฟันเฟืองนาฬิกาสักครู่ครับ ขอสั่ง「{tea}」อุ่นๆ กลิ่นประณีตจากเมนูสักถ้วย',
+    preferredTeaIds: [
+      'longjing-dragonwell',
+      'vietnamese-lotus',
+      'jasmine-silver-needle',
+      'yunnan-puerh',
+      'dongding-oolong',
+    ],
+    preferredTemp: 'hot',
+    happyReply: 'อุณหภูมิและเวลาชงเที่ยงตรงเหมือนกลไกนาฬิกาชั้นดีเลยครับ ยอดเยี่ยม!',
+    gentleReply: 'หอมละมุนสงบใจดีครับ ขอบคุณมากครับ',
+  },
+  {
+    guestId: 'niran',
+    minLevel: 1,
+    requestTemplate:
+      'วันนี้มีรอบเล่านิทานให้เด็กๆ ฟังครับ ขอสั่ง「{tea}」ชุ่มคอเติมความสดชื่นสักแก้ว',
+    preferredTeaIds: [
+      'hongkong-milk-tea',
+      'masala-chai',
+      'chrysanthemum-goji',
+      'korean-yuja',
+      'chamomile-blossom',
+    ],
+    preferredToppings: ['milk', 'honey'],
+    happyReply: 'ชุ่มคอเสียงใสพร้อมเล่านิทานทั้งวันเลยครับ ขอบคุณนะครับ!',
+    gentleReply: 'หอมนุ่มนวลดีมากครับ เด็กๆ ต้องชอบบรรยากาศร้านนี้แน่ๆ',
+  },
+
+  // === ลูกค้ากะกลางคืน (เฉพาะตอนกลางคืนเท่านั้น) ===
+  {
+    guestId: 'khao-hom',
+    minLevel: 1,
+    requestTemplate:
+      'เพิ่งลงเวรดึกจากวอร์ดค่ะ ขอสั่ง「{tea}」อุ่นสบายท้องไร้คาเฟอีนสักถ้วยนะคะ',
+    preferredTeaIds: [
+      'chamomile-blossom',
+      'chrysanthemum-goji',
+      'south-african-rooibos',
+      'korean-boricha',
+      'turkish-apple-tea',
+    ],
+    preferredTemp: 'hot',
+    preferredToppings: ['honey', 'milk'],
+    happyReply: 'อุ่นสบายตัวเหมือนได้พักหายใจเต็มปอดหลังเวรดึกเลยค่ะ ขอบคุณมากนะคะ',
+    gentleReply: 'ดื่มแล้วรู้สึกผ่อนคลายขึ้นเยอะเลยค่ะ ร้านเปิดดึกแบบนี้ช่วยฮีลใจมาก',
+  },
+  {
+    guestId: 'lung-lek',
+    minLevel: 1,
+    requestTemplate:
+      'ขับแท็กซี่รอบดึกเพิ่งส่งผู้โดยสารเสร็จ แวะพักจิบ「{tea}」เข้มๆ สักแก้วนะพ่อหนุ่ม',
+    preferredTeaIds: [
+      'hongkong-milk-tea',
+      'english-breakfast',
+      'thai-tea',
+      'masala-chai',
+      'argentina-yerba-mate',
+    ],
+    preferredToppings: ['milk', 'brown-sugar'],
+    happyReply: 'โอ้โห ตาสว่างขับปลอดภัยยันเช้าเลยล่ะ! ชงเข้มได้ใจลุงมาก!',
+    gentleReply: 'อุ่นกำลังดีเลย ขอบใจมากนะที่เปิดร้านต้อนรับคนทำงานกะดึก',
+  },
+  {
+    guestId: 'dj-midnight',
+    minLevel: 1,
+    requestTemplate:
+      'กำลังจะเข้ารายการวิทยุช่วงตีหนึ่งครับ ขอสั่ง「{tea}」ชุ่มคอจากเมนูไว้จิบในห้องอัดหน่อย',
+    preferredTeaIds: [
+      'moroccan-mint',
+      'korean-yuja',
+      'chrysanthemum-goji',
+      'jasmine-silver-needle',
+      'assam-gold-latte',
+    ],
+    preferredToppings: ['honey', 'lemon'],
+    happyReply: 'เสียงใสพร้อมเปิดไมค์ทักทายคนนอนดึกทั้งเมืองเลยครับ เยี่ยมมาก!',
+    gentleReply: 'ฟีลโคซี่เข้ากับเพลงแจ๊สดึกๆ มากเลยครับ ขอบคุณครับผม',
+  },
+  {
+    guestId: 'chef-pao',
+    minLevel: 1,
+    requestTemplate:
+      'เพิ่งเก็บร้านราเมนโต้รุ่งเสร็จ ขอสั่ง「{tea}」ล้างปากหอมๆ ให้ชื่นใจสักแก้วครับ!',
+    preferredTeaIds: [
+      'longjing-dragonwell',
+      'egyptian-hibiscus',
+      'moroccan-mint',
+      'vietnamese-lotus',
+      'korean-boricha',
+    ],
+    preferredToppings: ['ice', 'mint'],
+    happyReply: 'สดชื่นโล่งคอสุดๆ เลยครับ! เสียงเครื่องซักผ้ายามดึกในร้านชาก็ชวนผ่อนคลายดีนะ',
+    gentleReply: 'รสสะอาดสดชื่นมากครับ หายเหนื่อยจากการยืนหน้าเตาเลย!',
+  },
+  {
+    guestId: 'dr-dao',
+    minLevel: 1,
+    requestTemplate:
+      'คืนนี้ฟ้าเปิดกำลังส่องกล้องดูดาวค่ะ ขอสั่ง「{tea}」อุ่นๆ ถือขึ้นดาดฟ้าหอดูดาวสักถ้วย',
+    preferredTeaIds: [
+      'south-african-rooibos',
+      'masala-chai',
+      'english-breakfast',
+      'jasmine-silver-needle',
+      'yunnan-puerh',
+    ],
+    preferredTemp: 'hot',
+    preferredToppings: ['milk', 'cinnamon', 'honey'],
+    happyReply: 'หอมอุ่นทะลุลมหนาวกลางดึกเลยค่ะ ได้กำลังใจดูดาวต่อถึงรุ่งสางเลย!',
+    gentleReply: 'ละมุนนุ่มนวลเข้ากับแสงดาวคืนนี้มากค่ะ ขอบคุณนะคะ',
+  },
+  {
+    guestId: 'sompong-guard',
+    minLevel: 1,
+    requestTemplate:
+      'ออกตรวจความเรียบร้อยรอบชุมชนยามดึกครับ ขอแวะจิบ「{tea}」สักแก้วให้อบอุ่นหน่อย',
+    preferredTeaIds: [
+      'thai-tea',
+      'hongkong-milk-tea',
+      'korean-boricha',
+      'english-breakfast',
+      'yunnan-puerh',
+    ],
+    preferredTemp: 'hot',
+    preferredToppings: ['milk', 'honey'],
+    happyReply: 'เข้มข้นอุ่นท้องดีมากครับ! ไฟโคมในร้านสว่างอบอุ่นน่าแวะจริงๆ',
+    gentleReply: 'ขอบคุณมากครับ แวะพักแค่นี้ก็อุ่นใจพร้อมเดินตรวจต่อแล้ว',
   },
 ];
 
@@ -642,10 +928,17 @@ function getTemplateUnlockedCandidates(
 export function createRandomGuestOrder(
   playerLevel = 1,
   previousGuestId?: string,
+  timeOfDay: TimeOfDay = 'morning',
 ): GuestOrder {
   const unlockedTeas = getUnlockedTeas(playerLevel);
+  const guestById = new Map(GUESTS.map((g) => [g.id, g]));
+
   const eligible = ORDER_TEMPLATES.filter((t) => {
     if (t.minLevel > playerLevel) return false;
+    const guest = guestById.get(t.guestId);
+    const shift = guest?.shiftPreference ?? 'any';
+    if (timeOfDay === 'morning' && shift === 'night') return false;
+    if (timeOfDay === 'night' && shift === 'day') return false;
     return getTemplateUnlockedCandidates(t, unlockedTeas).length > 0;
   });
 
@@ -659,10 +952,20 @@ export function createRandomGuestOrder(
         ? eligible
         : [ORDER_TEMPLATES[0]];
 
-  // Uniformly pick among distinct eligible guests first so all 17 customers appear with equal variety
-  const eligibleGuestIds = Array.from(new Set(pool.map((t) => t.guestId)));
+  let pickedGuestPool = Array.from(new Set(pool.map((t) => t.guestId)));
+
+  // During night hours, strongly prioritize dedicated night-shift workers (72% weight)
+  if (timeOfDay === 'night') {
+    const nightOnlyIds = pickedGuestPool.filter(
+      (id) => guestById.get(id)?.shiftPreference === 'night',
+    );
+    if (nightOnlyIds.length > 0 && Math.random() < 0.72) {
+      pickedGuestPool = nightOnlyIds;
+    }
+  }
+
   const pickedGuestId =
-    eligibleGuestIds[Math.floor(Math.random() * eligibleGuestIds.length)];
+    pickedGuestPool[Math.floor(Math.random() * pickedGuestPool.length)];
   const guestTemplates = pool.filter((t) => t.guestId === pickedGuestId);
   const picked =
     guestTemplates[Math.floor(Math.random() * guestTemplates.length)] ??

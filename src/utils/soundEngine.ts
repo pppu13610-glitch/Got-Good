@@ -11,6 +11,9 @@ export interface ChillTrackMeta {
 export const JUST_THE_TWO_OF_US_AUDIO_URL =
   '/assets/aistudio/Grover_Washington__Jr_-_Just_the_Two_of_Us__Edit___________Bill_Withers__c940e5a8.m4a';
 
+export const HERE_WITH_ME_AUDIO_URL =
+  '/assets/aistudio/d4vd_-_Here_With_Me_44ecd027.m4a';
+
 export const SMOKE_IN_THE_GLASS_AUDIO_URL =
   '/assets/aistudio/_____-_Smoke_in_the_Glass_402718f9.m4a';
 
@@ -23,10 +26,11 @@ export const CHILL_MUSIC_TRACKS: ChillTrackMeta[] = [
     audioSrc: JUST_THE_TWO_OF_US_AUDIO_URL,
   },
   {
-    id: 'rainy-teahouse',
-    title: 'บ่ายฝนพรำในเรือนชา',
-    subtitle: 'ทำนองช้าๆ โทนอุ่นนุ่มลึกชวนผ่อนคลาย',
-    bpmLabel: '68 BPM',
+    id: 'here-with-me',
+    title: 'Here With Me',
+    subtitle: 'd4vd · ไฟล์เพลงต้นฉบับ ชิลล์อบอุ่น',
+    bpmLabel: '4:02',
+    audioSrc: HERE_WITH_ME_AUDIO_URL,
   },
   {
     id: 'twilight-lantern',
@@ -117,12 +121,15 @@ class CozySoundEngine {
   private sfxVolume = 0.9;
   private ambienceVolume = 0.75;
   private musicVolume = 0.7;
-  private ambienceMode: AmbienceMode = 'none';
+  private ambienceMode: AmbienceMode = 'breeze';
+  private ambienceSoundEnabled = false;
   private musicTrack: MusicTrackId = 'just-the-two-of-us';
 
   private ambienceGain: GainNode | null = null;
   private ambienceSource: AudioBufferSourceNode | null = null;
   private breezeLfo: OscillatorNode | null = null;
+  private fanMotorOsc: OscillatorNode | null = null;
+  private fanMotorSubOsc: OscillatorNode | null = null;
 
   private musicBusGain: GainNode | null = null;
   private musicFilter: BiquadFilterNode | null = null;
@@ -247,7 +254,7 @@ class CozySoundEngine {
       this.startMusicLoop();
     }
 
-    if (this.ambienceMode !== 'none' && this.audioUnlocked && !this.ambienceSource) {
+    if (this.ambienceSoundEnabled && this.audioUnlocked && !this.ambienceSource) {
       this.setAmbience(this.ambienceMode);
     }
   }
@@ -296,7 +303,7 @@ class CozySoundEngine {
     ) {
       this.startMusicLoop();
     }
-    if (ctx && this.ambienceMode !== 'none' && !this.ambienceSource) {
+    if (ctx && this.ambienceSoundEnabled && !this.ambienceSource) {
       this.setAmbience(this.ambienceMode);
     }
   }
@@ -316,7 +323,7 @@ class CozySoundEngine {
 
     if (this.ambienceGain && this.ctx) {
       this.ambienceGain.gain.setTargetAtTime(
-        this.isMuted || this.ambienceMode === 'none'
+        this.isMuted || !this.ambienceSoundEnabled
           ? 0
           : this.getAmbienceVolume(),
         this.ctx.currentTime,
@@ -386,7 +393,7 @@ class CozySoundEngine {
     this.isMuted = muted;
     if (this.ambienceGain && this.ctx) {
       this.ambienceGain.gain.setTargetAtTime(
-        muted || this.ambienceMode === 'none' ? 0 : this.getAmbienceVolume(),
+        muted || !this.ambienceSoundEnabled ? 0 : this.getAmbienceVolume(),
         this.ctx.currentTime,
         0.15,
       );
@@ -425,8 +432,22 @@ class CozySoundEngine {
   }
 
   private getAmbienceVolume(): number {
-    const base = this.ambienceMode === 'rain' ? 0.055 : 0.042;
+    let base = 0.042;
+    if (this.ambienceMode === 'rain') base = 0.056;
+    else if (this.ambienceMode === 'strong-wind') base = 0.064;
+    else if (this.ambienceMode === 'fan') base = 0.054;
     return base * this.masterVolume * this.ambienceVolume;
+  }
+
+  public setAmbienceSoundEnabled(enabled: boolean) {
+    this.ambienceSoundEnabled = enabled;
+    if (!enabled) {
+      this.stopAmbienceNodes();
+      return;
+    }
+    if (!this.isAudioSuppressed() && this.audioUnlocked) {
+      this.setAmbience(this.ambienceMode);
+    }
   }
 
   private getMusicBusVolume(): number {
@@ -694,7 +715,7 @@ class CozySoundEngine {
   public setAmbience(mode: AmbienceMode) {
     this.ambienceMode = mode;
     this.stopAmbienceNodes();
-    if (mode === 'none' || this.isAudioSuppressed()) return;
+    if (!this.ambienceSoundEnabled || this.isAudioSuppressed()) return;
 
     const ctx = this.ensureContext();
     if (!ctx) return;
@@ -728,7 +749,54 @@ class CozySoundEngine {
       filter.type = 'bandpass';
       filter.frequency.value = 1150;
       filter.Q.value = 0.55;
+    } else if (mode === 'strong-wind') {
+      filter.type = 'bandpass';
+      filter.frequency.value = 540;
+      filter.Q.value = 1.6;
+
+      const lfo = ctx.createOscillator();
+      const lfoGain = ctx.createGain();
+      lfo.frequency.value = 0.34;
+      lfoGain.gain.value = 340;
+      lfo.connect(lfoGain);
+      lfoGain.connect(filter.frequency);
+      lfo.start();
+      this.breezeLfo = lfo;
+    } else if (mode === 'fan') {
+      filter.type = 'bandpass';
+      filter.frequency.value = 760;
+      filter.Q.value = 0.72;
+
+      const lfo = ctx.createOscillator();
+      const lfoGain = ctx.createGain();
+      lfo.frequency.value = 0.22;
+      lfoGain.gain.value = 115;
+      lfo.connect(lfoGain);
+      lfoGain.connect(filter.frequency);
+      lfo.start();
+      this.breezeLfo = lfo;
+
+      const motorOsc = ctx.createOscillator();
+      const motorGain = ctx.createGain();
+      motorOsc.type = 'sine';
+      motorOsc.frequency.value = 68;
+      motorGain.gain.value = 0.16;
+      motorOsc.connect(motorGain);
+      motorGain.connect(gain);
+      motorOsc.start();
+      this.fanMotorOsc = motorOsc;
+
+      const motorSubOsc = ctx.createOscillator();
+      const motorSubGain = ctx.createGain();
+      motorSubOsc.type = 'triangle';
+      motorSubOsc.frequency.value = 136;
+      motorSubGain.gain.value = 0.055;
+      motorSubOsc.connect(motorSubGain);
+      motorSubGain.connect(gain);
+      motorSubOsc.start();
+      this.fanMotorSubOsc = motorSubOsc;
     } else {
+      // Gentle bamboo breeze
       filter.type = 'lowpass';
       filter.frequency.value = 460;
       filter.Q.value = 1.2;
@@ -773,6 +841,24 @@ class CozySoundEngine {
         // Ignore already stopped
       }
       this.breezeLfo = null;
+    }
+    if (this.fanMotorOsc) {
+      try {
+        this.fanMotorOsc.stop();
+        this.fanMotorOsc.disconnect();
+      } catch {
+        // Ignore already stopped
+      }
+      this.fanMotorOsc = null;
+    }
+    if (this.fanMotorSubOsc) {
+      try {
+        this.fanMotorSubOsc.stop();
+        this.fanMotorSubOsc.disconnect();
+      } catch {
+        // Ignore already stopped
+      }
+      this.fanMotorSubOsc = null;
     }
     if (this.ambienceGain) {
       this.ambienceGain.disconnect();

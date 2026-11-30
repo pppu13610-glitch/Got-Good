@@ -238,6 +238,7 @@ export default function App() {
     );
     soundEngine.setMusicTrack(settings.musicTrack);
     soundEngine.setMuted(settings.isMuted);
+    soundEngine.setAmbienceSoundEnabled(settings.ambienceSoundEnabled);
     soundEngine.setAmbience(settings.ambience);
   }, [
     settings.masterVolume,
@@ -246,6 +247,7 @@ export default function App() {
     settings.musicVolume,
     settings.musicTrack,
     settings.isMuted,
+    settings.ambienceSoundEnabled,
     settings.ambience,
   ]);
 
@@ -340,6 +342,17 @@ export default function App() {
     [updateSettings],
   );
 
+  const handleTimeOfDayChange = useCallback(
+    (nextTime: 'morning' | 'night') => {
+      updateSettings({timeOfDay: nextTime});
+    },
+    [updateSettings],
+  );
+
+  const handleToggleAmbienceSound = useCallback(() => {
+    updateSettings({ambienceSoundEnabled: !settings.ambienceSoundEnabled});
+  }, [settings.ambienceSoundEnabled, updateSettings]);
+
   const handleToggleMute = useCallback(() => {
     setSettings((prev) => {
       const next = {...prev, isMuted: !prev.isMuted};
@@ -403,6 +416,10 @@ export default function App() {
                 onModeChange={setMode}
                 ambience={settings.ambience}
                 onAmbienceChange={handleAmbienceChange}
+                ambienceSoundEnabled={settings.ambienceSoundEnabled}
+                onToggleAmbienceSound={handleToggleAmbienceSound}
+                timeOfDay={settings.timeOfDay}
+                onTimeOfDayChange={handleTimeOfDayChange}
                 isMuted={settings.isMuted}
                 onToggleMute={handleToggleMute}
                 isFullscreen={isFullscreen}
@@ -447,6 +464,10 @@ export default function App() {
                   onModeChange={setMode}
                   ambience={settings.ambience}
                   onAmbienceChange={handleAmbienceChange}
+                  ambienceSoundEnabled={settings.ambienceSoundEnabled}
+                  onToggleAmbienceSound={handleToggleAmbienceSound}
+                  timeOfDay={settings.timeOfDay}
+                  onTimeOfDayChange={handleTimeOfDayChange}
                   isMuted={settings.isMuted}
                   onToggleMute={handleToggleMute}
                   isFullscreen={isFullscreen}

@@ -36,7 +36,9 @@ export interface EquipmentInfo {
   description: string;
 }
 
-export type AmbienceMode = 'none' | 'rain' | 'breeze';
+export type AmbienceMode = 'rain' | 'breeze' | 'strong-wind' | 'fan';
+
+export type TimeOfDay = 'morning' | 'night';
 
 export type GameMode = 'guest' | 'free';
 
@@ -111,6 +113,8 @@ export interface GuestCharacter {
   portraitUrl: string;
   fallbackInitial: string;
   accentBg: string;
+  shiftPreference?: 'day' | 'night' | 'any';
+  shiftBadge?: string;
 }
 
 export interface GuestOrder {
@@ -174,6 +178,7 @@ export type ResolutionScale = 'hd' | 'hd-plus' | 'fhd' | 'fhd-plus';
 export type MusicTrackId =
   | 'none'
   | 'just-the-two-of-us'
+  | 'here-with-me'
   | 'rainy-teahouse'
   | 'twilight-lantern'
   | 'smoke-in-the-glass';
@@ -194,6 +199,8 @@ export interface GameSettings {
   playerCharacter: PlayerCharacterId;
   isMuted: boolean;
   ambience: AmbienceMode;
+  ambienceSoundEnabled: boolean;
+  timeOfDay: TimeOfDay;
   graphicsQuality: GraphicsQuality;
   resolutionScale: ResolutionScale;
   shadowsEnabled: boolean;

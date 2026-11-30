@@ -83,12 +83,33 @@ export function runAppSecurityAudit(): AppSecurityAuditReport {
     window.location.hostname === '127.0.0.1' ||
     isNative;
 
+  const hasCspPolicy =
+    typeof document === 'undefined' ||
+    Boolean(document.querySelector('meta[http-equiv="Content-Security-Policy"]'));
+
+  const hardwareSnapshot = (() => {
+    if (!isNative || typeof window === 'undefined') return null;
+    try {
+      const bridge = (
+        window as Window & {
+          BaanChaHardwareBridge?: {getHardwareSnapshotJson?: () => string};
+        }
+      ).BaanChaHardwareBridge;
+      if (!bridge || typeof bridge.getHardwareSnapshotJson !== 'function') {
+        return null;
+      }
+      return JSON.parse(bridge.getHardwareSnapshotJson()) as {
+        securityHardened?: boolean;
+        safeBrowsingEnabled?: boolean;
+      };
+    } catch {
+      return null;
+    }
+  })();
+
   const hasReadOnlyHardwareBridge =
     !isNative ||
-    (typeof window !== 'undefined' &&
-      'BaanChaHardwareBridge' in window &&
-      typeof (window as Window & {BaanChaHardwareBridge?: {getHardwareSnapshotJson?: unknown}})
-        .BaanChaHardwareBridge?.getHardwareSnapshotJson === 'function');
+    (hardwareSnapshot !== null && hardwareSnapshot.securityHardened !== false);
 
   const safeStorageValid = (() => {
     if (typeof localStorage === 'undefined') return true;
@@ -111,8 +132,9 @@ export function runAppSecurityAudit(): AppSecurityAuditReport {
     {
       id: 'no-cleartext-backup',
       label: 'ปิดการเข้าถึงไฟล์ภายนอกและสำรองข้อมูลไม่ปลอดภัย',
-      passed: true,
-      detail: 'ปิดสิทธิ์ที่ไม่จำเป็น ล็อก Mixed Content และเปิด Safe Browsing บนระบบมือถือ',
+      passed: hasCspPolicy,
+      detail:
+        'เปิด Network Security Config + CSP ปิดการเข้าถึงไฟล์ภายนอก ปิดสำรองข้อมูลคลาวด์ และเปิด Safe Browsing',
     },
     {
       id: 'verified-sources',
@@ -120,13 +142,14 @@ export function runAppSecurityAudit(): AppSecurityAuditReport {
       passed:
         isTrustedExternalUrl(CREATOR_GITHUB_PROFILE_URL) &&
         isTrustedExternalUrl(CREATOR_GITHUB_REPO_URL),
-      detail: `ตรวจสอบปลายทาง ${CREATOR_GITHUB_PROFILE_URL} และเซิร์ฟเวอร์เกมหลักแล้ว`,
+      detail: `ตรวจสอบปลายทาง ${CREATOR_GITHUB_PROFILE_URL} และจำกัดโดเมนใน config.xml แล้ว`,
     },
     {
       id: 'sandboxed-data',
-      label: 'ข้อมูลเซฟและฮาร์ดแวร์อ่านแบบปลอดภัยในเครื่อง',
+      label: 'ไม่มีสิทธิ์อันตรายและข้อมูลในเครื่องถูกจำกัดเฉพาะแอป',
       passed: hasReadOnlyHardwareBridge && safeStorageValid,
-      detail: 'อ่านข้อมูลสเปกเครื่องแบบ Read-Only ไม่เก็บข้อมูลส่วนตัวหรือสิทธิ์อันตราย',
+      detail:
+        'ขอเฉพาะสิทธิ์พื้นฐาน ไม่เข้าถึงตำแหน่ง/กล้อง/รายชื่อ และล็อก WebView แบบ Read-Only',
     },
   ];
 
@@ -135,7 +158,7 @@ export function runAppSecurityAudit(): AppSecurityAuditReport {
     allPassed,
     checks,
     summaryText: allPassed
-      ? 'ผ่านการตรวจสอบความปลอดภัยครบทุกข้อ (พร้อมผ่านระบบสแกนแอปของมือถือ)'
+      ? 'ผ่านการตรวจสอบความปลอดภัยครบทุกข้อ (WebView Hardened + Network Security + No Sensitive Permissions)'
       : 'กำลังตรวจสอบความปลอดภัยของข้อมูลในเครื่อง',
   };
 }

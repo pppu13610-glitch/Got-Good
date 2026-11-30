@@ -1,6 +1,9 @@
 <?xml version='1.0' encoding='utf-8'?>
-<widget version="1.0.0" xmlns="http://www.w3.org/ns/widgets" xmlns:cdv="http://cordova.apache.org/ns/1.0">
-  <access origin="*" />
-  
-  
+<widget version="3.0.0" xmlns="http://www.w3.org/ns/widgets" xmlns:cdv="http://cordova.apache.org/ns/1.0">
+  <access origin="https://localhost" />
+  <access origin="https://ais-pre-mtcwhk4ypdwqid2skp5jiy-4788132701.asia-northeast1.run.app" />
+  <access origin="https://ais-dev-mtcwhk4ypdwqid2skp5jiy-4788132701.asia-northeast1.run.app" />
+  <access origin="https://github.com" />
+  <access origin="https://raw.githubusercontent.com" />
+  <allow-navigation href="https://localhost/*" />
 </widget>

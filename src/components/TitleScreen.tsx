@@ -5,14 +5,17 @@ import {
   CloudRain,
   Coffee,
   Compass,
+  Fan,
   History,
   Maximize2,
   MessageSquarePlus,
   Minimize2,
+  Moon,
   Play,
   ScrollText,
   SlidersHorizontal,
   Sparkles,
+  Sun,
   Users,
   Volume2,
   VolumeX,
@@ -23,7 +26,7 @@ import {CURRENT_APP_VERSION} from '../data/changelog';
 import {GUESTS} from '../data/guests';
 import {getUnlockedTeas, getXpProgress} from '../data/progression';
 import {TEAS} from '../data/teas';
-import {AmbienceMode, GameMode} from '../types/tea';
+import {AmbienceMode, GameMode, TimeOfDay} from '../types/tea';
 import {soundEngine} from '../utils/soundEngine';
 import {PWAInstallButton} from './PWAInstallButton';
 import {SunlitParticles} from './SunlitParticles';
@@ -37,6 +40,10 @@ interface TitleScreenProps {
   onModeChange: (mode: GameMode) => void;
   ambience: AmbienceMode;
   onAmbienceChange: (mode: AmbienceMode) => void;
+  ambienceSoundEnabled?: boolean;
+  onToggleAmbienceSound?: () => void;
+  timeOfDay?: TimeOfDay;
+  onTimeOfDayChange?: (time: TimeOfDay) => void;
   isMuted: boolean;
   onToggleMute: () => void;
   isFullscreen?: boolean;
@@ -69,6 +76,10 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   onModeChange,
   ambience,
   onAmbienceChange,
+  ambienceSoundEnabled = false,
+  onToggleAmbienceSound,
+  timeOfDay = 'morning',
+  onTimeOfDayChange,
   isMuted,
   onToggleMute,
   isFullscreen = false,
@@ -493,7 +504,9 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                     <h3 className="text-xs font-semibold text-[#5A655D] mb-2">
                       เสียงประกอบและบรรยากาศ
                     </h3>
-                    <div className="space-y-2.5 rounded-xl border border-[#1F2823]/10 bg-white p-3">
+                    {/* Sound & Atmosphere Unified Card */}
+                    <div className="space-y-3 rounded-xl border border-[#1F2823]/10 bg-white p-3">
+                      {/* Master SFX Mute */}
                       <div className="flex items-center justify-between gap-3">
                         <span className="text-sm font-medium text-[#1F2823]">
                           เสียงเอฟเฟกต์ในเกม
@@ -526,16 +539,102 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                         </motion.button>
                       </div>
 
-                      <div className="border-t border-[#1F2823]/8 pt-2.5">
-                        <span className="block text-xs text-[#5A655D] mb-2">
-                          เสียงบรรยากาศสวนไผ่
-                        </span>
-                        <div className="grid grid-cols-3 gap-1.5">
+                      {/* Time of Day (Morning / Night) */}
+                      {onTimeOfDayChange && (
+                        <div className="border-t border-[#1F2823]/8 pt-2.5 space-y-1.5">
+                          <div className="flex items-center justify-between text-xs font-medium text-[#1F2823]">
+                            <span>ช่วงเวลาในเรือนชา</span>
+                            <span className="text-[11px] text-[#2E6F40]">
+                              {timeOfDay === 'night' ? '🌙 กลางคืน' : '☀️ เช้า'}
+                            </span>
+                          </div>
+                          <div className="grid grid-cols-2 gap-1.5 rounded-lg bg-[#EFECE4] p-1">
+                            {(
+                              [
+                                {id: 'morning', label: 'ตอนเช้า', icon: 'sun'},
+                                {id: 'night', label: 'ตอนกลางคืน', icon: 'moon'},
+                              ] as const
+                            ).map((t) => (
+                              <motion.button
+                                key={t.id}
+                                type="button"
+                                whileTap={{scale: 0.95}}
+                                onClick={() => {
+                                  soundEngine.unlock();
+                                  soundEngine.playTap();
+                                  onTimeOfDayChange(t.id);
+                                }}
+                                className="relative inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-md px-2 text-xs font-medium"
+                              >
+                                {timeOfDay === t.id && (
+                                  <motion.span
+                                    layoutId="title-time-pill"
+                                    transition={{type: 'spring', stiffness: 420, damping: 30}}
+                                    className="absolute inset-0 rounded-md bg-[#2E6F40]"
+                                  />
+                                )}
+                                <span
+                                  className={`relative z-10 inline-flex items-center gap-1 ${
+                                    timeOfDay === t.id ? 'text-white' : 'text-[#4A534D]'
+                                  }`}
+                                >
+                                  {t.icon === 'sun' && (
+                                    <Sun className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                                  )}
+                                  {t.icon === 'moon' && (
+                                    <Moon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                                  )}
+                                  <span>{t.label}</span>
+                                </span>
+                              </motion.button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Ambience Sound Switch & 4 Weather/Fan Modes */}
+                      <div className="border-t border-[#1F2823]/8 pt-2.5 space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs sm:text-sm font-medium text-[#1F2823]">
+                            เสียงบรรยากาศ & พัดลม
+                          </span>
+                          {onToggleAmbienceSound && (
+                            <motion.button
+                              type="button"
+                              whileTap={{scale: 0.94}}
+                              onClick={() => {
+                                soundEngine.unlock();
+                                soundEngine.playTap();
+                                onToggleAmbienceSound();
+                              }}
+                              className={`inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2.5 text-[11px] font-semibold ${
+                                ambienceSoundEnabled
+                                  ? 'bg-[#2E6F40] text-white'
+                                  : 'border border-[#1F2823]/15 bg-[#F3F1EC] text-[#5A655D]'
+                              }`}
+                            >
+                              {ambienceSoundEnabled ? (
+                                <>
+                                  <Volume2 className="h-3 w-3" aria-hidden="true" />
+                                  <span>เปิดเสียง</span>
+                                </>
+                              ) : (
+                                <>
+                                  <VolumeX className="h-3 w-3" aria-hidden="true" />
+                                  <span>ปิดเสียง</span>
+                                </>
+                              )}
+                            </motion.button>
+                          )}
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-1.5">
                           {(
                             [
-                              {id: 'none', label: 'เงียบสงบ', icon: null},
                               {id: 'rain', label: 'ฝนตก', icon: 'rain'},
-                              {id: 'breeze', label: 'ลมป่าไผ่', icon: 'breeze'},
+                              {id: 'breeze', label: 'ลมสวนไผ่', icon: 'breeze'},
+                              {id: 'strong-wind', label: 'ลมแรง', icon: 'wind'},
+                              {id: 'fan', label: 'พัดลมแรง', icon: 'fan'},
                             ] as const
                           ).map((opt) => (
                             <motion.button
@@ -547,28 +646,25 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                                 soundEngine.playTap();
                                 onAmbienceChange(opt.id);
                               }}
-                              className="relative inline-flex min-h-[44px] items-center justify-center gap-1 rounded-lg px-2 text-xs font-medium"
+                              className={`relative inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border px-2 text-xs font-medium ${
+                                ambience === opt.id
+                                  ? 'border-[#2E6F40] bg-[#EDF5EE] text-[#1F2823] font-semibold'
+                                  : 'border-[#1F2823]/10 bg-[#FAF9F6] text-[#4A534D] hover:bg-[#EFECE4]'
+                              }`}
                             >
-                              {ambience === opt.id && (
-                                <motion.span
-                                  layoutId="title-ambience-pill"
-                                  transition={{type: 'spring', stiffness: 420, damping: 30}}
-                                  className="absolute inset-0 rounded-lg bg-[#2E6F40]"
-                                />
+                              {opt.icon === 'rain' && (
+                                <CloudRain className="h-3.5 w-3.5 text-[#2E6F40] shrink-0" aria-hidden="true" />
                               )}
-                              <span
-                                className={`relative z-10 inline-flex items-center gap-1 ${
-                                  ambience === opt.id ? 'text-white' : 'text-[#4A534D]'
-                                }`}
-                              >
-                                {opt.icon === 'rain' && (
-                                  <CloudRain className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                                )}
-                                {opt.icon === 'breeze' && (
-                                  <Wind className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                                )}
-                                <span>{opt.label}</span>
-                              </span>
+                              {opt.icon === 'breeze' && (
+                                <Wind className="h-3.5 w-3.5 text-[#2E6F40] shrink-0" aria-hidden="true" />
+                              )}
+                              {opt.icon === 'wind' && (
+                                <Wind className="h-3.5 w-3.5 text-[#2E6F40] shrink-0" aria-hidden="true" />
+                              )}
+                              {opt.icon === 'fan' && (
+                                <Fan className="h-3.5 w-3.5 text-[#2E6F40] shrink-0" aria-hidden="true" />
+                              )}
+                              <span>{opt.label}</span>
                             </motion.button>
                           ))}
                         </div>

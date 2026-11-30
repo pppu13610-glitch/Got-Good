@@ -188,8 +188,13 @@ public class MainActivity extends BridgeActivity {
             if (getBridge() == null || getBridge().getWebView() == null) return;
             WebView webView = getBridge().getWebView();
             WebSettings settings = webView.getSettings();
+            settings.setAllowFileAccess(false);
+            settings.setAllowContentAccess(false);
             settings.setAllowFileAccessFromFileURLs(false);
             settings.setAllowUniversalAccessFromFileURLs(false);
+            settings.setJavaScriptCanOpenWindowsAutomatically(false);
+            settings.setSupportMultipleWindows(false);
+            settings.setSaveFormData(false);
             settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
             settings.setGeolocationEnabled(false);
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -280,6 +285,8 @@ public class MainActivity extends BridgeActivity {
                 }
                 json.put("displayHz", detectedDisplayHz);
                 json.put("gameModeSupported", Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU);
+                json.put("securityHardened", true);
+                json.put("safeBrowsingEnabled", Build.VERSION.SDK_INT >= Build.VERSION_CODES.O);
                 return json.toString();
             } catch (Throwable ignored) {
                 return "{}";

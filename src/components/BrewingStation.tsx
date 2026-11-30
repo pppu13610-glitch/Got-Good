@@ -9,6 +9,7 @@ import {
   Coffee,
   Droplets,
   Footprints,
+  Moon,
   RefreshCw,
   Sparkles,
 } from 'lucide-react';
@@ -90,7 +91,7 @@ export const BrewingStation: React.FC<BrewingStationProps> = ({
   const [toppings, setToppings] = useState<ToppingId[]>([]);
   const [dockCollapsed, setDockCollapsed] = useState<boolean>(false);
   const [guestOrder, setGuestOrder] = useState<GuestOrder>(() =>
-    createRandomGuestOrder(playerLevel),
+    createRandomGuestOrder(playerLevel, undefined, settings.timeOfDay),
   );
   const [customerSequenceKey, setCustomerSequenceKey] = useState<number>(1);
   const [customerPhase, setCustomerPhase] = useState<CustomerPhase>('ENTERING');
@@ -140,13 +141,31 @@ export const BrewingStation: React.FC<BrewingStationProps> = ({
       ? TEAS.find((t) => t.id === guestOrder.preferredTeaIds![0])
       : undefined;
     if (!orderedTeaObj || !isTeaUnlocked(orderedTeaObj, playerLevel)) {
-      setGuestOrder((prev) => createRandomGuestOrder(playerLevel, prev.guest.id));
+      setGuestOrder((prev) =>
+        createRandomGuestOrder(playerLevel, prev.guest.id, settings.timeOfDay),
+      );
     }
     if (!isTeaUnlocked(selectedTea, playerLevel)) {
       setSelectedTea(TEAS[0]);
       setWaterTemp(TEAS[0].idealTemp);
     }
-  }, [guestOrder.preferredTeaIds, playerLevel, selectedTea]);
+  }, [guestOrder.preferredTeaIds, playerLevel, selectedTea, settings.timeOfDay]);
+
+  // Synchronize guest shift compatibility when timeOfDay changes
+  useEffect(() => {
+    if (mode !== 'guest') return;
+    const shift = guestOrder.guest.shiftPreference;
+    const isNight = settings.timeOfDay === 'night';
+    const incompatible =
+      (isNight && shift === 'day') || (!isNight && shift === 'night');
+    if (incompatible) {
+      setCustomerPhase('ENTERING');
+      setGuestOrder((prev) =>
+        createRandomGuestOrder(playerLevel, prev.guest.id, settings.timeOfDay),
+      );
+      setCustomerSequenceKey((k) => k + 1);
+    }
+  }, [settings.timeOfDay, mode, playerLevel, guestOrder.guest.shiftPreference]);
 
   // Keep parent App synchronized with current single ordered tea for Menu Board highlighting
   useEffect(() => {
@@ -603,7 +622,9 @@ export const BrewingStation: React.FC<BrewingStationProps> = ({
     if (mode === 'guest' && advanceGuest) {
       const nextLvl = getLevelFromXp(playerXp);
       setCustomerPhase('ENTERING');
-      setGuestOrder((prev) => createRandomGuestOrder(nextLvl, prev.guest.id));
+      setGuestOrder((prev) =>
+        createRandomGuestOrder(nextLvl, prev.guest.id, settings.timeOfDay),
+      );
       setCustomerSequenceKey((k) => k + 1);
     }
   };
@@ -611,7 +632,9 @@ export const BrewingStation: React.FC<BrewingStationProps> = ({
   const handleSwapGuest = () => {
     soundEngine.playTap();
     setCustomerPhase('ENTERING');
-    setGuestOrder((prev) => createRandomGuestOrder(playerLevel, prev.guest.id));
+    setGuestOrder((prev) =>
+      createRandomGuestOrder(playerLevel, prev.guest.id, settings.timeOfDay),
+    );
     setCustomerSequenceKey((k) => k + 1);
   };
 
@@ -792,9 +815,20 @@ export const BrewingStation: React.FC<BrewingStationProps> = ({
 
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-1">
-                      <span className="font-display text-[11px] font-semibold text-[#1F2823] truncate">
-                        {guestOrder.guest.name}
-                      </span>
+                      <div className="flex items-center gap-1 min-w-0">
+                        <span className="font-display text-[11px] font-semibold text-[#1F2823] truncate">
+                          {guestOrder.guest.name}
+                        </span>
+                        {guestOrder.guest.shiftPreference === 'night' && (
+                          <span
+                            title="ลูกค้าเฉพาะกะกลางคืน"
+                            className="inline-flex items-center gap-0.5 rounded px-1 py-0.5 bg-[#202738] text-[9px] font-semibold text-[#AEC8F5] shrink-0"
+                          >
+                            <Moon className="h-2.5 w-2.5" aria-hidden="true" />
+                            <span>กะดึก</span>
+                          </span>
+                        )}
+                      </div>
                       {step !== 'SERVED' && (
                         <motion.button
                           type="button"

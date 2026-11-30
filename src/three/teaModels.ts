@@ -62,6 +62,49 @@ export interface ShopMenuBoardHandles {
   clickProxies: THREE.Mesh[];
 }
 
+export interface BambooStalkBase {
+  x: number;
+  y: number;
+  z: number;
+  rotX: number;
+  rotY: number;
+  rotZ: number;
+  scaleX: number;
+  scaleY: number;
+  scaleZ: number;
+  phase: number;
+}
+
+export interface DropParticleSeed {
+  x: number;
+  y: number;
+  z: number;
+  speed: number;
+  scale: number;
+  phase: number;
+}
+
+export interface ShopAtmosphereAndAppliancesHandles {
+  root: THREE.Group;
+  bambooInstanced: THREE.InstancedMesh;
+  bambooBases: BambooStalkBase[];
+  rainInstanced: THREE.InstancedMesh;
+  rainSeeds: DropParticleSeed[];
+  leavesInstanced: THREE.InstancedMesh;
+  leafSeeds: DropParticleSeed[];
+  washerGroup: THREE.Group;
+  washerCabinetGroup: THREE.Group;
+  washerDrumGroup: THREE.Group;
+  washerLaundryGroup: THREE.Group;
+  washerPowerLedMat: THREE.MeshStandardMaterial;
+  washerCycleLedMat: THREE.MeshStandardMaterial;
+  washerDrumGlowMat: THREE.MeshStandardMaterial;
+  fanGroup: THREE.Group;
+  fanOscillateGroup: THREE.Group;
+  fanBladesGroup: THREE.Group;
+  fanButtonMat: THREE.MeshStandardMaterial;
+}
+
 function makeContactShadow(
   size: number,
   shadowTex: THREE.CanvasTexture,
@@ -444,14 +487,16 @@ export function createTeaTableEnvironment(
     timberMat,
   );
   lanternCord.position.y = 0.58;
+  const lanternShadeMat = new THREE.MeshStandardMaterial({
+    color: 0xfbf0d4,
+    emissive: 0xf4b85e,
+    emissiveIntensity: 0.55,
+    roughness: 0.85,
+  });
+  envGroup.userData.lanternShadeMat = lanternShadeMat;
   const lanternShade = new THREE.Mesh(
     new THREE.SphereGeometry(0.24, compactMode ? 12 : 18, compactMode ? 10 : 14),
-    new THREE.MeshStandardMaterial({
-      color: 0xfbf0d4,
-      emissive: 0xf4b85e,
-      emissiveIntensity: 0.72,
-      roughness: 0.85,
-    }),
+    lanternShadeMat,
   );
   lanternShade.scale.set(1, 1.18, 1);
   const lanternCapGeo = new THREE.CylinderGeometry(0.11, 0.11, 0.04, 12);
@@ -486,55 +531,6 @@ export function createTeaTableEnvironment(
   });
   envGroup.add(shopGroup);
 
-  // 5. Courtyard Bamboo Garden Backdrop seen through the Lattice Window
-  const bambooCount = ultraCompact ? 10 : compactMode ? 14 : 22;
-  const stalkGeo = new THREE.CylinderGeometry(
-    0.065,
-    0.08,
-    4.6,
-    ultraCompact ? 6 : compactMode ? 7 : 10,
-  );
-  const stalkMat = new THREE.MeshStandardMaterial({
-    color: 0x628358,
-    roughness: 0.55,
-    metalness: 0.02,
-  });
-  const bambooInstanced = new THREE.InstancedMesh(
-    stalkGeo,
-    stalkMat,
-    bambooCount,
-  );
-  const dummy = new THREE.Object3D();
-  const tint = new THREE.Color();
-
-  for (let i = 0; i < bambooCount; i++) {
-    const t = i / (bambooCount - 1) - 0.5;
-    dummy.position.set(
-      t * 7.8 + ((i % 3) - 1) * 0.22,
-      1.45,
-      -4.1 - (i % 4) * 0.85,
-    );
-    dummy.rotation.set(
-      ((i % 5) - 2) * 0.022,
-      i * 0.4,
-      ((i % 7) - 3) * 0.018,
-    );
-    const s = 0.85 + (i % 4) * 0.12;
-    dummy.scale.set(s, 1 + (i % 3) * 0.15, s);
-    dummy.updateMatrix();
-    bambooInstanced.setMatrixAt(i, dummy.matrix);
-
-    tint.setHSL(0.28 + (i % 4) * 0.015, 0.25, 0.44 + (i % 3) * 0.06);
-    bambooInstanced.setColorAt(i, tint);
-  }
-  bambooInstanced.instanceMatrix.needsUpdate = true;
-  if (bambooInstanced.instanceColor) {
-    bambooInstanced.instanceColor.needsUpdate = true;
-  }
-  bambooInstanced.computeBoundingSphere();
-  bambooInstanced.frustumCulled = false;
-  envGroup.add(bambooInstanced);
-
   // Soft courtyard stone ground outside the window
   const deck = new THREE.Mesh(
     new THREE.PlaneGeometry(30, 18),
@@ -549,6 +545,458 @@ export function createTeaTableEnvironment(
   envGroup.add(deck);
 
   return envGroup;
+}
+
+export function createShopAtmosphereAndAppliancesSystem(
+  shadowTex: THREE.CanvasTexture,
+  compactMode = false,
+  ultraCompact = false,
+): ShopAtmosphereAndAppliancesHandles {
+  const root = new THREE.Group();
+  const SHOP_FLOOR_Y = -0.78;
+
+  // 1. Animated Courtyard Bamboo Garden Backdrop (pivoted at grounded root y = -0.85)
+  const bambooCount = ultraCompact ? 10 : compactMode ? 14 : 22;
+  const stalkGeo = new THREE.CylinderGeometry(
+    0.065,
+    0.08,
+    4.6,
+    ultraCompact ? 6 : compactMode ? 7 : 10,
+  );
+  stalkGeo.translate(0, 2.3, 0);
+  const stalkMat = new THREE.MeshStandardMaterial({
+    color: 0x628358,
+    roughness: 0.55,
+    metalness: 0.02,
+  });
+  const bambooInstanced = new THREE.InstancedMesh(
+    stalkGeo,
+    stalkMat,
+    bambooCount,
+  );
+  const dummy = new THREE.Object3D();
+  const tint = new THREE.Color();
+  const bambooBases: BambooStalkBase[] = [];
+
+  for (let i = 0; i < bambooCount; i++) {
+    const t = i / (bambooCount - 1) - 0.5;
+    const base: BambooStalkBase = {
+      x: t * 7.8 + ((i % 3) - 1) * 0.22,
+      y: -0.85,
+      z: -4.1 - (i % 4) * 0.85,
+      rotX: ((i % 5) - 2) * 0.022,
+      rotY: i * 0.4,
+      rotZ: ((i % 7) - 3) * 0.018,
+      scaleX: 0.85 + (i % 4) * 0.12,
+      scaleY: 1 + (i % 3) * 0.15,
+      scaleZ: 0.85 + (i % 4) * 0.12,
+      phase: i * 0.73,
+    };
+    bambooBases.push(base);
+
+    dummy.position.set(base.x, base.y, base.z);
+    dummy.rotation.set(base.rotX, base.rotY, base.rotZ);
+    dummy.scale.set(base.scaleX, base.scaleY, base.scaleZ);
+    dummy.updateMatrix();
+    bambooInstanced.setMatrixAt(i, dummy.matrix);
+
+    tint.setHSL(0.28 + (i % 4) * 0.015, 0.25, 0.44 + (i % 3) * 0.06);
+    bambooInstanced.setColorAt(i, tint);
+  }
+  bambooInstanced.instanceMatrix.needsUpdate = true;
+  if (bambooInstanced.instanceColor) {
+    bambooInstanced.instanceColor.needsUpdate = true;
+  }
+  bambooInstanced.frustumCulled = false;
+  root.add(bambooInstanced);
+
+  // 2. 3D Falling Rain Streaks (outside lattice window + doorway)
+  const rainCount = ultraCompact ? 45 : compactMode ? 80 : 140;
+  const rainGeo = new THREE.BoxGeometry(0.012, 0.34, 0.012);
+  const rainMat = new THREE.MeshBasicMaterial({
+    color: 0xd2e6f0,
+    transparent: true,
+    opacity: 0.56,
+    depthWrite: false,
+  });
+  const rainInstanced = new THREE.InstancedMesh(rainGeo, rainMat, rainCount);
+  rainInstanced.frustumCulled = false;
+  rainInstanced.visible = false;
+  const rainSeeds: DropParticleSeed[] = [];
+  for (let i = 0; i < rainCount; i++) {
+    const atDoorway = i % 5 === 0;
+    const x = atDoorway
+      ? 5.75 + ((i * 37) % 100) / 70
+      : -3.2 + ((i * 53) % 100) / 15.5;
+    const z = atDoorway
+      ? -2.85 + ((i * 29) % 100) / 48
+      : -3.45 - ((i * 41) % 100) / 45;
+    rainSeeds.push({
+      x,
+      y: 3.4,
+      z,
+      speed: 3.8 + (i % 5) * 0.45,
+      scale: 0.8 + (i % 3) * 0.2,
+      phase: (i * 0.137) % 1,
+    });
+  }
+  root.add(rainInstanced);
+
+  // 3. 3D Drifting Bamboo Leaves (Breeze & Strong Wind)
+  const leafCount = ultraCompact ? 16 : compactMode ? 26 : 40;
+  const windLeafGeo = new THREE.PlaneGeometry(0.09, 0.042);
+  const windLeafMat = new THREE.MeshStandardMaterial({
+    color: 0x769f58,
+    roughness: 0.65,
+    side: THREE.DoubleSide,
+  });
+  const leavesInstanced = new THREE.InstancedMesh(
+    windLeafGeo,
+    windLeafMat,
+    leafCount,
+  );
+  leavesInstanced.frustumCulled = false;
+  leavesInstanced.visible = false;
+  const leafSeeds: DropParticleSeed[] = [];
+  for (let i = 0; i < leafCount; i++) {
+    const insideBreeze = i % 4 === 0;
+    leafSeeds.push({
+      x: insideBreeze ? 5.2 - (i % 5) * 0.6 : -3.4 + (i % 9) * 0.85,
+      y: 0.25 + (i % 6) * 0.42,
+      z: insideBreeze ? -1.8 + ((i % 4) - 1.5) * 0.35 : -3.55 - (i % 4) * 0.45,
+      speed: 0.55 + (i % 5) * 0.16,
+      scale: 0.8 + (i % 3) * 0.25,
+      phase: (i * 0.193) % 1,
+    });
+  }
+  root.add(leavesInstanced);
+
+  // 4. Grounded 3D Front-Loading Washing Machine (runs at Night in Back-Left Corner)
+  const washerGroup = new THREE.Group();
+  washerGroup.position.set(-4.52, SHOP_FLOOR_Y, -2.28);
+  washerGroup.rotation.y = Math.PI * 0.42;
+  washerGroup.add(makeContactShadow(1.15, shadowTex, 0.46));
+
+  const washerCabinetGroup = new THREE.Group();
+  washerGroup.add(washerCabinetGroup);
+
+  const enamelMat = new THREE.MeshStandardMaterial({
+    color: 0xedeae2,
+    roughness: 0.34,
+    metalness: 0.08,
+  });
+  const fasciaMat = new THREE.MeshStandardMaterial({
+    color: 0x363b42,
+    roughness: 0.42,
+    metalness: 0.18,
+  });
+  const chromeMat = new THREE.MeshStandardMaterial({
+    color: 0xcad0d6,
+    roughness: 0.22,
+    metalness: 0.86,
+  });
+  const footMat = new THREE.MeshStandardMaterial({
+    color: 0x26282b,
+    roughness: 0.85,
+  });
+
+  const footGeo = new THREE.CylinderGeometry(0.035, 0.04, 0.035, 10);
+  for (const [fx, fz] of [
+    [-0.29, -0.25],
+    [0.29, -0.25],
+    [-0.29, 0.25],
+    [0.29, 0.25],
+  ] as [number, number][]) {
+    const foot = new THREE.Mesh(footGeo, footMat);
+    foot.position.set(fx, 0.0175, fz);
+    washerCabinetGroup.add(foot);
+  }
+
+  const cabinetBody = new THREE.Mesh(
+    new THREE.BoxGeometry(0.72, 0.92, 0.64),
+    enamelMat,
+  );
+  cabinetBody.position.y = 0.495;
+  cabinetBody.castShadow = !compactMode;
+  cabinetBody.receiveShadow = true;
+  washerCabinetGroup.add(cabinetBody);
+
+  const topLid = new THREE.Mesh(
+    new THREE.BoxGeometry(0.74, 0.035, 0.66),
+    enamelMat,
+  );
+  topLid.position.y = 0.965;
+  washerCabinetGroup.add(topLid);
+
+  const controlFascia = new THREE.Mesh(
+    new THREE.BoxGeometry(0.70, 0.14, 0.03),
+    fasciaMat,
+  );
+  controlFascia.position.set(0, 0.87, 0.322);
+  washerCabinetGroup.add(controlFascia);
+
+  const drawerBox = new THREE.Mesh(
+    new THREE.BoxGeometry(0.18, 0.095, 0.035),
+    enamelMat,
+  );
+  drawerBox.position.set(-0.22, 0.87, 0.326);
+  washerCabinetGroup.add(drawerBox);
+
+  const dialKnob = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.038, 0.04, 0.035, compactMode ? 12 : 18),
+    chromeMat,
+  );
+  dialKnob.rotation.x = Math.PI / 2;
+  dialKnob.position.set(0, 0.87, 0.34);
+  washerCabinetGroup.add(dialKnob);
+
+  // LED Status Lights (lit when timeOfDay === 'night')
+  const washerPowerLedMat = new THREE.MeshStandardMaterial({
+    color: 0x3f5046,
+    emissive: 0x4de68f,
+    emissiveIntensity: 0,
+    roughness: 0.3,
+  });
+  const powerLed = new THREE.Mesh(
+    new THREE.SphereGeometry(0.014, 8, 8),
+    washerPowerLedMat,
+  );
+  powerLed.position.set(0.24, 0.89, 0.338);
+  washerCabinetGroup.add(powerLed);
+
+  const washerCycleLedMat = new THREE.MeshStandardMaterial({
+    color: 0x524634,
+    emissive: 0xffb84d,
+    emissiveIntensity: 0,
+    roughness: 0.3,
+  });
+  const cycleLed = new THREE.Mesh(
+    new THREE.BoxGeometry(0.085, 0.032, 0.012),
+    washerCycleLedMat,
+  );
+  cycleLed.position.set(0.14, 0.87, 0.336);
+  washerCabinetGroup.add(cycleLed);
+
+  // Circular Porthole Bezel & Recessed Spinning Drum
+  const portholeY = 0.43;
+  const bezel = new THREE.Mesh(
+    new THREE.TorusGeometry(0.23, 0.032, 10, compactMode ? 20 : 30),
+    chromeMat,
+  );
+  bezel.position.set(0, portholeY, 0.322);
+  washerCabinetGroup.add(bezel);
+
+  const gasket = new THREE.Mesh(
+    new THREE.TorusGeometry(0.20, 0.018, 8, compactMode ? 18 : 26),
+    footMat,
+  );
+  gasket.position.set(0, portholeY, 0.315);
+  washerCabinetGroup.add(gasket);
+
+  const washerDrumGlowMat = new THREE.MeshStandardMaterial({
+    color: 0x222930,
+    emissive: 0x7bc2e8,
+    emissiveIntensity: 0,
+    roughness: 0.4,
+    metalness: 0.72,
+  });
+
+  const washerDrumGroup = new THREE.Group();
+  washerDrumGroup.position.set(0, portholeY, 0.22);
+  const drumBack = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.205, 0.205, 0.16, compactMode ? 16 : 24),
+    washerDrumGlowMat,
+  );
+  drumBack.rotation.x = Math.PI / 2;
+  washerDrumGroup.add(drumBack);
+
+  const paddleGeo = new THREE.BoxGeometry(0.035, 0.12, 0.12);
+  for (let p = 0; p < 3; p++) {
+    const a = (p / 3) * Math.PI * 2;
+    const paddle = new THREE.Mesh(paddleGeo, chromeMat);
+    paddle.position.set(Math.cos(a) * 0.15, Math.sin(a) * 0.15, 0.01);
+    paddle.rotation.z = a;
+    washerDrumGroup.add(paddle);
+  }
+
+  const washerLaundryGroup = new THREE.Group();
+  const clothColors = [0xd98068, 0x7398ad, 0xe8dcc8, 0x6f9468];
+  const clothGeo = new THREE.SphereGeometry(0.068, 8, 8);
+  clothColors.forEach((col, idx) => {
+    const cloth = new THREE.Mesh(
+      clothGeo,
+      new THREE.MeshStandardMaterial({color: col, roughness: 0.9}),
+    );
+    const a = (idx / clothColors.length) * Math.PI * 2;
+    cloth.scale.set(1.25, 0.75, 0.85);
+    cloth.position.set(Math.cos(a) * 0.09, Math.sin(a) * 0.09, 0.045);
+    cloth.rotation.set(idx * 0.5, idx * 0.8, a);
+    washerLaundryGroup.add(cloth);
+  });
+  washerDrumGroup.add(washerLaundryGroup);
+  washerCabinetGroup.add(washerDrumGroup);
+
+  const glassDoor = new THREE.Mesh(
+    new THREE.CircleGeometry(0.21, compactMode ? 18 : 26),
+    new THREE.MeshStandardMaterial({
+      color: 0xdff2fa,
+      roughness: 0.1,
+      metalness: 0.1,
+      transparent: true,
+      opacity: 0.35,
+      depthWrite: false,
+    }),
+  );
+  glassDoor.position.set(0, portholeY, 0.334);
+  glassDoor.renderOrder = 6;
+  washerCabinetGroup.add(glassDoor);
+  root.add(washerGroup);
+
+  // 5. Grounded 3D Electric Oscillating Pedestal Fan (x = 4.18, z = 0.65)
+  const fanGroup = new THREE.Group();
+  fanGroup.position.set(4.18, SHOP_FLOOR_Y, 0.65);
+  fanGroup.rotation.y = -Math.PI * 0.68;
+  fanGroup.add(makeContactShadow(0.76, shadowTex, 0.42));
+
+  const fanBodyMat = new THREE.MeshStandardMaterial({
+    color: 0xebebe4,
+    roughness: 0.42,
+    metalness: 0.08,
+  });
+  const fanBladeMat = new THREE.MeshStandardMaterial({
+    color: 0x69957b,
+    roughness: 0.36,
+    metalness: 0.12,
+  });
+  const fanButtonMat = new THREE.MeshStandardMaterial({
+    color: 0x5c7366,
+    emissive: 0x4ca875,
+    emissiveIntensity: 0,
+    roughness: 0.35,
+  });
+
+  const fanBase = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.24, 0.27, 0.055, compactMode ? 14 : 22),
+    fanBodyMat,
+  );
+  fanBase.position.y = 0.0275;
+  fanBase.castShadow = !compactMode;
+  fanBase.receiveShadow = true;
+  fanGroup.add(fanBase);
+
+  const lowerPole = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.032, 0.038, 0.56, 12),
+    fanBodyMat,
+  );
+  lowerPole.position.y = 0.32;
+  fanGroup.add(lowerPole);
+
+  const controlPod = new THREE.Mesh(
+    new THREE.BoxGeometry(0.095, 0.18, 0.075),
+    fanBodyMat,
+  );
+  controlPod.position.set(0, 0.58, 0.03);
+  fanGroup.add(controlPod);
+
+  const fanLed = new THREE.Mesh(
+    new THREE.BoxGeometry(0.045, 0.024, 0.02),
+    fanButtonMat,
+  );
+  fanLed.position.set(0, 0.62, 0.068);
+  fanGroup.add(fanLed);
+
+  const chromeNeck = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.018, 0.018, 0.48, 10),
+    chromeMat,
+  );
+  chromeNeck.position.y = 0.86;
+  fanGroup.add(chromeNeck);
+
+  const fanOscillateGroup = new THREE.Group();
+  fanOscillateGroup.position.set(0, 1.12, 0);
+  fanGroup.add(fanOscillateGroup);
+
+  const motorHousing = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.072, 0.082, 0.20, compactMode ? 12 : 16),
+    fanBodyMat,
+  );
+  motorHousing.rotation.x = Math.PI / 2;
+  motorHousing.position.set(0, 0, -0.05);
+  fanOscillateGroup.add(motorHousing);
+
+  const guardRingOuter = new THREE.Mesh(
+    new THREE.TorusGeometry(0.27, 0.011, 8, compactMode ? 18 : 28),
+    chromeMat,
+  );
+  guardRingOuter.position.z = 0.09;
+  const guardRingInner = new THREE.Mesh(
+    new THREE.TorusGeometry(0.16, 0.008, 6, compactMode ? 14 : 22),
+    chromeMat,
+  );
+  guardRingInner.position.z = 0.11;
+  const guardHub = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.052, 0.052, 0.018, 14),
+    fanBodyMat,
+  );
+  guardHub.rotation.x = Math.PI / 2;
+  guardHub.position.z = 0.118;
+  fanOscillateGroup.add(guardRingOuter, guardRingInner, guardHub);
+
+  // Wire spokes across guard
+  const spokeGeo = new THREE.CylinderGeometry(0.004, 0.004, 0.54, 6);
+  for (let s = 0; s < 4; s++) {
+    const spoke = new THREE.Mesh(spokeGeo, chromeMat);
+    spoke.position.z = 0.105;
+    spoke.rotation.z = (s * Math.PI) / 4;
+    fanOscillateGroup.add(spoke);
+  }
+
+  const fanBladesGroup = new THREE.Group();
+  fanBladesGroup.position.set(0, 0, 0.08);
+  const spinnerCap = new THREE.Mesh(
+    new THREE.SphereGeometry(0.048, 12, 10),
+    fanBodyMat,
+  );
+  spinnerCap.scale.z = 0.7;
+  fanBladesGroup.add(spinnerCap);
+
+  const bladeGeo = new THREE.BoxGeometry(0.095, 0.20, 0.012);
+  bladeGeo.translate(0, 0.115, 0);
+  for (let b = 0; b < 4; b++) {
+    const bladeHolder = new THREE.Group();
+    bladeHolder.rotation.z = (b * Math.PI) / 2;
+    const blade = new THREE.Mesh(bladeGeo, fanBladeMat);
+    blade.rotation.y = 0.36;
+    bladeHolder.add(blade);
+    fanBladesGroup.add(bladeHolder);
+  }
+  fanOscillateGroup.add(fanBladesGroup);
+  root.add(fanGroup);
+
+  root.traverse((obj) => {
+    obj.frustumCulled = false;
+  });
+
+  return {
+    root,
+    bambooInstanced,
+    bambooBases,
+    rainInstanced,
+    rainSeeds,
+    leavesInstanced,
+    leafSeeds,
+    washerGroup,
+    washerCabinetGroup,
+    washerDrumGroup,
+    washerLaundryGroup,
+    washerPowerLedMat,
+    washerCycleLedMat,
+    washerDrumGlowMat,
+    fanGroup,
+    fanOscillateGroup,
+    fanBladesGroup,
+    fanButtonMat,
+  };
 }
 
 export function createTeaVesselSystem(

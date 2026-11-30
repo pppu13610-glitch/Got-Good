@@ -4,15 +4,18 @@ import {
   ArrowLeft,
   CloudRain,
   Cpu,
+  Fan,
   Gamepad2,
   Gauge,
   Maximize2,
   Minimize2,
   Monitor,
+  Moon,
   Music,
   RotateCcw,
   Smartphone,
   Sparkles,
+  Sun,
   User,
   Volume2,
   VolumeX,
@@ -80,10 +83,15 @@ const RESOLUTION_OPTIONS: {
   {value: 'fhd-plus', label: 'Full HD+', hint: '1080p+'},
 ];
 
-const AMBIENCE_OPTIONS: {id: AmbienceMode; label: string}[] = [
-  {id: 'none', label: 'เงียบสงบ'},
-  {id: 'rain', label: 'ฝนตก'},
-  {id: 'breeze', label: 'ลมสวนไผ่'},
+const AMBIENCE_OPTIONS: {
+  id: AmbienceMode;
+  label: string;
+  icon: 'rain' | 'breeze' | 'strong-wind' | 'fan';
+}[] = [
+  {id: 'rain', label: 'ฝนตก', icon: 'rain'},
+  {id: 'breeze', label: 'ลมสวนไผ่', icon: 'breeze'},
+  {id: 'strong-wind', label: 'ลมแรง', icon: 'strong-wind'},
+  {id: 'fan', label: 'พัดลมแรง', icon: 'fan'},
 ];
 
 const CHARACTER_MODELS: {
@@ -348,10 +356,14 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             <div className="space-y-1.5">
               <div className="flex items-center justify-between text-xs sm:text-sm">
                 <label htmlFor="slider-amb-vol" className="font-medium text-[#1F2823]">
-                  ระดับเสียงบรรยากาศ
+                  ระดับเสียงบรรยากาศ & พัดลม
                 </label>
                 <span className="font-mono-num font-semibold text-[#2E6F40]">
-                  {settings.ambienceVolume}%
+                  {settings.isMuted
+                    ? 'ปิดเสียง'
+                    : !settings.ambienceSoundEnabled
+                      ? 'ปิดเสียงอยู่'
+                      : `${settings.ambienceVolume}%`}
                 </span>
               </div>
               <input
@@ -360,7 +372,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                 min={0}
                 max={100}
                 value={settings.ambienceVolume}
-                disabled={settings.isMuted}
+                disabled={settings.isMuted || !settings.ambienceSoundEnabled}
                 onChange={(e) => {
                   soundEngine.unlock();
                   onUpdateSettings({ambienceVolume: Number(e.target.value)});
@@ -394,16 +406,49 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
               />
             </div>
 
-            {/* Chill Music Track Selector (3 Cozy Tracks + Off) */}
+            {/* Chill Music Track Selector (4 Cozy Tracks + Header On/Off Switch) */}
             <div className="space-y-2 border-t border-[#1F2823]/8 pt-3">
               <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-[#1F2823]">
+                <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#1F2823]">
                   <Music className="h-4 w-4 text-[#2E6F40]" aria-hidden="true" />
                   <span>เลือกเพลงดนตรีสไตล์ชิวๆ (4 เพลง)</span>
                 </span>
+
+                {/* On/Off Switch for Chill Music */}
+                <motion.button
+                  type="button"
+                  whileTap={{scale: 0.93}}
+                  transition={TAP_SPRING}
+                  onClick={() => {
+                    soundEngine.unlock();
+                    soundEngine.playTap();
+                    if (settings.musicTrack !== 'none') {
+                      onUpdateSettings({musicTrack: 'none'});
+                    } else {
+                      onUpdateSettings({musicTrack: 'just-the-two-of-us'});
+                    }
+                  }}
+                  className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3 text-xs font-semibold whitespace-nowrap shrink-0 ${
+                    settings.musicTrack !== 'none'
+                      ? 'bg-[#2E6F40] text-white'
+                      : 'border border-[#1F2823]/15 bg-[#F3F1EC] text-[#5A655D]'
+                  }`}
+                >
+                  {settings.musicTrack !== 'none' ? (
+                    <>
+                      <Music className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>เปิดเพลงอยู่</span>
+                    </>
+                  ) : (
+                    <>
+                      <VolumeX className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>ปิดเพลงประกอบ</span>
+                    </>
+                  )}
+                </motion.button>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                {CHILL_MUSIC_TRACKS.map((track) => {
+                {CHILL_MUSIC_TRACKS.filter((track) => track.id !== 'none').map((track) => {
                   const active = settings.musicTrack === track.id;
                   return (
                     <motion.button
@@ -445,65 +490,167 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
               </div>
             </div>
 
-            {/* Ambience Mode */}
-            <div className="space-y-2 border-t border-[#1F2823]/8 pt-3">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs sm:text-sm font-medium text-[#1F2823]">
-                  เสียงบรรยากาศพื้นหลัง
-                </span>
-                <motion.button
-                  type="button"
-                  whileTap={{scale: 0.94}}
-                  transition={TAP_SPRING}
-                  onClick={() => {
-                    soundEngine.unlock();
-                    soundEngine.playSweetSpotChime();
-                  }}
-                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[#2E6F40]/30 bg-[#EFF6EE] px-3 text-xs font-semibold text-[#255F30]"
-                >
-                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>ทดสอบเสียง</span>
-                </motion.button>
+            {/* Unified Time of Day (Morning / Night) & Atmosphere Controls */}
+            <div className="space-y-3 border-t border-[#1F2823]/8 pt-3">
+              {/* Time of Day Toggle */}
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs sm:text-sm font-semibold text-[#1F2823]">
+                    ช่วงเวลาในเรือนชา (เช้า / กลางคืน)
+                  </span>
+                  <span className="text-[11px] font-medium text-[#2E6F40]">
+                    {settings.timeOfDay === 'night' ? '🌙 กลางคืน' : '☀️ ตอนเช้า'}
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-[#EFECE4] p-1">
+                  {(
+                    [
+                      {id: 'morning', label: 'ตอนเช้า', icon: 'sun'},
+                      {id: 'night', label: 'ตอนกลางคืน', icon: 'moon'},
+                    ] as const
+                  ).map((t) => {
+                    const active = settings.timeOfDay === t.id;
+                    return (
+                      <motion.button
+                        key={t.id}
+                        type="button"
+                        whileTap={{scale: 0.94}}
+                        onClick={() => {
+                          soundEngine.unlock();
+                          soundEngine.playTap();
+                          onUpdateSettings({timeOfDay: t.id});
+                        }}
+                        className="relative inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg px-2 text-xs sm:text-sm font-medium"
+                      >
+                        {active && (
+                          <motion.span
+                            layoutId="settings-time-pill"
+                            transition={{type: 'spring', stiffness: 420, damping: 30}}
+                            className="absolute inset-0 rounded-lg bg-[#2E6F40]"
+                          />
+                        )}
+                        <span
+                          className={`relative z-10 inline-flex items-center gap-1.5 ${
+                            active ? 'text-white font-semibold' : 'text-[#4A534D]'
+                          }`}
+                        >
+                          {t.icon === 'sun' && (
+                            <Sun className="h-4 w-4 shrink-0" aria-hidden="true" />
+                          )}
+                          {t.icon === 'moon' && (
+                            <Moon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                          )}
+                          <span>{t.label}</span>
+                        </span>
+                      </motion.button>
+                    );
+                  })}
+                </div>
+                <p className="text-[11px] text-[#5A655D]">
+                  {settings.timeOfDay === 'night'
+                    ? '✨ ยามดึก: เครื่องซักผ้า 3D หน้าต่างซักผ้าหมุนผ้าจริง + มีลูกค้ากะกลางคืนเฉพาะทางแวะมาเยือน'
+                    : '☀️ ยามเช้า: แสงแดดอุ่นส่องกระทบสวนไผ่ + ลูกค้าประจำและนักเดินทางแวะมาจิบชา'}
+                </p>
               </div>
 
-              <div className="grid grid-cols-3 gap-1.5 rounded-xl bg-[#EFECE4] p-1">
-                {AMBIENCE_OPTIONS.map((opt) => {
-                  const active = settings.ambience === opt.id;
-                  return (
-                    <motion.button
-                      key={opt.id}
-                      type="button"
-                      whileTap={{scale: 0.94}}
-                      onClick={() => {
-                        soundEngine.unlock();
-                        soundEngine.playTap();
-                        onUpdateSettings({ambience: opt.id});
-                      }}
-                      className="relative inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg px-2 text-xs sm:text-sm font-medium"
-                    >
-                      {active && (
-                        <motion.span
-                          layoutId="settings-ambience-pill"
-                          transition={{type: 'spring', stiffness: 420, damping: 30}}
-                          className="absolute inset-0 rounded-lg bg-[#2E6F40]"
-                        />
-                      )}
-                      <span
-                        className={`relative z-10 inline-flex items-center gap-1.5 ${
-                          active ? 'text-white' : 'text-[#4A534D]'
-                        }`}
+              {/* Ambience Sound Switch & Weather/Fan Mode */}
+              <div className="space-y-2 border-t border-[#1F2823]/8 pt-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <span className="block text-xs sm:text-sm font-semibold text-[#1F2823]">
+                      สภาพอากาศและพัดลม (4 โหมด)
+                    </span>
+                    <span className="text-[11px] text-[#5A655D]">
+                      มีผลต่อทั้งภาพ 3 มิติ และเสียงธรรมชาติ
+                    </span>
+                  </div>
+
+                  {/* On/Off Switch for Ambience Sound */}
+                  <motion.button
+                    type="button"
+                    whileTap={{scale: 0.93}}
+                    transition={TAP_SPRING}
+                    onClick={() => {
+                      soundEngine.unlock();
+                      soundEngine.playTap();
+                      onUpdateSettings({
+                        ambienceSoundEnabled: !settings.ambienceSoundEnabled,
+                      });
+                    }}
+                    className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3 text-xs font-semibold whitespace-nowrap shrink-0 ${
+                      settings.ambienceSoundEnabled
+                        ? 'bg-[#2E6F40] text-white'
+                        : 'border border-[#1F2823]/15 bg-[#F3F1EC] text-[#5A655D]'
+                    }`}
+                  >
+                    {settings.ambienceSoundEnabled ? (
+                      <>
+                        <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>เปิดเสียงบรรยากาศ</span>
+                      </>
+                    ) : (
+                      <>
+                        <VolumeX className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>ปิดเสียงบรรยากาศ</span>
+                      </>
+                    )}
+                  </motion.button>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 rounded-xl bg-[#EFECE4] p-1">
+                  {AMBIENCE_OPTIONS.map((opt) => {
+                    const active = settings.ambience === opt.id;
+                    return (
+                      <motion.button
+                        key={opt.id}
+                        type="button"
+                        whileTap={{scale: 0.94}}
+                        onClick={() => {
+                          soundEngine.unlock();
+                          soundEngine.playTap();
+                          onUpdateSettings({ambience: opt.id});
+                        }}
+                        className="relative inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg px-2 text-xs sm:text-sm font-medium"
                       >
-                        {opt.id === 'rain' && (
-                          <CloudRain className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        {active && (
+                          <motion.span
+                            layoutId="settings-ambience-pill"
+                            transition={{type: 'spring', stiffness: 420, damping: 30}}
+                            className="absolute inset-0 rounded-lg bg-[#2E6F40]"
+                          />
                         )}
-                        {opt.id === 'breeze' && (
-                          <Wind className="h-4 w-4 shrink-0" aria-hidden="true" />
-                        )}
-                        <span>{opt.label}</span>
-                      </span>
-                    </motion.button>
-                  );
-                })}
+                        <span
+                          className={`relative z-10 inline-flex items-center gap-1.5 ${
+                            active ? 'text-white' : 'text-[#4A534D]'
+                          }`}
+                        >
+                          {opt.id === 'rain' && (
+                            <CloudRain className="h-4 w-4 shrink-0" aria-hidden="true" />
+                          )}
+                          {opt.id === 'breeze' && (
+                            <Wind className="h-4 w-4 shrink-0" aria-hidden="true" />
+                          )}
+                          {opt.id === 'strong-wind' && (
+                            <Wind className="h-4 w-4 shrink-0" aria-hidden="true" />
+                          )}
+                          {opt.id === 'fan' && (
+                            <Fan className="h-4 w-4 shrink-0" aria-hidden="true" />
+                          )}
+                          <span>{opt.label}</span>
+                        </span>
+                      </motion.button>
+                    );
+                  })}
+                </div>
+                <p className="text-[11px] text-[#5A655D]">
+                  {settings.ambience === 'rain'
+                    ? '🌧️ ฝนตก: เม็ดฝน 3 มิติตกกระทบสวนไผ่ + ไอน้ำลอยสบายตา'
+                    : settings.ambience === 'breeze'
+                      ? '🍃 ลมสวนไผ่: ลมพัดต้นไผ่พลิ้วไหวอย่างสงบเป็นธรรมชาติ'
+                      : settings.ambience === 'strong-wind'
+                        ? '💨 ลมแรง: ต้นไผ่เอนไหวตามลมแรง + ใบไผ่ปลิว + ควันไอน้ำพัดตามทิศทางลม'
+                        : '🌀 พัดลมแรง: พัดลม 3D ตั้งพื้นหมุนส่ายรอบร้าน + ลมพัดไอน้ำชาแรงขึ้น'}
+                </p>
               </div>
             </div>
           </section>

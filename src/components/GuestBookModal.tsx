@@ -1,6 +1,6 @@
 import React, {useEffect, useMemo, useState} from 'react';
 import {AnimatePresence, motion} from 'motion/react';
-import {ArrowLeft, CheckCircle2, Lock, Users, X} from 'lucide-react';
+import {ArrowLeft, CheckCircle2, Lock, Moon, Users, X} from 'lucide-react';
 import {GUESTS} from '../data/guests';
 import {GuestCharacter, JournalRecord} from '../types/tea';
 import {soundEngine} from '../utils/soundEngine';
@@ -273,7 +273,15 @@ export const GuestBookModal: React.FC<GuestBookModalProps> = ({
                     <h3 className="mt-1 font-display text-2xl font-semibold text-[#1F2823]">
                       {selectedGuest.name}
                     </h3>
-                    <p className="text-sm text-[#5A655D]">{selectedGuest.role}</p>
+                    <div className="flex flex-wrap items-center gap-2 mt-0.5">
+                      <p className="text-sm text-[#5A655D]">{selectedGuest.role}</p>
+                      {selectedGuest.shiftPreference === 'night' && (
+                        <span className="inline-flex items-center gap-1 rounded px-2 py-0.5 bg-[#202738] text-[10px] font-semibold text-[#AEC8F5]">
+                          <Moon className="h-3 w-3" aria-hidden="true" />
+                          <span>ลูกค้าเฉพาะกะกลางคืน</span>
+                        </span>
+                      )}
+                    </div>
                   </div>
 
                   <div className="border-t border-[#1F2823]/10 pt-3 text-xs sm:text-sm text-[#39423C] space-y-1">
@@ -346,9 +354,20 @@ export const GuestBookModal: React.FC<GuestBookModalProps> = ({
 
                       <div className="flex flex-1 flex-col justify-between p-2.5 sm:p-3">
                         <div>
-                          <h3 className="font-display text-sm font-semibold text-[#1F2823] truncate">
-                            {guest.name}
-                          </h3>
+                          <div className="flex items-center justify-between gap-1">
+                            <h3 className="font-display text-sm font-semibold text-[#1F2823] truncate">
+                              {guest.name}
+                            </h3>
+                            {guest.shiftPreference === 'night' && (
+                              <span
+                                title="ลูกค้าเฉพาะกะกลางคืน"
+                                className="inline-flex items-center gap-0.5 rounded px-1 py-0.5 bg-[#202738] text-[9px] font-semibold text-[#AEC8F5] shrink-0"
+                              >
+                                <Moon className="h-2.5 w-2.5" aria-hidden="true" />
+                                <span>กะดึก</span>
+                              </span>
+                            )}
+                          </div>
                           <p className="mt-0.5 text-[11px] text-[#5A655D] line-clamp-1">
                             {guest.role}
                           </p>

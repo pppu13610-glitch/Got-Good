@@ -17,6 +17,7 @@ import {
   createChasenGroup,
   createEquipmentRig,
   createKettleGroup,
+  createShopAtmosphereAndAppliancesSystem,
   createShopMenuBoardSystem,
   createTeaTableEnvironment,
   createTeaVesselSystem,
@@ -82,6 +83,22 @@ const _camCurrentTarget = new THREE.Vector3(0.45, 0.25, 2.72);
 const _pointerNdc = new THREE.Vector2();
 const _TABLE_ANCHOR = new THREE.Vector3(-0.1, 0.72, 0.18);
 const _tableProj = new THREE.Vector3();
+const _bambooObj = new THREE.Object3D();
+const _rainObj = new THREE.Object3D();
+const _leafObj = new THREE.Object3D();
+const _bgMorningColor = new THREE.Color(0xd8dfd5);
+const _bgMorningRainColor = new THREE.Color(0xb9c5c2);
+const _bgNightColor = new THREE.Color(0x161f2c);
+const _bgNightRainColor = new THREE.Color(0x101722);
+const _bgTargetColor = new THREE.Color();
+const _hemiSkyMorning = new THREE.Color(0xdfe8ec);
+const _hemiSkyNight = new THREE.Color(0x6e84ab);
+const _hemiGndMorning = new THREE.Color(0x8b7358);
+const _hemiGndNight = new THREE.Color(0x453528);
+const _keyMorningColor = new THREE.Color(0xfff1dc);
+const _keyNightColor = new THREE.Color(0x95b0d9);
+const _rimMorningColor = new THREE.Color(0xd9ebd6);
+const _rimNightColor = new THREE.Color(0x7c97c2);
 
 function detectSoftwareWebGL(): boolean {
   try {
@@ -295,7 +312,17 @@ export const TeaScene3D: React.FC<TeaScene3DProps> = React.memo(({
 
   useEffect(() => {
     shadowDirtyRef.current = true;
-  }, [tea.id, step, mode, guestId, toppings, isPouring, settings.shadowsEnabled]);
+  }, [
+    tea.id,
+    step,
+    mode,
+    guestId,
+    toppings,
+    isPouring,
+    settings.shadowsEnabled,
+    settings.timeOfDay,
+    settings.ambience,
+  ]);
 
   useEffect(() => {
     const renderer = rendererRef.current;
@@ -488,11 +515,9 @@ export const TeaScene3D: React.FC<TeaScene3DProps> = React.memo(({
     rimLight.position.set(-4.0, 3.2, -3.5);
     scene.add(rimLight);
 
-    if (!isUltraLowRam && !isMaliG71Hardware) {
-      const lanternWarmLight = new THREE.PointLight(0xffcf82, 0.9, 6.5, 1.6);
-      lanternWarmLight.position.set(-2.45, 2.0, -2.05);
-      scene.add(lanternWarmLight);
-    }
+    const lanternWarmLight = new THREE.PointLight(0xffcf82, 0.65, 9.5, 1.5);
+    lanternWarmLight.position.set(-2.45, 2.0, -2.05);
+    scene.add(lanternWarmLight);
 
     const rawAniso = renderer.capabilities.getMaxAnisotropy();
     const maxAniso = liteGpuMode ? 1 : rawAniso;
@@ -554,6 +579,16 @@ export const TeaScene3D: React.FC<TeaScene3DProps> = React.memo(({
       obj.matrixAutoUpdate = false;
     });
     scene.add(envGroup);
+    const lanternShadeMat = envGroup.userData.lanternShadeMat as
+      | THREE.MeshStandardMaterial
+      | undefined;
+
+    const atmosphere = createShopAtmosphereAndAppliancesSystem(
+      shadowTex,
+      compactAssets,
+      ultraCompactAssets,
+    );
+    scene.add(atmosphere.root);
 
     const shopMenuBoard = createShopMenuBoardSystem(
       walnutTex,
@@ -1205,6 +1240,206 @@ export const TeaScene3D: React.FC<TeaScene3DProps> = React.memo(({
         vessel.mintGroup.position.y = liquidSurfaceY + 0.01;
       }
 
+      const ambienceMode = state.settings.ambience;
+      const isNight = state.settings.timeOfDay === 'night';
+      const isRaining = ambienceMode === 'rain';
+      const isStrongWind = ambienceMode === 'strong-wind';
+      const isFanActive = ambienceMode === 'fan';
+
+      // Morning vs. Night Lighting & Exterior Sky/Fog Transition
+      const lightDamp = Math.min(1, delta * 3.5);
+      if (isNight) {
+        _bgTargetColor.copy(isRaining ? _bgNightRainColor : _bgNightColor);
+      } else {
+        _bgTargetColor.copy(isRaining ? _bgMorningRainColor : _bgMorningColor);
+      }
+      if (scene.background instanceof THREE.Color) {
+        scene.background.lerp(_bgTargetColor, lightDamp);
+      }
+      if (scene.fog instanceof THREE.FogExp2) {
+        scene.fog.color.lerp(_bgTargetColor, lightDamp);
+        scene.fog.density = THREE.MathUtils.lerp(
+          scene.fog.density,
+          isNight ? 0.056 : isRaining ? 0.054 : 0.046,
+          lightDamp,
+        );
+      }
+
+      hemiLight.color.lerp(isNight ? _hemiSkyNight : _hemiSkyMorning, lightDamp);
+      hemiLight.groundColor.lerp(
+        isNight ? _hemiGndNight : _hemiGndMorning,
+        lightDamp,
+      );
+      hemiLight.intensity = THREE.MathUtils.lerp(
+        hemiLight.intensity,
+        isNight ? 0.74 : isRaining ? 0.84 : 0.94,
+        lightDamp,
+      );
+
+      keyLight.color.lerp(isNight ? _keyNightColor : _keyMorningColor, lightDamp);
+      keyLight.intensity = THREE.MathUtils.lerp(
+        keyLight.intensity,
+        isNight ? 0.62 : isRaining ? 1.15 : 1.62,
+        lightDamp,
+      );
+
+      rimLight.color.lerp(isNight ? _rimNightColor : _rimMorningColor, lightDamp);
+      rimLight.intensity = THREE.MathUtils.lerp(
+        rimLight.intensity,
+        isNight ? 0.42 : 0.65,
+        lightDamp,
+      );
+
+      lanternWarmLight.intensity = THREE.MathUtils.lerp(
+        lanternWarmLight.intensity,
+        isNight ? 2.65 : 0.55,
+        lightDamp,
+      );
+      if (lanternShadeMat) {
+        lanternShadeMat.emissiveIntensity = THREE.MathUtils.lerp(
+          lanternShadeMat.emissiveIntensity,
+          isNight ? 1.45 : 0.45,
+          lightDamp,
+        );
+      }
+      const baseEnvIntensity = galaxyA10Boost
+        ? 0.72
+        : realmeNote50Boost
+          ? 0.88
+          : 1.0;
+      scene.environmentIntensity = THREE.MathUtils.lerp(
+        scene.environmentIntensity,
+        isNight ? baseEnvIntensity * 0.52 : baseEnvIntensity,
+        lightDamp,
+      );
+      renderer.toneMappingExposure = THREE.MathUtils.lerp(
+        renderer.toneMappingExposure,
+        isNight ? 0.98 : isRaining ? 1.0 : 1.08,
+        lightDamp,
+      );
+
+      // Animate Courtyard Bamboo Sway (stronger under strong-wind)
+      const windAmp = isStrongWind ? 0.085 : isRaining ? 0.026 : 0.018;
+      const windFreq = isStrongWind ? 3.2 : 1.35;
+      const windLeanBias = isStrongWind ? 0.072 : 0.012;
+      if (!reducedMotion) {
+        for (let i = 0; i < atmosphere.bambooBases.length; i++) {
+          const b = atmosphere.bambooBases[i];
+          const gust =
+            Math.sin(elapsed * windFreq + b.phase) * windAmp +
+            Math.sin(elapsed * (windFreq * 1.9) + b.phase * 1.3) *
+              (windAmp * 0.35);
+          _bambooObj.position.set(b.x, b.y, b.z);
+          _bambooObj.rotation.set(
+            b.rotX + gust * 0.35,
+            b.rotY,
+            b.rotZ + windLeanBias + gust,
+          );
+          _bambooObj.scale.set(b.scaleX, b.scaleY, b.scaleZ);
+          _bambooObj.updateMatrix();
+          atmosphere.bambooInstanced.setMatrixAt(i, _bambooObj.matrix);
+        }
+        atmosphere.bambooInstanced.instanceMatrix.needsUpdate = true;
+      }
+
+      // Animate Falling Rain outside lattice window & open doorway
+      atmosphere.rainInstanced.visible = isRaining && !reducedMotion;
+      if (atmosphere.rainInstanced.visible) {
+        for (let i = 0; i < atmosphere.rainSeeds.length; i++) {
+          const s = atmosphere.rainSeeds[i];
+          const p = (s.phase + elapsed * s.speed * 0.24) % 1;
+          const ry = 3.6 - p * 4.55;
+          _rainObj.position.set(s.x - p * 0.24, ry, s.z);
+          _rainObj.rotation.set(0, 0, -0.075);
+          _rainObj.scale.set(1, s.scale, 1);
+          _rainObj.updateMatrix();
+          atmosphere.rainInstanced.setMatrixAt(i, _rainObj.matrix);
+        }
+        atmosphere.rainInstanced.instanceMatrix.needsUpdate = true;
+      }
+
+      // Animate Drifting Bamboo Leaves during Breeze & Strong Wind
+      atmosphere.leavesInstanced.visible =
+        (ambienceMode === 'breeze' || isStrongWind) && !reducedMotion;
+      if (atmosphere.leavesInstanced.visible) {
+        const speedMul = isStrongWind ? 2.6 : 0.9;
+        const travelSpan = isStrongWind ? 7.6 : 3.4;
+        for (let i = 0; i < atmosphere.leafSeeds.length; i++) {
+          const s = atmosphere.leafSeeds[i];
+          const p = (s.phase + elapsed * s.speed * 0.19 * speedMul) % 1;
+          const lx = s.x - p * travelSpan;
+          const ly =
+            s.y -
+            p * (isStrongWind ? 0.85 : 1.35) +
+            Math.sin(elapsed * 2.5 + s.phase * 12) * 0.14;
+          const lz = s.z + Math.cos(elapsed * 2.1 + s.phase * 10) * 0.18;
+          _leafObj.position.set(lx, Math.max(-0.68, ly), lz);
+          _leafObj.rotation.set(
+            elapsed * 2.2 * speedMul + i,
+            elapsed * 1.7 + i,
+            elapsed * 2.6 * speedMul,
+          );
+          _leafObj.scale.setScalar(s.scale);
+          _leafObj.updateMatrix();
+          atmosphere.leavesInstanced.setMatrixAt(i, _leafObj.matrix);
+        }
+        atmosphere.leavesInstanced.instanceMatrix.needsUpdate = true;
+      }
+
+      // Animate Electric Pedestal Fan inside the shop
+      if (isFanActive && !reducedMotion) {
+        atmosphere.fanBladesGroup.rotation.z -= delta * 26;
+        atmosphere.fanOscillateGroup.rotation.y = Math.sin(elapsed * 0.95) * 0.42;
+      } else {
+        atmosphere.fanOscillateGroup.rotation.y = THREE.MathUtils.lerp(
+          atmosphere.fanOscillateGroup.rotation.y,
+          0,
+          Math.min(1, delta * 3),
+        );
+      }
+      atmosphere.fanButtonMat.emissiveIntensity = THREE.MathUtils.lerp(
+        atmosphere.fanButtonMat.emissiveIntensity,
+        isFanActive ? 1.15 : 0,
+        lightDamp,
+      );
+
+      // Animate Night Washing Machine (only runs when timeOfDay === 'night')
+      if (isNight && !reducedMotion) {
+        const spinVel = 4.6 + Math.sin(elapsed * 1.15) * 1.4;
+        atmosphere.washerDrumGroup.rotation.z -= delta * spinVel;
+        atmosphere.washerLaundryGroup.rotation.z += delta * 1.8;
+        atmosphere.washerCabinetGroup.position.x =
+          Math.sin(elapsed * 42) * 0.0022;
+        atmosphere.washerCabinetGroup.position.z =
+          Math.cos(elapsed * 37) * 0.0018;
+      } else {
+        atmosphere.washerCabinetGroup.position.x = THREE.MathUtils.lerp(
+          atmosphere.washerCabinetGroup.position.x,
+          0,
+          Math.min(1, delta * 8),
+        );
+        atmosphere.washerCabinetGroup.position.z = THREE.MathUtils.lerp(
+          atmosphere.washerCabinetGroup.position.z,
+          0,
+          Math.min(1, delta * 8),
+        );
+      }
+      atmosphere.washerPowerLedMat.emissiveIntensity = THREE.MathUtils.lerp(
+        atmosphere.washerPowerLedMat.emissiveIntensity,
+        isNight ? 1.45 : 0,
+        lightDamp,
+      );
+      atmosphere.washerCycleLedMat.emissiveIntensity = THREE.MathUtils.lerp(
+        atmosphere.washerCycleLedMat.emissiveIntensity,
+        isNight ? 0.95 + Math.sin(elapsed * 4) * 0.25 : 0,
+        lightDamp,
+      );
+      atmosphere.washerDrumGlowMat.emissiveIntensity = THREE.MathUtils.lerp(
+        atmosphere.washerDrumGlowMat.emissiveIntensity,
+        isNight ? 0.34 : 0,
+        lightDamp,
+      );
+
       const emitSteam =
         state.settings.particlesEnabled &&
         !reducedMotion &&
@@ -1214,15 +1449,20 @@ export const TeaScene3D: React.FC<TeaScene3DProps> = React.memo(({
           state.step === 'ADD_TOPPING' ||
           state.step === 'SERVED');
 
+      const steamAirflowPush = isFanActive ? -0.42 : isStrongWind ? -0.3 : 0;
+      const steamSpeedBoost = isFanActive ? 1.45 : isStrongWind ? 1.3 : 1;
+
       for (const s of steamSprites) {
         if (!emitSteam) {
           s.sprite.material.opacity = 0;
           continue;
         }
-        s.phase = (s.phase + delta * s.speed) % 1;
-        s.sprite.position.y = 0.86 + s.phase * 0.95;
+        s.phase = (s.phase + delta * s.speed * steamSpeedBoost) % 1;
+        s.sprite.position.y = 0.86 + s.phase * (isFanActive ? 0.72 : 0.95);
         s.sprite.position.x =
-          -0.22 + Math.sin(s.phase * Math.PI * 2) * s.driftX;
+          -0.22 +
+          s.phase * steamAirflowPush +
+          Math.sin(s.phase * Math.PI * 2) * s.driftX;
         s.sprite.position.z =
           0.08 + Math.cos(s.phase * Math.PI * 2) * 0.04;
         const scale = 0.28 + s.phase * 0.35;

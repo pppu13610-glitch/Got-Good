@@ -6,16 +6,19 @@ import {
   CloudRain,
   Coffee,
   Compass,
+  Fan,
   History,
   Home,
   Maximize2,
   Menu,
   MessageSquarePlus,
   Minimize2,
+  Moon,
   Power,
   ScrollText,
   Settings,
   Sparkles,
+  Sun,
   Users,
   Volume2,
   VolumeX,
@@ -26,7 +29,7 @@ import {CURRENT_APP_VERSION} from '../data/changelog';
 import {GUESTS} from '../data/guests';
 import {getUnlockedTeas, getXpProgress} from '../data/progression';
 import {TEAS} from '../data/teas';
-import {AmbienceMode, GameMode, ScreenView} from '../types/tea';
+import {AmbienceMode, GameMode, ScreenView, TimeOfDay} from '../types/tea';
 import {exitAppCompletely, isNativeMobileApp} from '../utils/appLifecycle';
 import {soundEngine} from '../utils/soundEngine';
 import {PWAInstallButton} from './PWAInstallButton';
@@ -39,6 +42,10 @@ interface CornerMenuProps {
   onModeChange: (mode: GameMode) => void;
   ambience: AmbienceMode;
   onAmbienceChange: (mode: AmbienceMode) => void;
+  ambienceSoundEnabled: boolean;
+  onToggleAmbienceSound: () => void;
+  timeOfDay: TimeOfDay;
+  onTimeOfDayChange: (time: TimeOfDay) => void;
   isMuted: boolean;
   onToggleMute: () => void;
   isFullscreen: boolean;
@@ -68,6 +75,10 @@ export const CornerMenu: React.FC<CornerMenuProps> = React.memo(({
   onModeChange,
   ambience,
   onAmbienceChange,
+  ambienceSoundEnabled,
+  onToggleAmbienceSound,
+  timeOfDay,
+  onTimeOfDayChange,
   isMuted,
   onToggleMute,
   isFullscreen,
@@ -349,12 +360,13 @@ export const CornerMenu: React.FC<CornerMenuProps> = React.memo(({
                   </div>
                 </div>
 
-                {/* Sound & Ambience */}
+                {/* Sound & Ambience Unified Card */}
                 <div>
                   <h3 className="text-xs font-semibold text-[#5A655D] mb-2">
                     เสียงและบรรยากาศ
                   </h3>
-                  <div className="space-y-2.5 rounded-xl border border-[#1F2823]/10 bg-white p-3">
+                  <div className="space-y-3 rounded-xl border border-[#1F2823]/10 bg-white p-3">
+                    {/* Master SFX Mute */}
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs sm:text-sm font-medium text-[#1F2823]">
                         เสียงเอฟเฟกต์
@@ -387,47 +399,136 @@ export const CornerMenu: React.FC<CornerMenuProps> = React.memo(({
                       </motion.button>
                     </div>
 
-                    <div className="grid grid-cols-3 gap-1.5 border-t border-[#1F2823]/8 pt-2.5">
-                      {(
-                        [
-                          {id: 'none', label: 'เงียบสงบ', icon: null},
-                          {id: 'rain', label: 'ฝนตก', icon: 'rain'},
-                          {id: 'breeze', label: 'ลมไผ่', icon: 'breeze'},
-                        ] as const
-                      ).map((opt) => (
+                    {/* Time of Day (Morning / Night) */}
+                    <div className="border-t border-[#1F2823]/8 pt-2.5 space-y-1.5">
+                      <div className="flex items-center justify-between text-xs font-medium text-[#1F2823]">
+                        <span>ช่วงเวลาในร้าน</span>
+                        <span className="text-[11px] text-[#2E6F40]">
+                          {timeOfDay === 'night' ? '🌙 กลางคืน' : '☀️ เช้า'}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-2 gap-1.5 rounded-lg bg-[#EFECE4] p-1">
+                        {(
+                          [
+                            {id: 'morning', label: 'ตอนเช้า', icon: 'sun'},
+                            {id: 'night', label: 'ตอนกลางคืน', icon: 'moon'},
+                          ] as const
+                        ).map((t) => (
+                          <motion.button
+                            key={t.id}
+                            type="button"
+                            whileTap={{scale: 0.95}}
+                            onClick={() => {
+                              soundEngine.unlock();
+                              soundEngine.playTap();
+                              onTimeOfDayChange(t.id);
+                            }}
+                            className="relative inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-md px-2 text-xs font-medium"
+                          >
+                            {timeOfDay === t.id && (
+                              <motion.span
+                                layoutId="drawer-time-pill"
+                                transition={{type: 'spring', stiffness: 420, damping: 32}}
+                                className="absolute inset-0 rounded-md bg-[#2E6F40]"
+                              />
+                            )}
+                            <span
+                              className={`relative z-10 inline-flex items-center gap-1 ${
+                                timeOfDay === t.id ? 'text-white' : 'text-[#4A534D]'
+                              }`}
+                            >
+                              {t.icon === 'sun' && (
+                                <Sun className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                              )}
+                              {t.icon === 'moon' && (
+                                <Moon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                              )}
+                              <span>{t.label}</span>
+                            </span>
+                          </motion.button>
+                        ))}
+                      </div>
+                      <p className="text-[10px] text-[#6A736C]">
+                        {timeOfDay === 'night'
+                          ? 'กลางคืน: เครื่องซักผ้า 3D ทำงาน + ลูกค้ากะกลางคืนแวะมา'
+                          : 'เช้า: แดดอุ่น + ลูกค้าประจำและนักเดินทาง'}
+                      </p>
+                    </div>
+
+                    {/* Ambience Sound Switch & 4 Weather/Fan Modes */}
+                    <div className="border-t border-[#1F2823]/8 pt-2.5 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-medium text-[#1F2823]">
+                          เสียงบรรยากาศ & พัดลม
+                        </span>
                         <motion.button
-                          key={opt.id}
                           type="button"
-                          whileTap={{scale: 0.95}}
+                          whileTap={{scale: 0.94}}
                           onClick={() => {
                             soundEngine.unlock();
                             soundEngine.playTap();
-                            onAmbienceChange(opt.id);
+                            onToggleAmbienceSound();
                           }}
-                          className="relative inline-flex min-h-[42px] items-center justify-center gap-1 rounded-lg px-2 text-xs font-medium"
+                          className={`inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2.5 text-[11px] font-semibold ${
+                            ambienceSoundEnabled
+                              ? 'bg-[#2E6F40] text-white'
+                              : 'border border-[#1F2823]/15 bg-[#F3F1EC] text-[#5A655D]'
+                          }`}
                         >
-                          {ambience === opt.id && (
-                            <motion.span
-                              layoutId="drawer-ambience-pill"
-                              transition={{type: 'spring', stiffness: 420, damping: 32}}
-                              className="absolute inset-0 rounded-lg bg-[#2E6F40]"
-                            />
+                          {ambienceSoundEnabled ? (
+                            <>
+                              <Volume2 className="h-3 w-3" aria-hidden="true" />
+                              <span>เปิดเสียง</span>
+                            </>
+                          ) : (
+                            <>
+                              <VolumeX className="h-3 w-3" aria-hidden="true" />
+                              <span>ปิดเสียง</span>
+                            </>
                           )}
-                          <span
-                            className={`relative z-10 inline-flex items-center gap-1 ${
-                              ambience === opt.id ? 'text-white' : 'text-[#4A534D]'
+                        </motion.button>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-1.5">
+                        {(
+                          [
+                            {id: 'rain', label: 'ฝนตก', icon: 'rain'},
+                            {id: 'breeze', label: 'ลมสวนไผ่', icon: 'breeze'},
+                            {id: 'strong-wind', label: 'ลมแรง', icon: 'wind'},
+                            {id: 'fan', label: 'พัดลมแรง', icon: 'fan'},
+                          ] as const
+                        ).map((opt) => (
+                          <motion.button
+                            key={opt.id}
+                            type="button"
+                            whileTap={{scale: 0.95}}
+                            onClick={() => {
+                              soundEngine.unlock();
+                              soundEngine.playTap();
+                              onAmbienceChange(opt.id);
+                            }}
+                            className={`relative inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-lg border px-2 text-xs font-medium ${
+                              ambience === opt.id
+                                ? 'border-[#2E6F40] bg-[#EDF5EE] text-[#1F2823] font-semibold'
+                                : 'border-[#1F2823]/10 bg-[#FAF9F6] text-[#4A534D] hover:bg-[#EFECE4]'
                             }`}
                           >
                             {opt.icon === 'rain' && (
-                              <CloudRain className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                              <CloudRain className="h-3.5 w-3.5 text-[#2E6F40] shrink-0" aria-hidden="true" />
                             )}
                             {opt.icon === 'breeze' && (
-                              <Wind className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                              <Wind className="h-3.5 w-3.5 text-[#2E6F40] shrink-0" aria-hidden="true" />
+                            )}
+                            {opt.icon === 'wind' && (
+                              <Wind className="h-3.5 w-3.5 text-[#2E6F40] shrink-0" aria-hidden="true" />
+                            )}
+                            {opt.icon === 'fan' && (
+                              <Fan className="h-3.5 w-3.5 text-[#2E6F40] shrink-0" aria-hidden="true" />
                             )}
                             <span>{opt.label}</span>
-                          </span>
-                        </motion.button>
-                      ))}
+                          </motion.button>
+                        ))}
+                      </div>
                     </div>
                   </div>
                 </div>
