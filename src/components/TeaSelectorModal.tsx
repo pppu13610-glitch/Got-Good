@@ -220,9 +220,10 @@ export const TeaVesselIcon: React.FC<{tea: TeaType; locked?: boolean}> = React.m
   }
 
   if (tea.vesselStyle === 'glass') {
-    const showIce = tea.id === 'uji-shizuku-ice';
+    const showIce = tea.id === 'uji-shizuku-ice' || tea.id === 'fresh-lemon-tea';
+    const showLemon = tea.id === 'fresh-lemon-tea';
     return (
-      <svg viewBox="0 0 48 48" className="h-12 w-12 shrink-0" aria-hidden="true">
+      <svg viewBox="0 0 48 48" className="h-9 w-9 sm:h-10 sm:w-10 shrink-0" aria-hidden="true">
         <ellipse cx="24" cy="42" rx="10" ry="2.6" fill="#1F2823" opacity="0.12" />
         <path
           d="M14 14 L34 14 L31.5 39 C31.3 40.5 28 41.5 24 41.5 C20 41.5 16.7 40.5 16.5 39 Z"
@@ -241,6 +242,15 @@ export const TeaVesselIcon: React.FC<{tea: TeaType; locked?: boolean}> = React.m
             <rect x="24.5" y="22.5" width="4.8" height="4.8" rx="1" transform="rotate(14 26.9 24.9)" />
           </g>
         )}
+        {showLemon && (
+          <g>
+            <circle cx="31" cy="14" r="5" fill="#F7D046" stroke="#DCA218" strokeWidth="0.8" />
+            <circle cx="31" cy="14" r="3.6" fill="#FFF8DC" />
+            <circle cx="31" cy="14" r="1.2" fill="#E8B525" />
+            <line x1="31" y1="10.5" x2="31" y2="17.5" stroke="#E8B525" strokeWidth="0.6" />
+            <line x1="27.5" y1="14" x2="34.5" y2="14" stroke="#E8B525" strokeWidth="0.6" />
+          </g>
+        )}
         <ellipse cx="24" cy="20" rx="8.6" ry="2.4" fill={liquid} />
         <ellipse cx="24" cy="14" rx="10" ry="2.8" fill="none" stroke="#B7C5C0" strokeWidth="1.3" />
         <path d="M18 17 L19.2 36" stroke="#FFFFFF" strokeWidth="1.8" strokeLinecap="round" opacity="0.55" />
@@ -249,7 +259,7 @@ export const TeaVesselIcon: React.FC<{tea: TeaType; locked?: boolean}> = React.m
   }
 
   return (
-    <svg viewBox="0 0 48 48" className="h-12 w-12 shrink-0" aria-hidden="true">
+    <svg viewBox="0 0 48 48" className="h-9 w-9 sm:h-10 sm:w-10 shrink-0" aria-hidden="true">
       <ellipse cx="24" cy="41.5" rx="10" ry="2.8" fill="#1F2823" opacity="0.12" />
       <path
         d="M13 14 L35 14 L33.5 37 C33.2 39.2 29 40.5 24 40.5 C19 40.5 14.8 39.2 14.5 37 Z"
@@ -294,9 +304,9 @@ const TeaRecipeRow: React.FC<TeaRecipeRowProps> = React.memo(
         style={{
           contain: 'layout style paint',
           contentVisibility: 'auto',
-          containIntrinsicSize: 'auto 88px',
+          containIntrinsicSize: 'auto 68px',
         }}
-        className={`flex w-full items-center justify-between gap-3 rounded-2xl border-[1.5px] px-3.5 py-2.5 text-left transition-colors ${
+        className={`flex w-full items-center justify-between gap-2.5 rounded-xl border-[1.5px] px-3 py-2 text-left transition-colors ${
           !unlocked
             ? 'border-[#DCD9CE] bg-[#F2EFE6] opacity-78 cursor-not-allowed'
             : isSelected
@@ -307,37 +317,37 @@ const TeaRecipeRow: React.FC<TeaRecipeRowProps> = React.memo(
         <div className="relative shrink-0">
           <TeaVesselIcon tea={tea} locked={!unlocked} />
           {!unlocked && (
-            <span className="absolute -bottom-0.5 -right-0.5 inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#3A403B] text-white">
-              <Lock className="h-3 w-3" aria-hidden="true" />
+            <span className="absolute -bottom-0.5 -right-0.5 inline-flex h-4 w-4 items-center justify-center rounded-full bg-[#3A403B] text-white">
+              <Lock className="h-2.5 w-2.5" aria-hidden="true" />
             </span>
           )}
         </div>
 
         <div className="min-w-0 flex-1">
-          <p className="font-display text-sm sm:text-base font-bold text-[#255F30] truncate">
+          <p className="font-display text-xs sm:text-sm font-bold text-[#255F30] truncate">
             {tea.name}
           </p>
-          <p className="mt-0.5 text-xs text-[#6B736A] truncate">
+          <p className="mt-0.5 text-[10.5px] sm:text-[11px] text-[#6B736A] truncate">
             {unlocked
               ? `${tea.idealTempLabel} · แช่ ${tea.idealSteepMin}–${tea.idealSteepMax} วิ · ${getEquipmentInfo(tea.equipmentId).name}`
               : `ปลดล็อกที่ Lv.${tea.unlockLevel}`}
           </p>
           {unlocked && (
-            <p className="mt-0.5 text-[11px] text-[#4C5C4F] truncate">
+            <p className="mt-0.5 text-[10px] text-[#4C5C4F] truncate">
               วัตถุดิบ: {tea.baseIngredients.join(' · ')}
             </p>
           )}
           <div className="mt-1 flex items-center gap-1.5">
             {isGuestMatch ? (
-              <span className="inline-block rounded-full bg-[#2E6F40] px-2.5 py-0.5 text-[11px] font-semibold text-white">
+              <span className="inline-block rounded-full bg-[#2E6F40] px-2 py-0.5 text-[10px] font-semibold text-white">
                 แขกกำลังสั่ง
               </span>
             ) : tea.unlockLevel >= 4 ? (
-              <span className="inline-block rounded-full bg-[#B95B24] px-2.5 py-0.5 text-[11px] font-semibold text-white">
+              <span className="inline-block rounded-full bg-[#B95B24] px-2 py-0.5 text-[10px] font-semibold text-white">
                 สูตรพิเศษ Lv.{tea.unlockLevel}
               </span>
             ) : (
-              <span className="inline-block rounded-full bg-[#2B2E29] px-2.5 py-0.5 text-[11px] font-medium text-[#F3F1EC]">
+              <span className="inline-block rounded-full bg-[#2B2E29] px-2 py-0.5 text-[10px] font-medium text-[#F3F1EC]">
                 {tea.categoryLabel}
               </span>
             )}
@@ -345,10 +355,10 @@ const TeaRecipeRow: React.FC<TeaRecipeRowProps> = React.memo(
         </div>
 
         <div className="text-right shrink-0 font-display">
-          <p className="text-sm sm:text-base font-bold text-[#2E6B38] leading-tight">
+          <p className="text-xs sm:text-sm font-bold text-[#2E6B38] leading-tight">
             +{reward.warmth} แต้ม
           </p>
-          <p className="text-xs sm:text-sm font-bold text-[#2E6B38] leading-tight mt-0.5">
+          <p className="text-[11px] sm:text-xs font-bold text-[#2E6B38] leading-tight mt-0.5">
             +{reward.xp} XP
           </p>
         </div>
@@ -381,21 +391,21 @@ export const TeaSelectorModal: React.FC<TeaSelectorModalProps> = React.memo(({
       animate={{opacity: 1}}
       exit={{opacity: 0}}
       transition={{duration: 0.16, ease: 'easeOut'}}
-      className="pointer-events-none fixed inset-0 z-40 flex items-center justify-center p-2 sm:p-4"
+      className="pointer-events-none fixed inset-0 z-40 flex items-center justify-center p-2 sm:p-3"
     >
       <motion.div
         role="dialog"
         aria-modal="true"
         aria-labelledby="tea-selector-title"
-        initial={{opacity: 0, scale: 0.94, y: 18}}
+        initial={{opacity: 0, scale: 0.94, y: 16}}
         animate={{opacity: 1, scale: 1, y: 0}}
-        exit={{opacity: 0, scale: 0.95, y: 14}}
-        transition={{duration: 0.24, ease: MODAL_EASE}}
-        className="pointer-events-auto flex w-full max-w-[440px] max-h-[88dvh] flex-col rounded-[24px] border-2 border-[#C5DCBA] bg-[#FDFCF7]/98 shadow-2xl overflow-hidden will-change-transform"
+        exit={{opacity: 0, scale: 0.95, y: 12}}
+        transition={{duration: 0.22, ease: MODAL_EASE}}
+        className="pointer-events-auto flex w-full max-w-[365px] sm:max-w-[400px] max-h-[82dvh] flex-col rounded-2xl border-2 border-[#C5DCBA] bg-[#FDFCF7]/98 shadow-2xl overflow-hidden will-change-transform"
         style={{contain: 'layout style paint'}}
       >
-        {/* Header matching reference card */}
-        <div className="flex shrink-0 items-center justify-between gap-3 px-4 pt-3 pb-1.5">
+        {/* Header */}
+        <div className="flex shrink-0 items-center justify-between gap-2.5 px-3.5 pt-2.5 pb-1">
           <AnimatePresence mode="wait">
             <motion.h2
               key={activeCat.id}
@@ -404,7 +414,7 @@ export const TeaSelectorModal: React.FC<TeaSelectorModalProps> = React.memo(({
               animate={{opacity: 1, x: 0}}
               exit={{opacity: 0, x: 6}}
               transition={{duration: 0.14, ease: MODAL_EASE}}
-              className="font-display text-lg sm:text-xl font-bold text-[#2D6835]"
+              className="font-display text-base sm:text-lg font-bold text-[#2D6835]"
             >
               {activeCat.modalTitle}
             </motion.h2>
@@ -416,14 +426,14 @@ export const TeaSelectorModal: React.FC<TeaSelectorModalProps> = React.memo(({
             whileTap={{scale: 0.92}}
             transition={{type: 'spring', stiffness: 420, damping: 26}}
             aria-label="ซ่อนหน้าต่างเลือกชา"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#E6E4DD] text-[#2A312C] hover:bg-[#DAD7CE] shrink-0"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#E6E4DD] text-[#2A312C] hover:bg-[#DAD7CE] shrink-0"
           >
-            <X className="h-5 w-5 stroke-[2.5]" aria-hidden="true" />
+            <X className="h-4 w-4 stroke-[2.5]" aria-hidden="true" />
           </motion.button>
         </div>
 
-        {/* Category Filter Strip with Sliding Pill (shrink-0 prevents vertical clipping) */}
-        <div className="flex shrink-0 items-center gap-1.5 overflow-x-auto overflow-y-hidden border-b border-[#1F2823]/10 px-4 py-2 touch-pan-x">
+        {/* Category Filter Strip with Sliding Pill */}
+        <div className="flex shrink-0 items-center gap-1 overflow-x-auto overflow-y-hidden border-b border-[#1F2823]/10 px-3 py-1.5 touch-pan-x">
           {CATEGORIES.map((cat) => {
             const active = categoryFilter === cat.id;
             return (
@@ -432,18 +442,18 @@ export const TeaSelectorModal: React.FC<TeaSelectorModalProps> = React.memo(({
                 type="button"
                 whileTap={{scale: 0.95}}
                 onClick={() => onCategoryChange(cat.id)}
-                className="relative min-h-[34px] rounded-xl px-3 py-1 text-xs font-medium whitespace-nowrap shrink-0"
+                className="relative min-h-[30px] rounded-lg px-2.5 py-0.5 text-[11px] font-medium whitespace-nowrap shrink-0"
               >
                 {active && (
                   <motion.span
                     layoutId="tea-selector-category-pill"
                     transition={{type: 'spring', stiffness: 440, damping: 32}}
-                    className="absolute inset-0 rounded-xl bg-[#2E6F40]"
+                    className="absolute inset-0 rounded-lg bg-[#2E6F40]"
                   />
                 )}
                 <span
                   className={`relative z-10 ${
-                    active ? 'text-white' : 'text-[#4A534D]'
+                    active ? 'text-white font-semibold' : 'text-[#4A534D]'
                   }`}
                 >
                   {cat.label}
@@ -453,14 +463,14 @@ export const TeaSelectorModal: React.FC<TeaSelectorModalProps> = React.memo(({
           })}
         </div>
 
-        {/* Vertical Scrollable Recipe Cards (min-h-0 ensures clean inner scroll without squishing tabs) */}
-        <div className="flex-1 min-h-0 overflow-y-auto px-4 pt-2.5 pb-4">
+        {/* Vertical Scrollable Recipe Cards */}
+        <div className="flex-1 min-h-0 overflow-y-auto px-3 pt-2 pb-3">
           <motion.div
             key={categoryFilter}
             initial={{opacity: 0, y: 6}}
             animate={{opacity: 1, y: 0}}
             transition={{duration: 0.18, ease: MODAL_EASE}}
-            className="space-y-2.5 will-change-transform"
+            className="space-y-2 will-change-transform"
           >
             {visibleTeas.map((tea) => {
               const unlocked = isTeaUnlocked(tea, playerLevel);

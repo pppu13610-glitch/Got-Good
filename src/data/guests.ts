@@ -1,35 +1,6 @@
 import {GuestCharacter, GuestOrder, TimeOfDay} from '../types/tea';
 import {getUnlockedTeas} from './progression';
 
-function makePortraitSvgDataUrl(
-  bgHex: string,
-  skinHex: string,
-  hairHex: string,
-  coatHex: string,
-  accentHex: string,
-  accessory: 'none' | 'cap' | 'headset' | 'nurse' | 'glasses' | 'scarf' = 'none',
-): string {
-  const extraHead =
-    accessory === 'cap'
-      ? `<path d="M22 30 Q40 12 58 30 Z" fill="${accentHex}"/><rect x="18" y="28" width="44" height="5" rx="2.5" fill="${coatHex}"/>`
-      : accessory === 'nurse'
-        ? `<path d="M25 26 L55 26 L51 15 L29 15 Z" fill="#ffffff" stroke="${accentHex}" stroke-width="1.5"/><rect x="38" y="18" width="4" height="7" fill="#d45d5d"/><rect x="36.5" y="19.5" width="7" height="4" fill="#d45d5d"/>`
-        : accessory === 'headset'
-          ? `<path d="M20 42 C20 22 60 22 60 42" fill="none" stroke="${accentHex}" stroke-width="4"/><rect x="15" y="37" width="7" height="14" rx="3" fill="${accentHex}"/><rect x="58" y="37" width="7" height="14" rx="3" fill="${accentHex}"/>`
-          : '';
-  const extraFace =
-    accessory === 'glasses'
-      ? `<circle cx="32.5" cy="43" r="5" fill="none" stroke="#362c26" stroke-width="1.6"/><circle cx="47.5" cy="43" r="5" fill="none" stroke="#362c26" stroke-width="1.6"/><line x1="37.5" y1="43" x2="42.5" y2="43" stroke="#362c26" stroke-width="1.5"/>`
-      : '';
-  const extraNeck =
-    accessory === 'scarf'
-      ? `<path d="M24 62 Q40 70 56 62 L58 74 Q40 80 22 74 Z" fill="${accentHex}"/>`
-      : '';
-
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><rect width="80" height="80" fill="${bgHex}"/><circle cx="40" cy="42" r="22" fill="${hairHex}"/><path d="M12 80 C14 61 66 61 68 80 Z" fill="${coatHex}"/><path d="M31 62 L40 74 L49 62 Z" fill="#f7f2e8"/>${extraNeck}<ellipse cx="40" cy="43" rx="14.5" ry="16" fill="${skinHex}"/><path d="M24 38 C24 23 56 23 56 38 C50 31 30 31 24 38 Z" fill="${hairHex}"/><circle cx="33" cy="43" r="2.2" fill="#2d221c"/><circle cx="47" cy="43" r="2.2" fill="#2d221c"/><circle cx="29" cy="48" r="2.4" fill="#e5978d" opacity="0.48"/><circle cx="51" cy="48" r="2.4" fill="#e5978d" opacity="0.48"/><path d="M36 51 Q40 54 44 51" fill="none" stroke="#7c4738" stroke-width="1.8" stroke-linecap="round"/>${extraFace}${extraHead}</svg>`;
-  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
-}
-
 export const GUESTS: GuestCharacter[] = [
   {
     id: 'som-o',
@@ -272,6 +243,25 @@ export const GUESTS: GuestCharacter[] = [
     accentBg: '#D9E0D8',
     shiftPreference: 'night',
     shiftBadge: 'เฉพาะตอนกลางคืน',
+  },
+  // === ลูกค้าใหม่นักชิมชาและผู้เชี่ยวชาญผลไม้สด ===
+  {
+    id: 'praewa',
+    name: 'คุณแพรวา',
+    role: 'บล็อกเกอร์สาวสายท่องเที่ยว & ชิมชาผลไม้',
+    portraitUrl: '/src/assets/images/guest_praewa_lemontea_1796057049206.jpg',
+    fallbackInitial: 'พ',
+    accentBg: '#F3ECD6',
+    shiftPreference: 'day',
+  },
+  {
+    id: 'tawan',
+    name: 'น้องตะวัน',
+    role: 'ชาวสวนเลมอนและพืชพรรณออร์แกนิก',
+    portraitUrl: '/src/assets/images/guest_tawan_orchard_1796057068506.jpg',
+    fallbackInitial: 'ต',
+    accentBg: '#E9E4D4',
+    shiftPreference: 'day',
   },
 ];
 
@@ -893,6 +883,55 @@ const ORDER_TEMPLATES: OrderTemplate[] = [
     preferredToppings: ['milk', 'honey'],
     happyReply: 'เข้มข้นอุ่นท้องดีมากครับ! ไฟโคมในร้านสว่างอบอุ่นน่าแวะจริงๆ',
     gentleReply: 'ขอบคุณมากครับ แวะพักแค่นี้ก็อุ่นใจพร้อมเดินตรวจต่อแล้ว',
+  },
+  // === คุณแพรวา (บล็อกเกอร์สาวสายท่องเที่ยว & ชิมชาผลไม้) ===
+  {
+    guestId: 'praewa',
+    minLevel: 1,
+    requestTemplate:
+      'เดินทางมาทั้งวันเหนื่อยๆ ขอดื่ม「{tea}」เย็นชื่นใจเติมความสดชื่นสักแก้วนะคะ!',
+    preferredTeaIds: [
+      'fresh-lemon-tea',
+      'korean-yuja',
+      'turkish-apple-tea',
+      'egyptian-hibiscus',
+      'butterfly-pea',
+    ],
+    preferredTemp: 'iced',
+    preferredToppings: ['lemon', 'ice', 'honey', 'mint'],
+    happyReply: 'สดชื่นเปรี้ยวหวานลงตัวมากเลยค่ะ! ถ่ายรูปลงบล็อกแล้วต้องมีคนตามมาชิมแน่นอน~',
+    gentleReply: 'เย็นฉ่ำสบายใจจัง หายเหนื่อยจากการเดินทางแล้วค่ะ ขอบคุณนะคะ!',
+  },
+  {
+    guestId: 'praewa',
+    minLevel: 1,
+    requestTemplate:
+      'วันนี้เห็นในป้ายเมนูมี「{tea}」น่าจิบมาก ขอสั่งแก้วนี้ใส่น้ำแข็งเย็นๆ เลยค่ะ',
+    preferredTeaIds: [
+      'fresh-lemon-tea',
+      'iced-matcha-latte',
+      'moroccan-mint',
+    ],
+    preferredTemp: 'iced',
+    preferredToppings: ['lemon', 'ice', 'mint'],
+    happyReply: 'กลิ่นหอมกระจายทั่วแก้วเลย ชงได้สดชื่นถูกใจมากค่ะ!',
+    gentleReply: 'รสชาตินุ่มละมุนดีมากค่ะ แวะมาไม่ผิดหวังเลย',
+  },
+  // === น้องตะวัน (ชาวสวนเลมอนและพืชพรรณออร์แกนิก) ===
+  {
+    guestId: 'tawan',
+    minLevel: 1,
+    requestTemplate:
+      'เพิ่งเก็บผลเลมอนและสมุนไพรสดๆ มาส่งครับ ขอสั่ง「{tea}」หอมๆ สักถ้วยนะพี่!',
+    preferredTeaIds: [
+      'fresh-lemon-tea',
+      'longjing-dragonwell',
+      'spring-sencha',
+      'chamomile-blossom',
+    ],
+    preferredToppings: ['lemon', 'honey', 'mint'],
+    happyReply: 'กลิ่นหอมใบชากับซิตรัสเข้ากันดีสุดๆ เลยครับ! สมกับที่ดูแลต้นชาอย่างดี',
+    gentleReply: 'จิบแล้วสดชื่นมีแรงกลับไปดูแลสวนต่อแล้วครับ ขอบคุณพี่เจ้าของร้านมากครับ!',
   },
 ];
 

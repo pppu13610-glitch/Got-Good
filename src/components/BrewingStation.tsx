@@ -779,7 +779,7 @@ export const BrewingStation: React.FC<BrewingStationProps> = ({
             </div>
           </div>
 
-          {/* Customer Ordered Menu Card (compact top-left footprint so center 3D view stays clear) */}
+          {/* Customer Ordered Menu Card (compact, bounded, non-overflowing) */}
           <AnimatePresence mode="wait">
             {mode === 'guest' && customerPhase !== 'ENTERING' && (
               <motion.div
@@ -788,7 +788,7 @@ export const BrewingStation: React.FC<BrewingStationProps> = ({
                 animate={{opacity: 1, x: 0, scale: 1}}
                 exit={{opacity: 0, x: 12, scale: 0.96}}
                 transition={{type: 'spring', stiffness: 360, damping: 28}}
-                className="flex w-full max-w-[235px] sm:max-w-[258px] flex-col gap-1 rounded-xl border border-[#1F2823]/12 bg-[#FAF9F6]/94 p-1.5 sm:p-2 shadow-sm"
+                className="flex w-[260px] sm:w-[290px] max-w-[calc(100vw-110px)] flex-col gap-1.5 overflow-hidden rounded-xl border border-[#1F2823]/14 bg-[#FAF9F6]/96 p-2 shadow-sm backdrop-blur-xs"
               >
                 <div className="flex items-start gap-2">
                   <div
@@ -816,7 +816,7 @@ export const BrewingStation: React.FC<BrewingStationProps> = ({
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-1">
                       <div className="flex items-center gap-1 min-w-0">
-                        <span className="font-display text-[11px] font-semibold text-[#1F2823] truncate">
+                        <span className="font-display text-[11px] font-bold text-[#1F2823] truncate">
                           {guestOrder.guest.name}
                         </span>
                         {guestOrder.guest.shiftPreference === 'night' && (
@@ -836,30 +836,34 @@ export const BrewingStation: React.FC<BrewingStationProps> = ({
                           whileTap={{scale: 0.9}}
                           onClick={handleSwapGuest}
                           aria-label="เปลี่ยนแขก"
-                          className="inline-flex min-h-[24px] min-w-[24px] items-center justify-center gap-0.5 rounded-md px-1.5 text-[10px] font-medium text-[#4A534D] hover:bg-[#EAE6DC] hover:text-[#1F2823] whitespace-nowrap shrink-0"
+                          className="inline-flex min-h-[22px] min-w-[22px] items-center justify-center gap-0.5 rounded-md px-1.5 text-[9.5px] font-medium text-[#4A534D] hover:bg-[#EAE6DC] hover:text-[#1F2823] whitespace-nowrap shrink-0"
                         >
                           <RefreshCw className="h-2.5 w-2.5" aria-hidden="true" />
                           <span>เปลี่ยน</span>
                         </motion.button>
                       )}
                     </div>
-                    <p className="text-[10px] sm:text-[10.5px] text-[#27312B] leading-tight line-clamp-2">
+                    <p className="mt-0.5 text-[10px] sm:text-[10.5px] text-[#27312B] leading-snug break-words [word-break:break-word] line-clamp-3">
                       “{brewResult?.guestReply ?? guestOrder.requestText}”
                     </p>
                   </div>
                 </div>
 
-                {/* Compact Single-Tea Ordered Menu Summary */}
-                <div className="border-t border-[#1F2823]/8 pt-1 text-[10px] leading-tight text-[#224B2B]">
-                  <p className="font-semibold text-[#2E6F40] line-clamp-1">
-                    สั่ง: {orderedMenuSummary.teaName}
-                  </p>
-                  <p className="text-[#4A534D] truncate">
-                    {orderedMenuSummary.tempLabel}
-                    {orderedMenuSummary.toppingNames.length > 0
-                      ? ` · เพิ่ม: ${orderedMenuSummary.toppingNames.join(', ')}`
-                      : ''}
-                  </p>
+                {/* Bounded Single-Tea Ordered Menu Capsule (guaranteed never to print outside border) */}
+                <div className="rounded-lg border border-[#2E6F40]/18 bg-[#EFF6EE] p-1.5 text-[10px] leading-tight space-y-0.5 overflow-hidden">
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="font-bold text-[#235831] truncate">
+                      สั่ง: {orderedMenuSummary.teaName}
+                    </span>
+                    <span className="text-[9.5px] font-semibold text-[#386644] shrink-0">
+                      {orderedMenuSummary.tempLabel}
+                    </span>
+                  </div>
+                  {orderedMenuSummary.toppingNames.length > 0 && (
+                    <div className="text-[9.5px] text-[#455D4A] break-words [word-break:break-word] line-clamp-2">
+                      เพิ่ม: {orderedMenuSummary.toppingNames.join(', ')}
+                    </div>
+                  )}
                 </div>
               </motion.div>
             )}
@@ -1024,29 +1028,29 @@ export const BrewingStation: React.FC<BrewingStationProps> = ({
                 )}
               </motion.button>
 
-              <div className="pointer-events-auto w-full max-w-[740px] rounded-2xl border border-[#1F2823]/12 bg-[#FAF9F6]/96 px-3 py-2 sm:px-4 sm:py-3 shadow-md overflow-hidden">
-                <div className="flex items-center justify-between gap-2 border-b border-[#1F2823]/10 pb-1.5">
-                  <div className="flex items-center gap-2 min-w-0">
+              <div className="pointer-events-auto w-full max-w-[640px] rounded-2xl border border-[#1F2823]/12 bg-[#FAF9F6]/96 px-3 py-1.5 sm:px-4 sm:py-2 shadow-md overflow-hidden">
+                <div className="flex items-center justify-between gap-2 border-b border-[#1F2823]/10 pb-1">
+                  <div className="flex items-center gap-1.5 min-w-0">
                     <span
-                      className="h-3 w-3 rounded-full border border-black/15 shrink-0"
+                      className="h-2.5 w-2.5 rounded-full border border-black/15 shrink-0"
                       style={{backgroundColor: selectedTea.richColor}}
                       aria-hidden="true"
                     />
                     <span className="font-display text-xs sm:text-sm font-semibold text-[#1F2823] truncate">
                       {selectedTea.name}
                     </span>
-                    <span className="hidden sm:inline text-xs text-[#5A655D] truncate">
+                    <span className="hidden sm:inline text-[11px] text-[#5A655D] truncate">
                       {activeEquipment.name} · {selectedTea.idealTempLabel}
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-1.5 text-[11px] sm:text-xs shrink-0">
+                  <div className="flex items-center gap-1 text-[10.5px] sm:text-[11px] shrink-0 font-medium">
                     <span className="text-[#68726B]">1.ชา</span>
                     <span className="text-[#C2C7C1]">/</span>
                     <span
                       className={
                         stepIndex === 2
-                          ? 'font-semibold text-[#2E6F40]'
+                          ? 'font-bold text-[#2E6F40]'
                           : 'text-[#68726B]'
                       }
                     >
@@ -1056,7 +1060,7 @@ export const BrewingStation: React.FC<BrewingStationProps> = ({
                     <span
                       className={
                         stepIndex === 3
-                          ? 'font-semibold text-[#2E6F40]'
+                          ? 'font-bold text-[#2E6F40]'
                           : 'text-[#68726B]'
                       }
                     >
@@ -1066,7 +1070,7 @@ export const BrewingStation: React.FC<BrewingStationProps> = ({
                     <span
                       className={
                         stepIndex >= 4
-                          ? 'font-semibold text-[#2E6F40]'
+                          ? 'font-bold text-[#2E6F40]'
                           : 'text-[#68726B]'
                       }
                     >
@@ -1083,7 +1087,7 @@ export const BrewingStation: React.FC<BrewingStationProps> = ({
                       animate={{opacity: 1, x: 0}}
                       exit={{opacity: 0, x: -16}}
                       transition={{type: 'spring', stiffness: 380, damping: 28}}
-                      className="mt-2 flex items-center justify-between gap-2"
+                      className="mt-1.5 flex items-center justify-between gap-2"
                     >
                       <div className="flex items-center gap-1.5 overflow-x-auto touch-pan-x">
                         <motion.button
@@ -1096,9 +1100,9 @@ export const BrewingStation: React.FC<BrewingStationProps> = ({
                             setSelectorOpen(true);
                           }}
                           aria-label="กลับไปเลือกชา"
-                          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded-xl border border-[#1F2823]/15 bg-white px-3 text-xs font-medium text-[#4A534D] disabled:opacity-40 shrink-0"
+                          className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center gap-1 rounded-xl border border-[#1F2823]/15 bg-white px-2.5 text-[11px] font-medium text-[#4A534D] disabled:opacity-40 shrink-0"
                         >
-                          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
                           <span className="hidden sm:inline">เปลี่ยนชา</span>
                         </motion.button>
 
@@ -1115,9 +1119,9 @@ export const BrewingStation: React.FC<BrewingStationProps> = ({
                                 soundEngine.playTap();
                                 setWaterTemp(temp.id);
                               }}
-                              className={`min-h-[44px] rounded-xl border px-3 text-xs font-medium whitespace-nowrap shrink-0 ${
+                              className={`min-h-[36px] rounded-xl border px-2.5 text-[11px] font-medium whitespace-nowrap shrink-0 ${
                                 isSelected
-                                  ? 'border-[#2E6F40] bg-[#E8F1E8] text-[#1F2823]'
+                                  ? 'border-[#2E6F40] bg-[#E8F1E8] text-[#1F2823] font-semibold'
                                   : 'border-[#1F2823]/12 bg-white text-[#4A534D]'
                               }`}
                             >
@@ -1134,9 +1138,9 @@ export const BrewingStation: React.FC<BrewingStationProps> = ({
                         whileHover={!isPouring ? {scale: 1.03} : undefined}
                         whileTap={!isPouring ? {scale: 0.94} : undefined}
                         transition={{type: 'spring', stiffness: 420, damping: 24}}
-                        className="inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-[#2E6F40] px-5 text-sm font-medium text-white hover:bg-[#245732] disabled:bg-[#5B8767] whitespace-nowrap shrink-0"
+                        className="inline-flex min-h-[38px] sm:min-h-[42px] items-center gap-1.5 rounded-xl bg-[#2E6F40] px-4 text-xs sm:text-sm font-semibold text-white hover:bg-[#245732] disabled:bg-[#5B8767] whitespace-nowrap shrink-0"
                       >
-                        <Droplets className="h-4 w-4" aria-hidden="true" />
+                        <Droplets className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>{isPouring ? 'กำลังริน...' : 'รินน้ำร้อน'}</span>
                       </motion.button>
                     </motion.div>
@@ -1149,7 +1153,7 @@ export const BrewingStation: React.FC<BrewingStationProps> = ({
                       animate={{opacity: 1, x: 0}}
                       exit={{opacity: 0, x: -16}}
                       transition={{type: 'spring', stiffness: 380, damping: 28}}
-                      className="mt-2.5 flex items-center justify-between gap-3"
+                      className="mt-1.5 flex items-center justify-between gap-3"
                     >
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center justify-between gap-2 text-xs">
@@ -1161,7 +1165,7 @@ export const BrewingStation: React.FC<BrewingStationProps> = ({
                             {selectedTea.idealSteepMax}s)
                           </span>
                         </div>
-                        <div className="relative mt-2 h-3 w-full overflow-hidden rounded-full bg-[#1F2823]/12">
+                        <div className="relative mt-1.5 h-2.5 w-full overflow-hidden rounded-full bg-[#1F2823]/12">
                           <div
                             className="absolute inset-y-0 bg-[#2E6F40]/30 border-x border-[#2E6F40]"
                             style={{
@@ -1182,9 +1186,9 @@ export const BrewingStation: React.FC<BrewingStationProps> = ({
                         whileTap={{scale: 0.94}}
                         transition={{type: 'spring', stiffness: 420, damping: 24}}
                         onClick={handleFinishSteep}
-                        className="inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-[#C9822B] px-5 text-sm font-medium text-white hover:bg-[#AF6E1F] whitespace-nowrap shrink-0"
+                        className="inline-flex min-h-[38px] sm:min-h-[42px] items-center gap-1.5 rounded-xl bg-[#C9822B] px-4 text-xs sm:text-sm font-semibold text-white hover:bg-[#AF6E1F] whitespace-nowrap shrink-0"
                       >
-                        <Check className="h-4 w-4" aria-hidden="true" />
+                        <Check className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>{activeEquipment.finishSteepLabel}</span>
                       </motion.button>
                     </motion.div>
@@ -1197,7 +1201,7 @@ export const BrewingStation: React.FC<BrewingStationProps> = ({
                       animate={{opacity: 1, x: 0}}
                       exit={{opacity: 0, x: -16}}
                       transition={{type: 'spring', stiffness: 380, damping: 28}}
-                      className="mt-2.5 flex items-center justify-between gap-2"
+                      className="mt-1.5 flex items-center justify-between gap-2"
                     >
                       <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 touch-pan-x">
                         <motion.button
@@ -1206,9 +1210,9 @@ export const BrewingStation: React.FC<BrewingStationProps> = ({
                           whileTap={{scale: 0.92}}
                           transition={{type: 'spring', stiffness: 420, damping: 24}}
                           onClick={handleApplyRecommendedToppings}
-                          className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-[#2E6F40]/40 bg-[#EFF6EE] px-3 text-xs font-semibold text-[#255F30] whitespace-nowrap shrink-0"
+                          className="inline-flex min-h-[34px] sm:min-h-[36px] items-center gap-1 rounded-xl border border-[#2E6F40]/40 bg-[#EFF6EE] px-2.5 text-[11px] font-semibold text-[#255F30] whitespace-nowrap shrink-0"
                         >
-                          <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                          <Sparkles className="h-3 w-3" aria-hidden="true" />
                           <span>ใส่ตามสูตร</span>
                         </motion.button>
 
@@ -1225,16 +1229,16 @@ export const BrewingStation: React.FC<BrewingStationProps> = ({
                               animate={{scale: active ? 1.02 : 1}}
                               transition={{type: 'spring', stiffness: 420, damping: 24}}
                               onClick={() => handleToggleTopping(item.id)}
-                              className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-3 text-xs font-medium whitespace-nowrap shrink-0 ${
+                              className={`inline-flex min-h-[34px] sm:min-h-[36px] items-center gap-1.5 rounded-xl border px-2.5 text-[11px] font-medium whitespace-nowrap shrink-0 ${
                                 active
-                                  ? 'border-[#2E6F40] bg-[#E8F1E8] text-[#1F2823]'
+                                  ? 'border-[#2E6F40] bg-[#E8F1E8] text-[#1F2823] font-semibold'
                                   : isRec
                                     ? 'border-[#8EB889] bg-[#FAFDF8] text-[#27462B]'
                                     : 'border-[#1F2823]/12 bg-white text-[#4A534D]'
                               }`}
                             >
                               <span
-                                className="h-3 w-3 rounded-full border border-black/15"
+                                className="h-2.5 w-2.5 rounded-full border border-black/15"
                                 style={{backgroundColor: item.swatch}}
                                 aria-hidden="true"
                               />
@@ -1248,9 +1252,9 @@ export const BrewingStation: React.FC<BrewingStationProps> = ({
                               initial={{opacity: 0, scale: 0.8}}
                               animate={{opacity: 1, scale: 1}}
                               exit={{opacity: 0, scale: 0.8}}
-                              className="inline-flex items-center gap-1 text-xs font-medium text-[#7A3F8E] whitespace-nowrap px-1"
+                              className="inline-flex items-center gap-1 text-[11px] font-medium text-[#7A3F8E] whitespace-nowrap px-1"
                             >
-                              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                              <Sparkles className="h-3 w-3" aria-hidden="true" />
                               สีม่วงแล้ว!
                             </motion.span>
                           )}
@@ -1263,9 +1267,9 @@ export const BrewingStation: React.FC<BrewingStationProps> = ({
                         whileTap={{scale: 0.94}}
                         transition={{type: 'spring', stiffness: 420, damping: 24}}
                         onClick={handleServeCup}
-                        className="inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-[#2E6F40] px-5 text-sm font-medium text-white hover:bg-[#245732] whitespace-nowrap shrink-0"
+                        className="inline-flex min-h-[38px] sm:min-h-[42px] items-center gap-1.5 rounded-xl bg-[#2E6F40] px-4 text-xs sm:text-sm font-semibold text-white hover:bg-[#245732] whitespace-nowrap shrink-0"
                       >
-                        <Coffee className="h-4 w-4" aria-hidden="true" />
+                        <Coffee className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>เสิร์ฟชา</span>
                       </motion.button>
                     </motion.div>
@@ -1278,18 +1282,18 @@ export const BrewingStation: React.FC<BrewingStationProps> = ({
                       animate={{opacity: 1, scale: 1, y: 0}}
                       exit={{opacity: 0, scale: 0.96, y: -10}}
                       transition={{type: 'spring', stiffness: 380, damping: 26}}
-                      className="mt-2.5 flex items-center justify-between gap-2 sm:gap-3"
+                      className="mt-1.5 flex items-center justify-between gap-2 sm:gap-3"
                     >
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-display text-sm sm:text-base font-semibold text-[#1F2823]">
+                          <span className="font-display text-xs sm:text-sm font-semibold text-[#1F2823]">
                             {brewResult.harmonyTitle}
                           </span>
-                          <span className="font-mono-num text-xs font-medium text-[#2E6F40]">
+                          <span className="font-mono-num text-[11px] font-semibold text-[#2E6F40]">
                             +{brewResult.xpEarned} XP · +{brewResult.warmthEarned} แต้ม
                           </span>
                         </div>
-                        <p className="text-xs text-[#4A534D] truncate">
+                        <p className="text-[11px] text-[#4A534D] truncate">
                           {brewResult.leveledUpTo
                             ? `เลื่อนระดับเป็น Lv.${brewResult.leveledUpTo}! ${
                                 brewResult.newlyUnlockedTeas.length > 0
@@ -1307,10 +1311,10 @@ export const BrewingStation: React.FC<BrewingStationProps> = ({
                           type="button"
                           whileTap={{scale: 0.94}}
                           onClick={() => handleResetCup(true, true)}
-                          className="inline-flex min-h-[48px] items-center gap-1.5 rounded-xl border border-[#1F2823]/15 bg-white px-3.5 text-xs sm:text-sm font-medium text-[#1F2823] hover:bg-[#EFECE4] whitespace-nowrap"
+                          className="inline-flex min-h-[38px] sm:min-h-[42px] items-center gap-1.5 rounded-xl border border-[#1F2823]/15 bg-white px-3 text-xs font-semibold text-[#1F2823] hover:bg-[#EFECE4] whitespace-nowrap"
                         >
                           <Footprints
-                            className="h-4 w-4 text-[#2E6F40]"
+                            className="h-3.5 w-3.5 text-[#2E6F40]"
                             aria-hidden="true"
                           />
                           <span>เดินในร้าน</span>
@@ -1321,9 +1325,9 @@ export const BrewingStation: React.FC<BrewingStationProps> = ({
                           whileTap={{scale: 0.94}}
                           transition={{type: 'spring', stiffness: 420, damping: 24}}
                           onClick={() => handleResetCup(true, false)}
-                          className="inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-[#233029] px-4 sm:px-5 text-xs sm:text-sm font-medium text-white hover:bg-[#19231E] whitespace-nowrap"
+                          className="inline-flex min-h-[38px] sm:min-h-[42px] items-center gap-1.5 rounded-xl bg-[#233029] px-3.5 text-xs font-semibold text-white hover:bg-[#19231E] whitespace-nowrap"
                         >
-                          <Coffee className="h-4 w-4" aria-hidden="true" />
+                          <Coffee className="h-3.5 w-3.5" aria-hidden="true" />
                           <span>ชงถ้วยถัดไป</span>
                         </motion.button>
                       </div>

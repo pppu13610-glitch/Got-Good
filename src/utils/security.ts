@@ -2,7 +2,7 @@ import {Capacitor} from '@capacitor/core';
 
 export const CREATOR_GITHUB_USERNAME = 'pppu13610-glitch';
 export const CREATOR_GITHUB_PROFILE_URL = 'https://github.com/pppu13610-glitch';
-export const CREATOR_GITHUB_REPO_URL = 'https://github.com/pppu13610-glitch/baan-cha-3d';
+export const CREATOR_GITHUB_REPO_URL = 'https://github.com/pppu13610-glitch/Got-Good';
 export const CREATOR_GMAIL_ADDRESS = 'pppu13610@gmail.com';
 
 const TRUSTED_HTTPS_HOSTS = new Set<string>([

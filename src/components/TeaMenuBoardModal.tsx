@@ -99,22 +99,22 @@ export const TeaMenuBoardModal: React.FC<TeaMenuBoardModalProps> = React.memo(
           transition={{duration: 0.22, ease: MODAL_EASE}}
           onClick={(e) => e.stopPropagation()}
           style={{contain: 'layout style paint'}}
-          className="flex w-full max-w-3xl max-h-[88dvh] flex-col overflow-hidden rounded-2xl border-2 border-[#C8A66A] bg-[#FAF6EC] text-[#1F2823] shadow-2xl will-change-transform"
+          className="flex w-full max-w-2xl max-h-[84dvh] flex-col overflow-hidden rounded-2xl border-2 border-[#C8A66A] bg-[#FAF6EC] text-[#1F2823] shadow-2xl will-change-transform"
         >
           {/* Wooden-Framed Café Menu Header */}
-          <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[#C8A66A]/45 bg-[#24392A] px-4 py-3 sm:px-6 text-[#FAF6EC]">
-            <div className="flex items-center gap-3 min-w-0">
-              <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#C89D54]/20 text-[#E6C78B] shrink-0">
-                <ScrollText className="h-5 w-5" aria-hidden="true" />
+          <div className="flex shrink-0 items-center justify-between gap-2.5 border-b border-[#C8A66A]/45 bg-[#24392A] px-3.5 py-2 sm:px-5 sm:py-2.5 text-[#FAF6EC]">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#C89D54]/20 text-[#E6C78B] shrink-0">
+                <ScrollText className="h-4 w-4" aria-hidden="true" />
               </span>
               <div className="min-w-0">
                 <h2
                   id="tea-menu-board-title"
-                  className="font-display text-lg sm:text-xl font-bold tracking-tight truncate"
+                  className="font-display text-base sm:text-lg font-bold tracking-tight truncate"
                 >
                   ป้ายเมนูชาประจำร้าน
                 </h2>
-                <p className="text-xs text-[#D6DFCE] truncate">
+                <p className="text-[11px] text-[#D6DFCE] truncate">
                   พร้อมชงเสิร์ฟให้ลูกค้าเลือก{' '}
                   <span className="font-mono-num font-semibold text-[#F4D99E]">
                     {unlockedTeas.length}
@@ -133,14 +133,14 @@ export const TeaMenuBoardModal: React.FC<TeaMenuBoardModalProps> = React.memo(
                 onClose();
               }}
               aria-label="ปิดป้ายเมนูชา"
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-white/15 bg-white/10 text-[#FAF6EC] hover:bg-white/20 shrink-0"
+              className="inline-flex min-h-[36px] min-w-[36px] h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-[#FAF6EC] hover:bg-white/20 shrink-0"
             >
-              <X className="h-5 w-5" aria-hidden="true" />
+              <X className="h-4 w-4" aria-hidden="true" />
             </motion.button>
           </div>
 
           {/* Unlocked-Only Category Filter Strip */}
-          <div className="flex shrink-0 items-center gap-1.5 overflow-x-auto border-b border-[#1F2823]/10 bg-[#F3EDE0] px-4 py-2 sm:px-6 touch-pan-x">
+          <div className="flex shrink-0 items-center gap-1 overflow-x-auto border-b border-[#1F2823]/10 bg-[#F3EDE0] px-3 py-1.5 sm:px-4 touch-pan-x">
             {availableCategories.map((cat) => {
               const active = categoryFilter === cat.id;
               return (
@@ -152,13 +152,13 @@ export const TeaMenuBoardModal: React.FC<TeaMenuBoardModalProps> = React.memo(
                     soundEngine.playTap();
                     setCategoryFilter(cat.id);
                   }}
-                  className="relative min-h-[38px] rounded-xl px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0"
+                  className="relative min-h-[30px] rounded-lg px-2.5 py-0.5 text-[11px] font-semibold whitespace-nowrap shrink-0"
                 >
                   {active && (
                     <motion.span
                       layoutId="menu-board-category-pill"
                       transition={{type: 'spring', stiffness: 440, damping: 32}}
-                      className="absolute inset-0 rounded-xl bg-[#2E6F40]"
+                      className="absolute inset-0 rounded-lg bg-[#2E6F40]"
                     />
                   )}
                   <span
@@ -174,7 +174,7 @@ export const TeaMenuBoardModal: React.FC<TeaMenuBoardModalProps> = React.memo(
           </div>
 
           {/* Unlocked Tea Cards Grid */}
-          <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5">
+          <div className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-4">
             <AnimatePresence mode="wait">
               <motion.div
                 key={categoryFilter}
@@ -182,7 +182,7 @@ export const TeaMenuBoardModal: React.FC<TeaMenuBoardModalProps> = React.memo(
                 animate={{opacity: 1, y: 0}}
                 exit={{opacity: 0, y: -4}}
                 transition={{duration: 0.18, ease: MODAL_EASE}}
-                className="grid grid-cols-1 md:grid-cols-2 gap-3"
+                className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-2.5"
               >
                 {visibleTeas.map((tea) => {
                   const isOrdered = Boolean(
@@ -194,51 +194,50 @@ export const TeaMenuBoardModal: React.FC<TeaMenuBoardModalProps> = React.memo(
                   return (
                     <div
                       key={tea.id}
-                      className={`flex flex-col justify-between gap-2.5 rounded-2xl border p-3.5 transition-colors ${
+                      className={`flex flex-col justify-between gap-2 rounded-xl border p-2.5 transition-colors ${
                         isOrdered
                           ? 'border-[#2E6F40] bg-[#ECF5ED] shadow-sm'
                           : 'border-[#1F2823]/12 bg-white'
                       }`}
                     >
-                      <div className="flex items-start gap-3">
-                        <div className="rounded-xl border border-[#1F2823]/8 bg-[#FAF7EE] p-1 shrink-0">
+                      <div className="flex items-start gap-2.5">
+                        <div className="rounded-lg border border-[#1F2823]/8 bg-[#FAF7EE] p-0.5 shrink-0">
                           <TeaVesselIcon tea={tea} locked={false} />
                         </div>
 
                         <div className="min-w-0 flex-1">
-                          <div className="flex items-start justify-between gap-2">
-                            <h3 className="font-display text-base font-bold text-[#1F2823] leading-snug">
+                          <div className="flex items-start justify-between gap-1.5">
+                            <h3 className="font-display text-xs sm:text-sm font-bold text-[#1F2823] leading-snug truncate">
                               {tea.name}
                             </h3>
-                            <span className="font-mono-num text-xs font-bold text-[#2E6F40] whitespace-nowrap shrink-0">
+                            <span className="font-mono-num text-[11px] font-bold text-[#2E6F40] whitespace-nowrap shrink-0">
                               +{reward.warmth} แต้ม
                             </span>
                           </div>
 
-                          <p className="mt-0.5 text-xs font-medium text-[#5A655D]">
+                          <p className="mt-0.5 text-[10.5px] font-medium text-[#5A655D] truncate">
                             {tea.categoryLabel} · {tea.idealTempLabel} · แช่{' '}
                             {tea.idealSteepMin}–{tea.idealSteepMax} วิ
                           </p>
 
-                          <p className="mt-1 text-xs text-[#3C463F] line-clamp-2 leading-relaxed">
+                          <p className="mt-0.5 text-[10.5px] text-[#3C463F] line-clamp-2 leading-tight">
                             {tea.description}
                           </p>
                         </div>
                       </div>
 
-                      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#1F2823]/8 pt-2 text-[11px]">
+                      <div className="flex flex-wrap items-center justify-between gap-1.5 border-t border-[#1F2823]/8 pt-1.5 text-[10px]">
                         <div className="min-w-0 flex-1 text-[#4A534D]">
                           <p className="truncate">
-                            อุปกรณ์: {equipment.name} · วัตถุดิบ:{' '}
-                            {tea.baseIngredients.join(' · ')}
+                            {equipment.name}
                           </p>
                           {isOrdered && (
                             <p className="mt-0.5 flex items-center gap-1 font-bold text-[#215A31]">
                               <Sparkles
-                                className="h-3.5 w-3.5 shrink-0"
+                                className="h-3 w-3 shrink-0"
                                 aria-hidden="true"
                               />
-                              <span>
+                              <span className="truncate">
                                 {orderedGuestName
                                   ? `${orderedGuestName} กำลังสั่งเมนูนี้`
                                   : 'ลูกค้ากำลังสั่งเมนูนี้'}
@@ -250,21 +249,22 @@ export const TeaMenuBoardModal: React.FC<TeaMenuBoardModalProps> = React.memo(
                         {onQuickBrewTea && (
                           <motion.button
                             type="button"
+                            whileHover={{scale: 1.03}}
                             whileTap={{scale: 0.94}}
                             transition={TAP_SPRING}
                             onClick={() => {
-                              soundEngine.unlock();
                               soundEngine.playTap();
+                              onClose();
                               onQuickBrewTea(tea);
                             }}
-                            className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 ${
+                            className={`inline-flex min-h-[32px] items-center gap-1 rounded-lg px-2.5 text-[11px] font-semibold whitespace-nowrap shrink-0 ${
                               isOrdered
-                                ? 'bg-[#2E6F40] text-white hover:bg-[#235632]'
-                                : 'border border-[#2E6F40]/35 bg-[#F2F7F2] text-[#255F30] hover:bg-[#E4EFE4]'
+                                ? 'bg-[#2E6F40] text-white'
+                                : 'border border-[#2E6F40]/30 bg-[#EFF6EE] text-[#255F30] hover:bg-[#E3EFE2]'
                             }`}
                           >
-                            <Coffee className="h-3.5 w-3.5" aria-hidden="true" />
-                            <span>ชงเมนูนี้เลย</span>
+                            <Coffee className="h-3 w-3" aria-hidden="true" />
+                            <span>{isOrdered ? 'ชงแก้วนี้' : 'เลือกชง'}</span>
                           </motion.button>
                         )}
                       </div>

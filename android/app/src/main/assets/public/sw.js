@@ -87,7 +87,7 @@ define(['./workbox-43e44e5a'], (function (workbox) { 'use strict';
     "revision": "e4a5a183544d76e5815eb581cc1cdac5"
   }, {
     "url": "index.html",
-    "revision": "f7864b965628b5a7db67b5bb2d516811"
+    "revision": "5cf599e08217e845e0fbc8b779978587"
   }, {
     "url": "icon.svg",
     "revision": "b8792c44d1136ce91daf58aacca73847"
@@ -113,6 +113,9 @@ define(['./workbox-43e44e5a'], (function (workbox) { 'use strict';
     "url": "src/assets/images/guest_teamaster_classic_1795860705619.jpg",
     "revision": "362143246ed99590e6120bbe85c3d9e1"
   }, {
+    "url": "src/assets/images/guest_tawan_orchard_1796057068506.jpg",
+    "revision": "610df10a22a97fd9feef6733c6eb34e8"
+  }, {
     "url": "src/assets/images/guest_sompong_guard_1796055916809.jpg",
     "revision": "0fd168aec61617ca4534d8d9fb2010f7"
   }, {
@@ -121,6 +124,9 @@ define(['./workbox-43e44e5a'], (function (workbox) { 'use strict';
   }, {
     "url": "src/assets/images/guest_somchai_grandpa_1795859229126.jpg",
     "revision": "5cab355b8d71eec7dc52e466e6ac9a8d"
+  }, {
+    "url": "src/assets/images/guest_praewa_lemontea_1796057049206.jpg",
+    "revision": "1f64455f612989db576ae2de40d53e01"
   }, {
     "url": "src/assets/images/guest_ploysai_florist_1795859230160.jpg",
     "revision": "57f653127e04e62a9461336998bb1d1f"
@@ -191,13 +197,22 @@ define(['./workbox-43e44e5a'], (function (workbox) { 'use strict';
     "url": "assets/workbox-window.prod.es5-Bd17z0YL.js",
     "revision": null
   }, {
-    "url": "assets/index-DZiawK_Z.js",
+    "url": "assets/index-pE9ESY3R.js",
     "revision": null
   }, {
-    "url": "assets/index-B68lpdeb.css",
+    "url": "assets/index-DMS3Yn0f.css",
+    "revision": null
+  }, {
+    "url": "assets/aistudio/Screenshot_20261130-233012_eea40aff.png",
+    "revision": null
+  }, {
+    "url": "assets/aistudio/Screenshot_20261130-232515_0b23d9d7.png",
     "revision": null
   }, {
     "url": "assets/aistudio/Screenshot_20261130-231657_2_186f936a.jpg",
+    "revision": null
+  }, {
+    "url": "assets/aistudio/Screenshot_20261130-231610_ab1fa683.png",
     "revision": null
   }, {
     "url": "assets/aistudio/Screenshot_20261130-231610_2_7cfaf848.jpg",

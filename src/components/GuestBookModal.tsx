@@ -136,22 +136,22 @@ export const GuestBookModal: React.FC<GuestBookModalProps> = ({
         transition={{duration: 0.2, ease: MODAL_EASE}}
         onClick={(e) => e.stopPropagation()}
         style={{contain: 'layout style paint'}}
-        className="flex w-full max-w-4xl max-h-[92dvh] flex-col overflow-hidden rounded-2xl border border-[#1F2823]/15 bg-[#FAF8F3] text-[#1F2823] shadow-2xl will-change-transform"
+        className="flex w-full max-w-3xl max-h-[86dvh] flex-col overflow-hidden rounded-2xl border border-[#1F2823]/15 bg-[#FAF8F3] text-[#1F2823] shadow-2xl will-change-transform"
       >
         {/* Modal Header */}
-        <div className="flex items-start justify-between gap-4 border-b border-[#1F2823]/10 px-4 py-3.5 sm:px-6 sm:py-4">
-          <div className="flex items-center gap-3 min-w-0">
-            <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#E8F1E8] text-[#2E6F40] shrink-0">
-              <Users className="h-5 w-5" aria-hidden="true" />
+        <div className="flex items-center justify-between gap-3 border-b border-[#1F2823]/10 px-3.5 py-2.5 sm:px-5 sm:py-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="inline-flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-xl bg-[#E8F1E8] text-[#2E6F40] shrink-0">
+              <Users className="h-4 w-4 sm:h-4.5 sm:w-4.5" aria-hidden="true" />
             </span>
             <div className="min-w-0">
               <h2
                 id="guest-book-heading"
-                className="font-display text-lg sm:text-xl font-semibold text-[#1F2823] truncate"
+                className="font-display text-base sm:text-lg font-semibold text-[#1F2823] truncate"
               >
                 สมุดแขกประจำเรือนชา
               </h2>
-              <p className="mt-0.5 text-xs text-[#5A655D]">
+              <p className="text-[11px] text-[#5A655D]">
                 เคยมาแล้ว{' '}
                 <span className="font-mono-num font-semibold text-[#2E6F40]">
                   {visitedCount}/{GUESTS.length}
@@ -167,25 +167,25 @@ export const GuestBookModal: React.FC<GuestBookModalProps> = ({
 
           <motion.button
             type="button"
-            whileHover={{scale: 1.07}}
-            whileTap={{scale: 0.9}}
+            whileHover={{scale: 1.05}}
+            whileTap={{scale: 0.92}}
             transition={TAP_SPRING}
             onClick={() => {
               soundEngine.playTap();
               onClose();
             }}
             aria-label="ปิดสมุดแขกประจำเรือนชา"
-            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[#1F2823]/12 bg-white text-[#4A534D] hover:bg-[#EFECE4] hover:text-[#1F2823] shrink-0"
+            className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-xl border border-[#1F2823]/12 bg-white text-[#4A534D] hover:bg-[#EFECE4] hover:text-[#1F2823] shrink-0"
           >
-            <X className="h-5 w-5" aria-hidden="true" />
+            <X className="h-4.5 w-4.5" aria-hidden="true" />
           </motion.button>
         </div>
 
         {/* Filter Controls */}
         {!selectedGuest && (
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1F2823]/8 bg-[#F4F1EA] px-4 py-2.5 sm:px-6">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1F2823]/8 bg-[#F4F1EA] px-3.5 py-1.5 sm:px-5">
             <div
-              className="flex items-center gap-1 rounded-lg bg-[#E6E2D8] p-1"
+              className="flex items-center gap-1 rounded-lg bg-[#E6E2D8] p-0.5"
               role="tablist"
               aria-label="กรองรายชื่อลูกค้า"
             >
@@ -207,7 +207,7 @@ export const GuestBookModal: React.FC<GuestBookModalProps> = ({
                       soundEngine.playTap();
                       setFilter(tab.id);
                     }}
-                    className={`min-h-[38px] rounded-md px-3 text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
+                    className={`min-h-[30px] rounded-md px-2.5 text-[11px] font-medium whitespace-nowrap shrink-0 transition-colors ${
                       active
                         ? 'bg-white text-[#1F2823] shadow-xs'
                         : 'text-[#4A534D] hover:text-[#1F2823]'
@@ -219,14 +219,14 @@ export const GuestBookModal: React.FC<GuestBookModalProps> = ({
               })}
             </div>
 
-            <p className="text-[11px] text-[#5A655D]">
+            <p className="text-[10px] text-[#5A655D]">
               ลูกค้าที่เข้ามาในโหมดรับรองแขกจะเปิดเผยใบหน้าอัตโนมัติ
             </p>
           </div>
         )}
 
         {/* Modal Body */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6">
+        <div className="flex-1 overflow-y-auto p-3 sm:p-4">
           {selectedGuest ? (
             <div className="space-y-4">
               <button
@@ -309,7 +309,7 @@ export const GuestBookModal: React.FC<GuestBookModalProps> = ({
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 sm:gap-2.5">
               {filteredGuests.map((guest) => {
                 const isVisited = visitedSet.has(guest.id);
                 const servedCount = servedCountByName[guest.name] ?? 0;
@@ -352,10 +352,10 @@ export const GuestBookModal: React.FC<GuestBookModalProps> = ({
                         )}
                       </div>
 
-                      <div className="flex flex-1 flex-col justify-between p-2.5 sm:p-3">
+                      <div className="flex flex-1 flex-col justify-between p-2 sm:p-2.5">
                         <div>
                           <div className="flex items-center justify-between gap-1">
-                            <h3 className="font-display text-sm font-semibold text-[#1F2823] truncate">
+                            <h3 className="font-display text-xs sm:text-sm font-semibold text-[#1F2823] truncate">
                               {guest.name}
                             </h3>
                             {guest.shiftPreference === 'night' && (
@@ -412,9 +412,9 @@ export const GuestBookModal: React.FC<GuestBookModalProps> = ({
                       </div>
                     </div>
 
-                    <div className="flex flex-1 flex-col justify-between p-2.5 sm:p-3">
+                    <div className="flex flex-1 flex-col justify-between p-2 sm:p-2.5">
                       <div>
-                        <h3 className="font-display text-sm font-semibold text-[#39423C]">
+                        <h3 className="font-display text-xs sm:text-sm font-semibold text-[#39423C]">
                           ลูกค้าปริศนา
                         </h3>
                         <p className="mt-0.5 text-[11px] text-[#636C65] line-clamp-2">
