@@ -1,13 +1,28 @@
 import {GUESTS} from '../data/guests';
 import {getLevelFromXp} from '../data/progression';
 import {
+  EquipmentId,
   GameSettings,
   JournalRecord,
+  MusicTrackId,
   OptimizationProfile,
   PlayerCharacterId,
   ResolutionScale,
   TeaHouseSaveData,
 } from '../types/tea';
+
+const VALID_EQUIPMENT_IDS = new Set<EquipmentId>([
+  'chasen-whisk',
+  'milk-frother',
+  'clay-teapot',
+  'strainer-kettle',
+  'herbal-infuser',
+  'cold-drip',
+  'bamboo-kettle',
+  'kyusu-pot',
+  'siphon-brewer',
+  'samovar-urn',
+]);
 
 export const CURRENT_DATA_SCHEMA_VERSION = 3;
 
@@ -22,6 +37,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
   ambience: 'breeze',
   ambienceSoundEnabled: false,
   timeOfDay: 'morning',
+  walkMode: 'free',
   graphicsQuality: 'high',
   resolutionScale: 'hd-plus',
   shadowsEnabled: true,
@@ -36,6 +52,12 @@ export const DEFAULT_SAVE: TeaHouseSaveData = {
   xp: 0,
   level: 1,
   warmthPoints: 0,
+  coins: 60,
+  ownedEquipmentIds: [],
+  hasRadio: false,
+  hasRecordPlayer: false,
+  hasVinylPack: false,
+  ownedVinylTrackIds: [],
   totalCups: 0,
   teaCounts: {},
   visitedGuestIds: [],
@@ -177,13 +199,57 @@ export function migrateSaveDataPayload(raw: unknown): TeaHouseSaveData {
     }
   }
 
+  const safeWarmth =
+    typeof parsed.warmthPoints === 'number' && Number.isFinite(parsed.warmthPoints)
+      ? Math.max(0, Math.round(parsed.warmthPoints))
+      : 0;
+  const safeCoins =
+    typeof parsed.coins === 'number' && Number.isFinite(parsed.coins)
+      ? Math.max(0, Math.round(parsed.coins))
+      : Math.max(60, Math.round(safeWarmth * 0.6));
+  const ownedSet = new Set<EquipmentId>();
+  if (Array.isArray(parsed.ownedEquipmentIds)) {
+    for (const id of parsed.ownedEquipmentIds) {
+      if (typeof id === 'string' && VALID_EQUIPMENT_IDS.has(id as EquipmentId)) {
+        ownedSet.add(id as EquipmentId);
+      }
+    }
+  }
+
+  const VALID_MUSIC_TRACK_IDS = new Set<MusicTrackId>([
+    'just-the-two-of-us',
+    'here-with-me',
+    'rainy-teahouse',
+    'frutiger-aero',
+    'smoke-in-the-glass',
+    'aquatic-ambience',
+    'what-you-wont-do-for-love',
+    'lost-soul-down',
+    'shut-up-my-moms-calling',
+    'last-christmas',
+    'christmas-kids',
+    'casin',
+    'ballin',
+  ]);
+  const ownedVinylSet = new Set<MusicTrackId>();
+  if (Array.isArray(parsed.ownedVinylTrackIds)) {
+    for (const id of parsed.ownedVinylTrackIds) {
+      if (typeof id === 'string' && VALID_MUSIC_TRACK_IDS.has(id as MusicTrackId)) {
+        ownedVinylSet.add(id as MusicTrackId);
+      }
+    }
+  }
+
   return {
     xp,
     level,
-    warmthPoints:
-      typeof parsed.warmthPoints === 'number' && Number.isFinite(parsed.warmthPoints)
-        ? Math.max(0, Math.round(parsed.warmthPoints))
-        : 0,
+    warmthPoints: safeWarmth,
+    coins: safeCoins,
+    ownedEquipmentIds: Array.from(ownedSet),
+    hasRadio: Boolean(parsed.hasRadio),
+    hasRecordPlayer: Boolean(parsed.hasRecordPlayer),
+    hasVinylPack: Boolean(parsed.hasVinylPack),
+    ownedVinylTrackIds: Array.from(ownedVinylSet),
     totalCups,
     teaCounts: safeTeaCounts,
     visitedGuestIds: Array.from(visitedSet),
@@ -218,11 +284,22 @@ export function migrateSettingsPayload(raw: unknown): GameSettings {
     musicTrack:
       parsed.musicTrack === 'none' ||
       parsed.musicTrack === 'just-the-two-of-us' ||
+      parsed.musicTrack === 'here-with-me' ||
       parsed.musicTrack === 'rainy-teahouse' ||
-      parsed.musicTrack === 'twilight-lantern' ||
-      parsed.musicTrack === 'smoke-in-the-glass'
+      parsed.musicTrack === 'frutiger-aero' ||
+      parsed.musicTrack === 'smoke-in-the-glass' ||
+      parsed.musicTrack === 'aquatic-ambience' ||
+      parsed.musicTrack === 'what-you-wont-do-for-love' ||
+      parsed.musicTrack === 'lost-soul-down' ||
+      parsed.musicTrack === 'shut-up-my-moms-calling' ||
+      parsed.musicTrack === 'last-christmas' ||
+      parsed.musicTrack === 'christmas-kids' ||
+      parsed.musicTrack === 'casin' ||
+      parsed.musicTrack === 'ballin'
         ? parsed.musicTrack
-        : DEFAULT_SETTINGS.musicTrack,
+        : (parsed.musicTrack as unknown) === 'twilight-lantern'
+          ? 'frutiger-aero'
+          : DEFAULT_SETTINGS.musicTrack,
     playerCharacter: normalizePlayerCharacter(parsed.playerCharacter),
     isMuted:
       typeof parsed.isMuted === 'boolean'
@@ -245,6 +322,10 @@ export function migrateSettingsPayload(raw: unknown): GameSettings {
       parsed.timeOfDay === 'night' || parsed.timeOfDay === 'morning'
         ? parsed.timeOfDay
         : DEFAULT_SETTINGS.timeOfDay,
+    walkMode:
+      parsed.walkMode === 'target-lock' || parsed.walkMode === 'free'
+        ? parsed.walkMode
+        : DEFAULT_SETTINGS.walkMode,
     graphicsQuality:
       parsed.graphicsQuality === 'low' ||
       parsed.graphicsQuality === 'medium' ||

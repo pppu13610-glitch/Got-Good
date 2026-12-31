@@ -617,8 +617,8 @@ export function buildSculptedHeadSkinnedMesh(
   } = {},
 ): THREE.SkinnedMesh {
   const {jawTaper = 0.72, faceFlatten = 0.88, castShadow = false} = options;
-  const latSeg = Math.max(18, seg + 6);
-  const lonSeg = Math.max(24, seg + 10);
+  const latSeg = Math.max(20, seg + 8);
+  const lonSeg = Math.max(28, seg + 12);
   const cols = lonSeg + 1;
 
   const positions: number[] = [];
@@ -837,10 +837,11 @@ export function buildHairCapSkinnedMesh(
       const isFront = Math.cos(phi) < 0 ? -Math.cos(phi) : 0; // 1 at forehead, 0 at back
       const isBack = Math.cos(phi) > 0 ? Math.cos(phi) : 0; // 1 at back, 0 at front
 
-      // Forehead sits higher (~ 0.48 PI from crown), back drops lower down nape!
+      // Gentle scalloped temple arch & forehead curve for a softer natural hairline
+      const templeDip = Math.sin(phi * 2) * Math.sin(phi * 2) * isFront * 0.045;
       const maxTheta = THREE.MathUtils.lerp(
-        Math.PI * (0.64 + backDrop * 0.25),
-        Math.PI * 0.44,
+        Math.PI * (0.65 + backDrop * 0.25),
+        Math.PI * (0.43 + templeDip),
         Math.pow(isFront, 0.8),
       );
       const theta = (1 - vNorm) * maxTheta;
@@ -850,11 +851,11 @@ export function buildHairCapSkinnedMesh(
       const rawX = -Math.sin(phi) * sinT;
       const rawZ = -Math.cos(phi) * sinT;
 
-      // Extra plush volume at crown & back-of-head
-      const shellR = radius * (1.06 + (1 - vNorm) * 0.04 * isBack + vNorm * 0.03);
-      const x = rawX * shellR * 0.99;
-      const z = rawZ * shellR * 0.96;
-      const y = centerY + cosT * shellR * 1.07 + 0.01 * radius;
+      // Extra plush volume at crown & back-of-head so silhouettes feel soft and full
+      const shellR = radius * (1.075 + (1 - vNorm) * 0.045 * isBack + vNorm * 0.042);
+      const x = rawX * shellR * 1.00;
+      const z = rawZ * shellR * 0.98;
+      const y = centerY + cosT * shellR * 1.08 + 0.015 * radius;
 
       positions.push(x, y, z);
       uvs.push(uNorm * 2, vNorm);
@@ -1150,6 +1151,123 @@ export function buildCoatShellSkinnedMesh(
   geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(skinWeights, 4));
   geo.setIndex(indices);
   geo.computeVertexNormals();
+
+  const mesh = new THREE.SkinnedMesh(geo, material);
+  mesh.castShadow = castShadow;
+  mesh.frustumCulled = false;
+  mesh.bind(skeleton);
+  return mesh;
+}
+
+/**
+ * Builds a tailored, gently pleated & flared skirt shell skinned smoothly across hips and thighs.
+ */
+export function buildPleatedSkirtSkinnedMesh(
+  options: {
+    topY: number;
+    bottomY: number;
+    topRx: number;
+    topRz: number;
+    bottomRx: number;
+    bottomRz: number;
+    pleatCount?: number;
+    pleatDepth?: number;
+    squareness?: number;
+    radialSeg?: number;
+    castShadow?: boolean;
+  },
+  material: THREE.Material,
+  skeleton: THREE.Skeleton,
+): THREE.SkinnedMesh {
+  const {
+    topY,
+    bottomY,
+    topRx,
+    topRz,
+    bottomRx,
+    bottomRz,
+    pleatCount = 12,
+    pleatDepth = 0.007,
+    squareness = 0.36,
+    radialSeg = 24,
+    castShadow = false,
+  } = options;
+
+  const seg = Math.max(20, radialSeg);
+  const cols = seg + 1;
+  const rows = 4;
+  const positions: number[] = [];
+  const uvs: number[] = [];
+  const skinIndices: number[] = [];
+  const skinWeights: number[] = [];
+  const indices: number[] = [];
+  const sqPow = 2 / (2 + 1.5 * squareness);
+
+  for (let r = 0; r <= rows; r++) {
+    const t = r / rows; // 0 = hem (bottom), 1 = waist (top)
+    const flareCurve = Math.pow(1 - t, 0.85);
+    const y = THREE.MathUtils.lerp(bottomY, topY, t);
+    const rx = THREE.MathUtils.lerp(topRx, bottomRx, flareCurve);
+    const rz = THREE.MathUtils.lerp(topRz, bottomRz, flareCurve);
+    const depth = pleatDepth * (0.25 + 0.75 * flareCurve);
+    const upperW = THREE.MathUtils.lerp(0.42, 0.94, t);
+    const legW = 1 - upperW;
+
+    for (let i = 0; i < cols; i++) {
+      const frac = i / seg;
+      const theta = frac * Math.PI * 2;
+      const rawCos = Math.cos(theta);
+      const rawSin = Math.sin(theta);
+      const cosT = Math.sign(rawCos) * Math.pow(Math.abs(rawCos), sqPow);
+      const sinT = Math.sign(rawSin) * Math.pow(Math.abs(rawSin), sqPow);
+
+      // Gentle rounded vertical box-pleat ripple
+      const wave = Math.cos(theta * pleatCount);
+      const pleatMod = wave * depth;
+      const x = cosT * (rx + pleatMod);
+      const z = -sinT * (rz + pleatMod);
+      const hemScallop = (1 - t) * wave * 0.004;
+
+      positions.push(x, y + hemScallop, z);
+      uvs.push(frac, t);
+
+      const legBone = x < 0 ? BONE.L_HIP : BONE.R_HIP;
+      skinIndices.push(BONE.HIPS, legBone, 0, 0);
+      skinWeights.push(upperW, legW, 0, 0);
+    }
+  }
+
+  for (let r = 0; r < rows; r++) {
+    for (let i = 0; i < seg; i++) {
+      const a = r * cols + i;
+      const b = r * cols + i + 1;
+      const c = (r + 1) * cols + i + 1;
+      const d = (r + 1) * cols + i;
+      indices.push(a, b, c, a, c, d);
+    }
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(skinIndices, 4));
+  geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(skinWeights, 4));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+
+  // Weld seam normals around closed skirt loop
+  const normAttr = geo.getAttribute('normal') as THREE.BufferAttribute;
+  for (let r = 0; r <= rows; r++) {
+    const idx0 = r * cols;
+    const idxN = r * cols + seg;
+    const nx = (normAttr.getX(idx0) + normAttr.getX(idxN)) * 0.5;
+    const ny = (normAttr.getY(idx0) + normAttr.getY(idxN)) * 0.5;
+    const nz = (normAttr.getZ(idx0) + normAttr.getZ(idxN)) * 0.5;
+    const len = Math.hypot(nx, ny, nz) || 1;
+    normAttr.setXYZ(idx0, nx / len, ny / len, nz / len);
+    normAttr.setXYZ(idxN, nx / len, ny / len, nz / len);
+  }
+  normAttr.needsUpdate = true;
 
   const mesh = new THREE.SkinnedMesh(geo, material);
   mesh.castShadow = castShadow;

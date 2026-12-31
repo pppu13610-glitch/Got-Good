@@ -11,22 +11,31 @@ import {GuestBookModal} from './components/GuestBookModal';
 import {HowToPlay} from './components/HowToPlay';
 import {OfflineIndicator} from './components/OfflineIndicator';
 import {OrientationGuard} from './components/OrientationGuard';
+import {RadioModal} from './components/RadioModal';
 import {RequestScreen} from './components/RequestScreen';
 import {SettingsScreen} from './components/SettingsScreen';
 import {TeaJournal} from './components/TeaJournal';
 import {TeaMenuBoardModal} from './components/TeaMenuBoardModal';
 import {TitleScreen} from './components/TitleScreen';
+import {
+  TurntableModal,
+  TurntableModalTab,
+} from './components/TurntableModal';
 import {UpdateCheckScreen} from './components/UpdateCheckScreen';
+import {UpdateNotificationBanner} from './components/UpdateNotificationBanner';
 import {
   AmbienceMode,
+  EquipmentInfo,
   GameMode,
   GameSettings,
   JournalRecord,
+  MusicTrackId,
   ScreenView,
   TeaHouseSaveData,
   TeaType,
 } from './types/tea';
 import {
+  applyInAppUpdate,
   checkLiveBrowserVersion,
   UpdateCheckResult,
 } from './utils/appUpdater';
@@ -55,6 +64,11 @@ import {
   DEFAULT_SETTINGS,
   loadSaveData,
   loadSettings,
+  purchaseEquipment,
+  purchaseRadio,
+  purchaseRecordPlayer,
+  purchaseVinylPack,
+  purchaseVinylTrack,
   recordGuestVisit,
   saveBrewRecord,
   saveSettings,
@@ -71,6 +85,13 @@ export default function App() {
   const [requestOpen, setRequestOpen] = useState<boolean>(false);
   const [guestBookOpen, setGuestBookOpen] = useState<boolean>(false);
   const [teaMenuOpen, setTeaMenuOpen] = useState<boolean>(false);
+  const [radioOpen, setRadioOpen] = useState<boolean>(false);
+  const [turntableOpen, setTurntableOpen] = useState<boolean>(false);
+  const [turntableInitialTab, setTurntableInitialTab] =
+    useState<TurntableModalTab>('player');
+  const [audioSourceMode, setAudioSourceMode] = useState<'radio' | 'turntable'>(
+    'radio',
+  );
   const [activeOrderInfo, setActiveOrderInfo] = useState<{
     teaId: string;
     guestName: string;
@@ -97,6 +118,10 @@ export default function App() {
   });
   const [updateCheckResult, setUpdateCheckResult] =
     useState<UpdateCheckResult | null>(null);
+  const [dismissedUpdateVersion, setDismissedUpdateVersion] =
+    useState<string | null>(null);
+  const [isApplyingBannerUpdate, setIsApplyingBannerUpdate] =
+    useState<boolean>(false);
   const userExitedFullscreenRef = useRef<boolean>(false);
   const userOverrodeFpsRef = useRef<boolean>(false);
 
@@ -172,13 +197,50 @@ export default function App() {
     return cleanupLifecycle;
   }, [recheckRefreshRate]);
 
-  // Quietly check live browser version in background so update badge is accurate
+  // Automatically check GitHub account pppu13610-glitch & live browser version on startup, resume, online, and every 5 minutes
   useEffect(() => {
-    const timer = window.setTimeout(() => {
-      void checkLiveBrowserVersion().then(setUpdateCheckResult);
-    }, 900);
-    return () => window.clearTimeout(timer);
+    let active = true;
+    const runCheck = () => {
+      void checkLiveBrowserVersion().then((res) => {
+        if (!active) return;
+        setUpdateCheckResult(res);
+        if (res.status === 'update-ready') {
+          setDismissedUpdateVersion((prev) =>
+            prev === res.latestVersion ? prev : null,
+          );
+        }
+      });
+    };
+
+    const timer = window.setTimeout(runCheck, 900);
+    const interval = window.setInterval(runCheck, 5 * 60 * 1000);
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        runCheck();
+      }
+    };
+    const onOnline = () => runCheck();
+
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('online', onOnline);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+      window.clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('online', onOnline);
+    };
   }, []);
+
+  const handleApplyBannerUpdate = useCallback(async () => {
+    setIsApplyingBannerUpdate(true);
+    await applyInAppUpdate(updateCheckResult);
+  }, [updateCheckResult]);
+
+  const showUpdateBanner =
+    !updatesOpen &&
+    updateCheckResult?.status === 'update-ready' &&
+    dismissedUpdateVersion !== updateCheckResult.latestVersion;
 
   // Enter full screen automatically as the default game behavior (immediately if allowed, or on very first gesture)
   useEffect(() => {
@@ -236,7 +298,16 @@ export default function App() {
       settings.ambienceVolume,
       settings.musicVolume,
     );
-    soundEngine.setMusicTrack(settings.musicTrack);
+    const useRadioAds = saveData.hasRadio && audioSourceMode === 'radio';
+    soundEngine.setRadioAdsEnabled(useRadioAds);
+    const canPlaySelectedTrack =
+      settings.musicTrack !== 'none' &&
+      (saveData.hasRadio ||
+        (saveData.hasRecordPlayer &&
+          saveData.ownedVinylTrackIds.includes(settings.musicTrack)));
+    soundEngine.setMusicTrack(
+      canPlaySelectedTrack ? settings.musicTrack : 'none',
+    );
     soundEngine.setMuted(settings.isMuted);
     soundEngine.setAmbienceSoundEnabled(settings.ambienceSoundEnabled);
     soundEngine.setAmbience(settings.ambience);
@@ -249,7 +320,26 @@ export default function App() {
     settings.isMuted,
     settings.ambienceSoundEnabled,
     settings.ambience,
+    saveData.hasRadio,
+    saveData.hasRecordPlayer,
+    saveData.ownedVinylTrackIds,
+    audioSourceMode,
   ]);
+
+  // Sync React settings when a radio song or ad break finishes and auto-advances
+  useEffect(() => {
+    soundEngine.setOnTrackAutoAdvance((nextTrack) => {
+      setSettings((prev) => {
+        if (prev.musicTrack === nextTrack) return prev;
+        const merged = {...prev, musicTrack: nextTrack};
+        saveSettings(merged);
+        return merged;
+      });
+    });
+    return () => {
+      soundEngine.setOnTrackAutoAdvance(null);
+    };
+  }, []);
 
   const updateSettings = useCallback(
     (patch: Partial<GameSettings>) => {
@@ -379,6 +469,35 @@ export default function App() {
     setSaveData((prev) => recordGuestVisit(prev, guestId));
   }, []);
 
+  const handleBuyEquipment = useCallback((item: EquipmentInfo) => {
+    setSaveData((prev) => purchaseEquipment(prev, item.id, item.price));
+  }, []);
+
+  const handleBuyRadio = useCallback(() => {
+    setSaveData((prev) => purchaseRadio(prev));
+  }, []);
+
+  const handleBuyRecordPlayer = useCallback(() => {
+    setSaveData((prev) => purchaseRecordPlayer(prev));
+  }, []);
+
+  const handleBuyVinylPack = useCallback(() => {
+    setSaveData((prev) => purchaseVinylPack(prev));
+  }, []);
+
+  const handleBuyVinylTrack = useCallback((trackId: MusicTrackId) => {
+    setSaveData((prev) => purchaseVinylTrack(prev, trackId));
+  }, []);
+
+  const handleOpenRadio = useCallback(() => {
+    setRadioOpen(true);
+  }, []);
+
+  const handleOpenTurntableTab = useCallback((tab: TurntableModalTab) => {
+    setTurntableInitialTab(tab);
+    setTurntableOpen(true);
+  }, []);
+
   const handleResetJournal = useCallback(() => {
     soundEngine.playTap();
     setSaveData(clearSaveData());
@@ -406,7 +525,9 @@ export default function App() {
             !updatesOpen &&
             !requestOpen &&
             !guestBookOpen &&
-            !teaMenuOpen && (
+            !teaMenuOpen &&
+            !radioOpen &&
+            !turntableOpen && (
               <CornerMenu
                 key="corner-menu"
                 screen={screen}
@@ -430,6 +551,7 @@ export default function App() {
                 onOpenRequest={() => setRequestOpen(true)}
                 onOpenGuestBook={() => setGuestBookOpen(true)}
                 onOpenTeaMenu={() => setTeaMenuOpen(true)}
+                onOpenRadio={saveData.hasRadio ? handleOpenRadio : undefined}
                 visitedGuestCount={saveData.visitedGuestIds.length}
                 updateAvailable={updateCheckResult?.status === 'update-ready'}
                 latestBrowserVersion={updateCheckResult?.latestVersion ?? null}
@@ -487,7 +609,9 @@ export default function App() {
                     updatesOpen ||
                     requestOpen ||
                     guestBookOpen ||
-                    teaMenuOpen
+                    teaMenuOpen ||
+                    radioOpen ||
+                    turntableOpen
                   }
                   isUltraLowRam={deviceReport.isUltraLowRam}
                   updateAvailable={updateCheckResult?.status === 'update-ready'}
@@ -508,10 +632,27 @@ export default function App() {
                 <BrewingStation
                   playerXp={saveData.xp}
                   playerLevel={saveData.level}
+                  totalCups={saveData.totalCups}
+                  warmthPoints={saveData.warmthPoints}
+                  coins={saveData.coins}
+                  ownedEquipmentIds={saveData.ownedEquipmentIds}
+                  onBuyEquipment={handleBuyEquipment}
+                  hasRadio={saveData.hasRadio}
+                  hasRecordPlayer={saveData.hasRecordPlayer}
+                  hasVinylPack={saveData.hasVinylPack}
+                  ownedVinylTrackIds={saveData.ownedVinylTrackIds}
+                  onBuyRadio={handleBuyRadio}
+                  onBuyRecordPlayer={handleBuyRecordPlayer}
+                  onBuyVinylPack={handleBuyVinylPack}
+                  onOpenVinylShop={() => handleOpenTurntableTab('shop')}
+                  onOpenTurntable={() => handleOpenTurntableTab('player')}
+                  onOpenVinylVillageShop={() => handleOpenTurntableTab('shop')}
+                  onOpenElectronicsVillageShop={handleOpenRadio}
                   mode={mode}
                   onModeChange={setMode}
                   settings={settings}
                   onOpenTeaMenu={() => setTeaMenuOpen(true)}
+                  onOpenRadio={saveData.hasRadio ? handleOpenRadio : undefined}
                   onActiveOrderChange={setActiveOrderInfo}
                   quickBrewRequest={quickBrewRequest}
                   onGuestVisited={handleGuestVisited}
@@ -565,6 +706,7 @@ export default function App() {
               onToggleFullscreen={handleToggleFullscreen}
               onUpdateSettings={updateSettings}
               onResetSettings={handleResetSettings}
+              onOpenRadio={saveData.hasRadio ? handleOpenRadio : undefined}
               onClose={() => setSettingsOpen(false)}
             />
           )}
@@ -612,6 +754,7 @@ export default function App() {
             <TeaMenuBoardModal
               key="tea-menu-board-modal"
               playerLevel={saveData.level}
+              ownedEquipmentIds={saveData.ownedEquipmentIds}
               orderedTeaId={
                 screen === 'BREWING' && mode === 'guest'
                   ? activeOrderInfo?.teaId ?? null
@@ -637,6 +780,43 @@ export default function App() {
           )}
         </AnimatePresence>
 
+        {/* Vintage Tea House Radio Modal (strictly FM radio & ads) */}
+        <AnimatePresence>
+          {radioOpen && (
+            <RadioModal
+              key="radio-modal"
+              settings={settings}
+              coins={saveData.coins}
+              hasRadio={saveData.hasRadio}
+              onSelectAudioSourceMode={setAudioSourceMode}
+              onBuyRadio={handleBuyRadio}
+              onUpdateSettings={updateSettings}
+              onClose={() => setRadioOpen(false)}
+            />
+          )}
+        </AnimatePresence>
+
+        {/* Dedicated Turntable / Record Player & Vinyl Shop Modal */}
+        <AnimatePresence>
+          {turntableOpen && (
+            <TurntableModal
+              key="turntable-modal"
+              settings={settings}
+              coins={saveData.coins}
+              hasRecordPlayer={saveData.hasRecordPlayer}
+              hasVinylPack={saveData.hasVinylPack}
+              ownedVinylTrackIds={saveData.ownedVinylTrackIds}
+              initialTab={turntableInitialTab}
+              onSelectAudioSourceMode={setAudioSourceMode}
+              onBuyRecordPlayer={handleBuyRecordPlayer}
+              onBuyVinylPack={handleBuyVinylPack}
+              onBuyVinylTrack={handleBuyVinylTrack}
+              onUpdateSettings={updateSettings}
+              onClose={() => setTurntableOpen(false)}
+            />
+          )}
+        </AnimatePresence>
+
         {/* Quiet Footer (Shown only on Journal and HowToPlay screens) */}
         {screen !== 'BREWING' && screen !== 'TITLE_MENU' && (
           <footer className="border-t border-[#1F2823]/10 bg-[#FAF9F6] py-4">
@@ -653,6 +833,22 @@ export default function App() {
             </div>
           </footer>
         )}
+
+        {/* Floating In-App Update Notification Banner when newer version is detected */}
+        <AnimatePresence>
+          {showUpdateBanner && updateCheckResult && (
+            <UpdateNotificationBanner
+              key={`update-banner-${updateCheckResult.latestVersion}`}
+              updateResult={updateCheckResult}
+              isApplying={isApplyingBannerUpdate}
+              onApplyUpdate={handleApplyBannerUpdate}
+              onOpenUpdateScreen={() => setUpdatesOpen(true)}
+              onDismiss={() =>
+                setDismissedUpdateVersion(updateCheckResult.latestVersion)
+              }
+            />
+          )}
+        </AnimatePresence>
 
         <OfflineIndicator />
         <OrientationGuard />

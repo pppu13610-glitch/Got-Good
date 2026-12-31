@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 
-export const TRAY_SURFACE_Y = 0.08;
+export const TRAY_SURFACE_Y = 0.036;
+export const TEA_SET_SCALE = 0.34;
+export const TEA_SET_ORIGIN_Z = 0.12;
 
 export interface TeaVesselHandles {
   root: THREE.Group;
@@ -55,6 +57,10 @@ export interface EquipmentRigHandles {
   herbalInfuserSet: THREE.Group;
   coldDripSet: THREE.Group;
   coldDripDrop: THREE.Mesh;
+  bambooKettleSet: THREE.Group;
+  kyusuPotSet: THREE.Group;
+  siphonBrewerSet: THREE.Group;
+  samovarUrnSet: THREE.Group;
 }
 
 export interface ShopMenuBoardHandles {
@@ -133,6 +139,8 @@ export function createTeaTableEnvironment(
   matTex: THREE.CanvasTexture,
   ceramicTex: THREE.CanvasTexture,
   shadowTex: THREE.CanvasTexture,
+  kitchenTileTex: THREE.CanvasTexture,
+  shopSignTex: THREE.CanvasTexture,
   compactMode = false,
   ultraCompact = false,
 ): THREE.Group {
@@ -190,17 +198,18 @@ export function createTeaTableEnvironment(
     envGroup.add(slatBack, slatFront);
   }
 
-  // 2. Woven Bamboo Tea Tray (multi-part group grounded at y = 0)
+  // 2. Hand-Sized Woven Bamboo Tea Tray (grounded at y = 0, top surface at TRAY_SURFACE_Y = 0.036)
   const trayGroup = new THREE.Group();
+  trayGroup.position.set(0, 0, TEA_SET_ORIGIN_Z);
   const trayFloor = new THREE.Mesh(
-    new THREE.BoxGeometry(3.8, 0.06, 2.35),
+    new THREE.BoxGeometry(1.48, 0.026, 0.90),
     new THREE.MeshStandardMaterial({
       map: matTex,
       roughness: 0.85,
       metalness: 0,
     }),
   );
-  trayFloor.position.y = 0.045;
+  trayFloor.position.y = 0.023;
   trayFloor.receiveShadow = true;
   trayGroup.add(trayFloor);
 
@@ -209,29 +218,29 @@ export function createTeaTableEnvironment(
     roughness: 0.42,
     metalness: 0.04,
   });
-  const railH = 0.11;
-  const railT = 0.09;
+  const railH = 0.048;
+  const railT = 0.038;
   const backRail = new THREE.Mesh(
-    new THREE.BoxGeometry(3.96, railH, railT),
+    new THREE.BoxGeometry(1.56, railH, railT),
     railMat,
   );
-  backRail.position.set(0, railH / 2, -1.18);
+  backRail.position.set(0, railH / 2, -0.45);
   backRail.castShadow = !compactMode;
   backRail.receiveShadow = true;
 
   const frontRail = backRail.clone();
-  frontRail.position.z = 1.18;
+  frontRail.position.z = 0.45;
 
   const leftRail = new THREE.Mesh(
-    new THREE.BoxGeometry(railT, railH, 2.45),
+    new THREE.BoxGeometry(railT, railH, 0.938),
     railMat,
   );
-  leftRail.position.set(-1.93, railH / 2, 0);
+  leftRail.position.set(-0.76, railH / 2, 0);
   leftRail.castShadow = !compactMode;
   leftRail.receiveShadow = true;
 
   const rightRail = leftRail.clone();
-  rightRail.position.x = 1.93;
+  rightRail.position.x = 0.76;
 
   trayGroup.add(backRail, frontRail, leftRail, rightRail);
 
@@ -241,23 +250,23 @@ export function createTeaTableEnvironment(
     metalness: 0.85,
     roughness: 0.25,
   });
-  const bracketGeo = new THREE.BoxGeometry(0.14, 0.115, 0.14);
+  const bracketGeo = new THREE.BoxGeometry(0.058, 0.052, 0.058);
   const cornerPositions: [number, number][] = [
-    [-1.93, -1.18],
-    [1.93, -1.18],
-    [-1.93, 1.18],
-    [1.93, 1.18],
+    [-0.76, -0.45],
+    [0.76, -0.45],
+    [-0.76, 0.45],
+    [0.76, 0.45],
   ];
   for (const [cx, cz] of cornerPositions) {
     const bracket = new THREE.Mesh(bracketGeo, brassMat);
-    bracket.position.set(cx, 0.058, cz);
+    bracket.position.set(cx, 0.026, cz);
     trayGroup.add(bracket);
   }
   envGroup.add(trayGroup);
 
-  // 3. Decorative Tea Canisters (positioned neatly on counter beside tray)
+  // 3. Hand-Sized Decorative Tea Canisters (restored to their original spot on the main counter)
   const canisterColors = [0x3c5844, 0x8b5a3c];
-  const canisterSeg = ultraCompact ? 14 : compactMode ? 18 : 28;
+  const canisterSeg = ultraCompact ? 12 : compactMode ? 16 : 24;
   const bodyPts = [
     new THREE.Vector2(0, 0),
     new THREE.Vector2(0.22, 0),
@@ -270,12 +279,12 @@ export function createTeaTableEnvironment(
     0.215,
     0.225,
     0.09,
-    ultraCompact ? 12 : compactMode ? 16 : 24,
+    ultraCompact ? 10 : compactMode ? 14 : 20,
   );
   const canisterKnobGeo = new THREE.SphereGeometry(
     0.045,
-    ultraCompact ? 8 : compactMode ? 10 : 16,
-    ultraCompact ? 8 : compactMode ? 10 : 16,
+    ultraCompact ? 8 : compactMode ? 10 : 14,
+    ultraCompact ? 8 : compactMode ? 10 : 14,
   );
   const canisterLidMat = new THREE.MeshStandardMaterial({
     map: walnutTex,
@@ -285,10 +294,10 @@ export function createTeaTableEnvironment(
 
   canisterColors.forEach((col, idx) => {
     const canister = new THREE.Group();
-    const xPos = -2.38 - idx * 0.48;
-    const zPos = -0.35 + idx * 0.55;
+    const xPos = -1.04 - idx * 0.24;
+    const zPos = -0.02 + idx * 0.24;
 
-    canister.add(makeContactShadow(0.65, shadowTex, 0.5));
+    canister.add(makeContactShadow(0.62, shadowTex, 0.48));
 
     const body = new THREE.Mesh(
       canisterBodyGeo,
@@ -312,6 +321,7 @@ export function createTeaTableEnvironment(
     knob.position.y = 0.58;
     canister.add(knob);
 
+    canister.scale.setScalar(0.36);
     canister.position.set(xPos, 0, zPos);
     envGroup.add(canister);
   });
@@ -454,39 +464,315 @@ export function createTeaTableEnvironment(
     shopGroup.add(pillar);
   }
 
-  // Wall Tea Shelf on Back-Left Wall + 3 Ceramic Tea Jars
-  const shelfBoard = new THREE.Mesh(
-    new THREE.BoxGeometry(1.75, 0.06, 0.34),
+  // === Tea-Making Kitchen Station moved behind where the player stands (south side, z = 4.86 facing -Z) ===
+  const kitchenGroup = new THREE.Group();
+  kitchenGroup.position.set(-3.06, 0, 4.86);
+  kitchenGroup.rotation.y = Math.PI;
+
+  // Single-sided plaster + walnut backing wall plane (visible from inside, never blocks camera behind)
+  const kitchenBackPlaster = new THREE.Mesh(
+    new THREE.PlaneGeometry(2.26, 2.75),
+    plasterMat,
+  );
+  kitchenBackPlaster.position.set(0, SHOP_FLOOR_Y + 1.375, -0.01);
+  const kitchenBackWainscot = new THREE.Mesh(
+    new THREE.PlaneGeometry(2.26, 1.24),
     timberMat,
   );
-  shelfBoard.position.set(-3.45, 1.38, -2.92);
-  shopGroup.add(shelfBoard);
+  kitchenBackWainscot.position.set(0, SHOP_FLOOR_Y + 0.62, -0.005);
+  kitchenGroup.add(kitchenBackPlaster, kitchenBackWainscot);
 
-  const jarMat = new THREE.MeshStandardMaterial({
-    color: 0x526b54,
-    map: ceramicTex,
-    roughness: 0.38,
-  });
-  const jarGeo = new THREE.CylinderGeometry(
-    0.10,
-    0.11,
-    0.26,
-    compactMode ? 10 : 16,
+  // Lower Walnut Prep Cabinet & Plinth (grounded cleanly at SHOP_FLOOR_Y = -0.78)
+  const cabPlinth = new THREE.Mesh(
+    new THREE.BoxGeometry(2.00, 0.08, 0.38),
+    new THREE.MeshStandardMaterial({color: 0x38281c, roughness: 0.85}),
   );
-  for (let j = 0; j < 3; j++) {
-    const jar = new THREE.Mesh(jarGeo, jarMat);
-    jar.position.set(-3.95 + j * 0.45, 1.54, -2.92);
-    shopGroup.add(jar);
+  cabPlinth.position.set(0, SHOP_FLOOR_Y + 0.04, 0.18);
+  kitchenGroup.add(cabPlinth);
+
+  const cabBody = new THREE.Mesh(
+    new THREE.BoxGeometry(2.04, 0.72, 0.42),
+    timberMat,
+  );
+  cabBody.position.set(0, SHOP_FLOOR_Y + 0.44, 0.20);
+  cabBody.receiveShadow = true;
+  kitchenGroup.add(cabBody);
+
+  // 3 Cabinet Doors with subtle raised trim & brass knobs
+  const doorFaceMat = new THREE.MeshStandardMaterial({
+    map: woodTex,
+    color: 0x8d6945,
+    roughness: 0.62,
+    metalness: 0.03,
+  });
+  const doorGeo = new THREE.BoxGeometry(0.58, 0.62, 0.025);
+  const knobGeo = new THREE.SphereGeometry(0.02, 8, 8);
+  for (let d = 0; d < 3; d++) {
+    const dx = -0.64 + d * 0.64;
+    const door = new THREE.Mesh(doorGeo, doorFaceMat);
+    door.position.set(dx, SHOP_FLOOR_Y + 0.44, 0.418);
+    const knob = new THREE.Mesh(knobGeo, brassMat);
+    knob.position.set(dx + (d === 1 ? -0.20 : 0.20), SHOP_FLOOR_Y + 0.56, 0.445);
+    kitchenGroup.add(door, knob);
   }
 
-  // Warm Hanging Paper Lantern above guest corner
-  const lanternGroup = new THREE.Group();
-  lanternGroup.position.set(-2.65, 2.25, -2.25);
-  const lanternCord = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.012, 0.012, 0.9, 6),
+  // Butcher-block Light Cedar Prep Countertop (y = 0.04)
+  const prepTop = new THREE.Mesh(
+    new THREE.BoxGeometry(2.10, 0.055, 0.48),
+    tableMat,
+  );
+  prepTop.position.set(0, 0.032, 0.22);
+  prepTop.receiveShadow = true;
+  kitchenGroup.add(prepTop);
+
+  // Ceramic Cream Subway Tile Backsplash (polygonOffset avoids z-fighting)
+  const tileMat = new THREE.MeshStandardMaterial({
+    map: kitchenTileTex,
+    roughness: 0.28,
+    metalness: 0.04,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -1,
+  });
+  const backsplash = new THREE.Mesh(
+    new THREE.PlaneGeometry(2.12, 0.88),
+    tileMat,
+  );
+  backsplash.position.set(0, 0.50, 0.005);
+  kitchenGroup.add(backsplash);
+
+  const backTrimBar = new THREE.Mesh(
+    new THREE.BoxGeometry(2.14, 0.04, 0.045),
     timberMat,
   );
-  lanternCord.position.y = 0.58;
+  backTrimBar.position.set(0, 0.94, 0.01);
+  kitchenGroup.add(backTrimBar);
+
+  // Compact Prep Sink & Gooseneck Brass Faucet (left side of prep counter)
+  const steelMat = new THREE.MeshStandardMaterial({
+    color: 0xc9d0d4,
+    metalness: 0.82,
+    roughness: 0.26,
+  });
+  const sinkRim = new THREE.Mesh(
+    new THREE.BoxGeometry(0.46, 0.025, 0.34),
+    steelMat,
+  );
+  sinkRim.position.set(-0.49, 0.064, 0.22);
+  const sinkWell = new THREE.Mesh(
+    new THREE.BoxGeometry(0.38, 0.028, 0.26),
+    new THREE.MeshStandardMaterial({color: 0x3b4448, roughness: 0.38, metalness: 0.55}),
+  );
+  sinkWell.position.set(-0.49, 0.066, 0.22);
+  const faucetCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-0.49, 0.07, 0.05),
+    new THREE.Vector3(-0.49, 0.28, 0.06),
+    new THREE.Vector3(-0.49, 0.32, 0.18),
+    new THREE.Vector3(-0.49, 0.24, 0.22),
+  ]);
+  const faucet = new THREE.Mesh(
+    new THREE.TubeGeometry(faucetCurve, compactMode ? 10 : 14, 0.015, 7, false),
+    brassMat,
+  );
+  const faucetKnob = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.018, 0.018, 0.04, 8),
+    brassMat,
+  );
+  faucetKnob.position.set(-0.37, 0.09, 0.06);
+  kitchenGroup.add(sinkRim, sinkWell, faucet, faucetKnob);
+
+  // Compact Tea Kettle Warmer Stove + Spare Copper Kettle (right side of prep counter)
+  const stoveBody = new THREE.Mesh(
+    new THREE.BoxGeometry(0.38, 0.045, 0.34),
+    new THREE.MeshStandardMaterial({color: 0x2a2e30, roughness: 0.48, metalness: 0.45}),
+  );
+  stoveBody.position.set(0.51, 0.08, 0.22);
+  const stoveGlowMat = new THREE.MeshStandardMaterial({
+    color: 0x5c3024,
+    emissive: 0xff7a33,
+    emissiveIntensity: 0.45,
+    roughness: 0.35,
+  });
+  envGroup.userData.stoveGlowMat = stoveGlowMat;
+  const burnerRing = new THREE.Mesh(
+    new THREE.TorusGeometry(0.085, 0.012, 6, compactMode ? 14 : 20),
+    stoveGlowMat,
+  );
+  burnerRing.rotation.x = Math.PI / 2;
+  burnerRing.position.set(0.51, 0.106, 0.22);
+  const spareKettleBody = new THREE.Mesh(
+    new THREE.SphereGeometry(0.11, compactMode ? 12 : 16, compactMode ? 10 : 14),
+    new THREE.MeshStandardMaterial({color: 0xb66a3c, metalness: 0.78, roughness: 0.28}),
+  );
+  spareKettleBody.scale.set(1, 0.78, 1);
+  spareKettleBody.position.set(0.51, 0.18, 0.22);
+  const spareKettleLid = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.05, 0.06, 0.02, 10),
+    brassMat,
+  );
+  spareKettleLid.position.set(0.51, 0.27, 0.22);
+  kitchenGroup.add(stoveBody, burnerRing, spareKettleBody, spareKettleLid);
+
+  // Prep Station Cutting Board & Small Ceramic Pitcher (center)
+  const cuttingBoard = new THREE.Mesh(
+    new THREE.BoxGeometry(0.32, 0.022, 0.22),
+    new THREE.MeshStandardMaterial({map: woodTex, color: 0xd0a97a, roughness: 0.74}),
+  );
+  cuttingBoard.position.set(0, 0.07, 0.24);
+  const prepPitcher = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.055, 0.07, 0.15, compactMode ? 10 : 14),
+    new THREE.MeshStandardMaterial({color: 0xeae5da, map: ceramicTex, roughness: 0.34}),
+  );
+  prepPitcher.position.set(0, 0.155, 0.20);
+  kitchenGroup.add(cuttingBoard, prepPitcher);
+
+  // Lower Two-Tier Wooden Open Shelves (realistic reaching height: y = 0.94 and y = 1.46)
+  const shelfGeo = new THREE.BoxGeometry(1.98, 0.045, 0.28);
+  const shelfLower = new THREE.Mesh(shelfGeo, timberMat);
+  shelfLower.position.set(0, 0.94, 0.13);
+  const shelfUpper = new THREE.Mesh(shelfGeo, timberMat);
+  shelfUpper.position.set(0, 1.46, 0.13);
+  kitchenGroup.add(shelfLower, shelfUpper);
+
+  const bracketPostGeo = new THREE.BoxGeometry(0.045, 0.72, 0.22);
+  for (const bx of [-0.86, 0, 0.86]) {
+    const bPost = new THREE.Mesh(bracketPostGeo, timberMat);
+    bPost.position.set(bx, 1.15, 0.10);
+    kitchenGroup.add(bPost);
+  }
+
+  // Subtle warm LED under-shelf strip (zero dynamic light cost on Mali GPUs)
+  const kitchenGlowMat = new THREE.MeshStandardMaterial({
+    color: 0xfff0d0,
+    emissive: 0xffc978,
+    emissiveIntensity: 0.45,
+    roughness: 0.4,
+  });
+  envGroup.userData.kitchenGlowMat = kitchenGlowMat;
+  const underLightBar = new THREE.Mesh(
+    new THREE.BoxGeometry(1.75, 0.018, 0.03),
+    kitchenGlowMat,
+  );
+  underLightBar.position.set(0, 0.908, 0.16);
+  kitchenGroup.add(underLightBar);
+
+  // Hanging Brass Utensil Rail & Props under Lower Shelf
+  const railRod = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.012, 0.012, 1.50, 8),
+    brassMat,
+  );
+  railRod.rotation.z = Math.PI / 2;
+  railRod.position.set(0, 0.78, 0.07);
+  const towelMesh = new THREE.Mesh(
+    new THREE.BoxGeometry(0.22, 0.26, 0.025),
+    new THREE.MeshStandardMaterial({color: 0xd9cdb8, roughness: 0.92, side: THREE.DoubleSide}),
+  );
+  towelMesh.position.set(-0.49, 0.65, 0.09);
+  const ladleStem = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.008, 0.008, 0.24, 6),
+    new THREE.MeshStandardMaterial({color: 0xc8a972, roughness: 0.76}),
+  );
+  ladleStem.position.set(0.04, 0.66, 0.09);
+  const ladleCup = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.035, 0.028, 0.04, 8),
+    new THREE.MeshStandardMaterial({color: 0xc8a972, roughness: 0.76}),
+  );
+  ladleCup.position.set(0.04, 0.53, 0.09);
+  kitchenGroup.add(railRod, towelMesh, ladleStem, ladleCup);
+
+  // Neatly Stocked Ceramic Jars & Stacked Teacups on Both Kitchen Shelves
+  const jarPalette = [0x4c6e50, 0x9b5d42, 0xeae4d6, 0x3b4d63, 0x7d8a5e];
+  const shelfJarGeo = new THREE.CylinderGeometry(
+    0.072,
+    0.078,
+    0.20,
+    compactMode ? 10 : 14,
+  );
+  const shelfLidGeo = new THREE.CylinderGeometry(0.076, 0.076, 0.03, compactMode ? 10 : 14);
+  for (let j = 0; j < 5; j++) {
+    const jMat = new THREE.MeshStandardMaterial({
+      color: jarPalette[j % jarPalette.length],
+      map: ceramicTex,
+      roughness: 0.36,
+    });
+    const jx = -0.72 + j * 0.36;
+    const jar = new THREE.Mesh(shelfJarGeo, jMat);
+    jar.position.set(jx, 1.585, 0.14);
+    const jLid = new THREE.Mesh(shelfLidGeo, timberMat);
+    jLid.position.set(jx, 1.695, 0.14);
+    kitchenGroup.add(jar, jLid);
+  }
+
+  // Lower shelf: tea tin boxes & neat stack of white teacups
+  const teaBoxGeo = new THREE.BoxGeometry(0.18, 0.22, 0.16);
+  const boxColors = [0x3d5c45, 0x874d38, 0x566478];
+  for (let b = 0; b < 3; b++) {
+    const box = new THREE.Mesh(
+      teaBoxGeo,
+      new THREE.MeshStandardMaterial({color: boxColors[b], roughness: 0.55}),
+    );
+    box.position.set(-0.65 + b * 0.24, 1.07, 0.14);
+    kitchenGroup.add(box);
+  }
+  const stackCupGeo = new THREE.CylinderGeometry(0.055, 0.044, 0.08, compactMode ? 10 : 14);
+  const stackCupMat = new THREE.MeshStandardMaterial({
+    color: 0xf4f0e6,
+    map: ceramicTex,
+    roughness: 0.28,
+  });
+  for (let c = 0; c < 3; c++) {
+    const cup = new THREE.Mesh(stackCupGeo, stackCupMat);
+    cup.position.set(0.30 + (c % 2) * 0.18, 1.005 + (c === 2 ? 0.08 : 0), 0.14);
+    kitchenGroup.add(cup);
+  }
+  const foldedCloth = new THREE.Mesh(
+    new THREE.BoxGeometry(0.24, 0.055, 0.18),
+    new THREE.MeshStandardMaterial({color: 0x627c68, roughness: 0.9}),
+  );
+  foldedCloth.position.set(0.72, 0.99, 0.14);
+  kitchenGroup.add(foldedCloth);
+
+  shopGroup.add(kitchenGroup);
+
+  // Display Credenza moved behind where the player stands (south side, z = 4.70 facing -Z)
+  const credenza = new THREE.Group();
+  credenza.position.set(3.38, SHOP_FLOOR_Y, 4.70);
+  credenza.rotation.y = Math.PI;
+  const credBody = new THREE.Mesh(
+    new THREE.BoxGeometry(1.65, 0.66, 0.36),
+    timberMat,
+  );
+  credBody.position.y = 0.35;
+  const credTop = new THREE.Mesh(
+    new THREE.BoxGeometry(1.72, 0.045, 0.40),
+    tableMat,
+  );
+  credTop.position.y = 0.69;
+  const credPot = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.09, 0.07, 0.16, 10),
+    new THREE.MeshStandardMaterial({color: 0x4b5c4d, map: ceramicTex, roughness: 0.45}),
+  );
+  credPot.position.set(-0.56, 0.79, 0);
+  const credBush = new THREE.Mesh(
+    new THREE.SphereGeometry(0.14, 10, 8),
+    new THREE.MeshStandardMaterial({color: 0x5c804e, roughness: 0.72}),
+  );
+  credBush.position.set(-0.56, 0.98, 0);
+  const giftBox1 = new THREE.Mesh(
+    new THREE.BoxGeometry(0.24, 0.14, 0.20),
+    new THREE.MeshStandardMaterial({color: 0x8f6b47, roughness: 0.65}),
+  );
+  giftBox1.position.set(0.42, 0.78, 0);
+  const giftBox2 = new THREE.Mesh(
+    new THREE.BoxGeometry(0.18, 0.12, 0.16),
+    new THREE.MeshStandardMaterial({color: 0x4e6c50, roughness: 0.65}),
+  );
+  giftBox2.position.set(0.42, 0.91, 0);
+  credenza.add(credBody, credTop, credPot, credBush, giftBox1, giftBox2);
+  shopGroup.add(credenza);
+
+
+  // Warm Hanging Paper Lantern above guest corner + Two Cozy Kitchen Pendant Lamps
   const lanternShadeMat = new THREE.MeshStandardMaterial({
     color: 0xfbf0d4,
     emissive: 0xf4b85e,
@@ -494,6 +780,14 @@ export function createTeaTableEnvironment(
     roughness: 0.85,
   });
   envGroup.userData.lanternShadeMat = lanternShadeMat;
+
+  const lanternGroup = new THREE.Group();
+  lanternGroup.position.set(-2.65, 2.25, -2.25);
+  const lanternCord = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.012, 0.012, 0.9, 6),
+    timberMat,
+  );
+  lanternCord.position.y = 0.58;
   const lanternShade = new THREE.Mesh(
     new THREE.SphereGeometry(0.24, compactMode ? 12 : 18, compactMode ? 10 : 14),
     lanternShadeMat,
@@ -507,10 +801,41 @@ export function createTeaTableEnvironment(
   lanternGroup.add(lanternCord, lanternShade, topCap, botCap);
   shopGroup.add(lanternGroup);
 
-  // Matcha Noren Curtains hung high at the Right Doorway Entrance so guests walk cleanly underneath
+  const overheadBeam = new THREE.Mesh(
+    new THREE.BoxGeometry(5.6, 0.14, 0.18),
+    timberMat,
+  );
+  overheadBeam.position.set(0, 2.86, 0.10);
+  shopGroup.add(overheadBeam);
+
+  for (const px of [-0.95, 0.95]) {
+    const pCord = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.008, 0.008, 0.72, 6),
+      timberMat,
+    );
+    pCord.position.set(px, 2.46, 0.10);
+    const pShade = new THREE.Mesh(
+      new THREE.ConeGeometry(0.16, 0.16, compactMode ? 10 : 16, 1, true),
+      new THREE.MeshStandardMaterial({
+        color: 0x3b483d,
+        roughness: 0.45,
+        side: THREE.DoubleSide,
+      }),
+    );
+    pShade.position.set(px, 2.08, 0.10);
+    const pBulb = new THREE.Mesh(
+      new THREE.SphereGeometry(0.055, 8, 8),
+      lanternShadeMat,
+    );
+    pBulb.position.set(px, 2.03, 0.10);
+    shopGroup.add(pCord, pShade, pBulb);
+  }
+
+  // Matcha Noren Curtains hung high at the Right Doorway Entrance so players & guests walk cleanly underneath
   const norenMat = new THREE.MeshStandardMaterial({
     color: 0x3b5942,
     roughness: 0.86,
+    side: THREE.DoubleSide,
   });
   const norenBar = new THREE.Mesh(
     new THREE.CylinderGeometry(0.025, 0.025, 1.36, 8),
@@ -526,23 +851,823 @@ export function createTeaTableEnvironment(
     shopGroup.add(panel);
   }
 
+  // Exterior Doorway Wooden Awning & Hanging Open/Closed Signboard
+  const awning = new THREE.Mesh(
+    new THREE.BoxGeometry(1.15, 0.08, 2.35),
+    timberMat,
+  );
+  awning.position.set(5.90, 2.28, -1.80);
+  awning.rotation.z = -0.22;
+  shopGroup.add(awning);
+
+  const signGroup = new THREE.Group();
+  signGroup.position.set(5.48, 1.44, -0.78);
+  const signFrame = new THREE.Mesh(
+    new THREE.BoxGeometry(0.04, 0.34, 0.54),
+    timberMat,
+  );
+  const signFaceMat = new THREE.MeshStandardMaterial({
+    map: shopSignTex,
+    roughness: 0.55,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -1,
+  });
+  const signFaceOut = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.48, 0.28),
+    signFaceMat,
+  );
+  signFaceOut.rotation.y = Math.PI / 2;
+  signFaceOut.position.x = 0.022;
+  const signFaceIn = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.48, 0.28),
+    signFaceMat,
+  );
+  signFaceIn.rotation.y = -Math.PI / 2;
+  signFaceIn.position.x = -0.022;
+  signGroup.add(signFrame, signFaceOut, signFaceIn);
+  shopGroup.add(signGroup);
+
+  // Enclosed South Wall behind where the player stands (z = 4.92, x: -5.45..5.45)
+  // Automatically hides in TeaScene3D only when the indoor camera sits behind it (+Z).
+  const southWallGroup = new THREE.Group();
+  const southPlaster = new THREE.Mesh(
+    new THREE.BoxGeometry(10.9, 2.95, 0.16),
+    plasterMat,
+  );
+  southPlaster.position.set(0, 1.88, 4.92);
+  const southWainscot = new THREE.Mesh(
+    new THREE.BoxGeometry(10.9, 1.24, 0.18),
+    timberMat,
+  );
+  southWainscot.position.set(0, SHOP_FLOOR_Y + 0.62, 4.92);
+  const southTopBeam = new THREE.Mesh(
+    new THREE.BoxGeometry(10.9, 0.14, 0.22),
+    timberMat,
+  );
+  southTopBeam.position.set(0, 2.52, 4.92);
+  const southCornerL = new THREE.Mesh(pillarGeo, timberMat);
+  southCornerL.position.set(-5.25, 1.28, 4.86);
+  const southCornerR = new THREE.Mesh(pillarGeo, timberMat);
+  southCornerR.position.set(5.25, 1.28, 4.86);
+  // Decorative framed hanging scroll/panel on the center south interior wall
+  const artFrame = new THREE.Mesh(
+    new THREE.BoxGeometry(1.55, 1.02, 0.05),
+    timberMat,
+  );
+  artFrame.position.set(0.2, 1.52, 4.81);
+  const artCanvas = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.38, 0.86),
+    new THREE.MeshStandardMaterial({
+      color: 0xe6e0cf,
+      roughness: 0.88,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
+    }),
+  );
+  artCanvas.rotation.y = Math.PI;
+  artCanvas.position.set(0.2, 1.52, 4.78);
+  southWallGroup.add(
+    southPlaster,
+    southWainscot,
+    southTopBeam,
+    southCornerL,
+    southCornerR,
+    artFrame,
+    artCanvas,
+  );
+  shopGroup.add(southWallGroup);
+  envGroup.userData.southWallGroup = southWallGroup;
+
   shopGroup.traverse((obj) => {
     obj.frustumCulled = false;
   });
   envGroup.add(shopGroup);
 
-  // Soft courtyard stone ground outside the window
+  // === Expanded Wrap-Around Outdoor Bamboo Garden Courtyard + Village District ===
+  const gardenGroup = new THREE.Group();
+  const extraTextures: THREE.CanvasTexture[] = [];
+  envGroup.userData.extraTextures = extraTextures;
+
   const deck = new THREE.Mesh(
-    new THREE.PlaneGeometry(30, 18),
+    new THREE.PlaneGeometry(108, 82),
     new THREE.MeshStandardMaterial({
-      color: 0xc2cbc0,
-      roughness: 0.92,
+      color: 0x9cb18e,
+      roughness: 0.94,
       metalness: 0,
     }),
   );
   deck.rotation.x = -Math.PI / 2;
-  deck.position.set(0, -0.82, -10.5);
-  envGroup.add(deck);
+  deck.position.set(16.0, -0.82, -0.4);
+  gardenGroup.add(deck);
+
+  // Gravel walkways encircling ALL 4 sides of the tea house
+  const gravelMat = new THREE.MeshStandardMaterial({
+    color: 0xc8cdc2,
+    roughness: 0.92,
+  });
+  const eastWalkway = new THREE.Mesh(
+    new THREE.BoxGeometry(10.0, 0.04, 20.6),
+    gravelMat,
+  );
+  eastWalkway.position.set(10.4, SHOP_FLOOR_Y - 0.04, -0.2);
+  const northWalkway = new THREE.Mesh(
+    new THREE.BoxGeometry(25.6, 0.04, 6.8),
+    gravelMat,
+  );
+  northWalkway.position.set(2.4, SHOP_FLOOR_Y - 0.04, -6.9);
+  const westWalkway = new THREE.Mesh(
+    new THREE.BoxGeometry(4.8, 0.04, 20.6),
+    gravelMat,
+  );
+  westWalkway.position.set(-7.9, SHOP_FLOOR_Y - 0.04, -0.2);
+  const southWalkway = new THREE.Mesh(
+    new THREE.BoxGeometry(25.6, 0.04, 5.2),
+    gravelMat,
+  );
+  southWalkway.position.set(2.4, SHOP_FLOOR_Y - 0.04, 7.6);
+  gardenGroup.add(eastWalkway, northWalkway, westWalkway, southWalkway);
+
+  // Stepping Stones looping completely around the tea house grounds
+  const stoneMat = new THREE.MeshStandardMaterial({color: 0x8d958b, roughness: 0.88});
+  const stepStoneGeo = new THREE.CylinderGeometry(0.36, 0.40, 0.055, compactMode ? 8 : 12);
+  const stonePathCoords: [number, number][] = [
+    // East doorway patio outward toward village gate
+    [8.45, -1.80], [9.65, -1.80], [10.85, -1.80], [12.15, -1.80], [13.45, -1.80], [14.75, -1.80],
+    [10.65, -2.55], [10.55, -3.75],
+    [9.45, -4.65], [7.95, -4.85],
+    // North bamboo path behind window
+    [6.45, -4.85], [4.95, -4.85], [3.45, -4.85], [1.95, -4.85],
+    [0.45, -4.85], [-1.05, -4.85], [-2.55, -4.85], [-4.05, -4.85],
+    [-5.55, -4.85], [-7.05, -4.65],
+    // West mossy bamboo trail
+    [-7.65, -3.25], [-7.75, -1.65], [-7.75, 0.05], [-7.75, 1.75],
+    [-7.75, 3.45], [-7.55, 5.15], [-6.85, 6.45],
+    // South front garden loop back to east courtyard
+    [-5.35, 6.95], [-3.75, 7.05], [-2.15, 7.05], [-0.55, 7.05],
+    [1.05, 7.05], [2.65, 7.05], [4.25, 7.05], [5.85, 7.05],
+    [7.45, 6.85], [8.85, 5.95],
+    // East walkway connecting south pond to doorway
+    [8.75, -0.45], [8.65, 0.95], [8.65, 2.35], [8.75, 3.75],
+  ];
+  for (const [sx, sz] of stonePathCoords) {
+    const stone = new THREE.Mesh(stepStoneGeo, stoneMat);
+    stone.position.set(sx, SHOP_FLOOR_Y - 0.012, sz);
+    stone.scale.set(1.1, 1, 0.85);
+    gardenGroup.add(stone);
+  }
+
+  // Cozy Lotus Reflecting Pond (South-East Courtyard)
+  const pondGroup = new THREE.Group();
+  pondGroup.position.set(11.9, SHOP_FLOOR_Y, 4.9);
+  const pondRim = new THREE.Mesh(
+    new THREE.TorusGeometry(2.15, 0.24, 8, compactMode ? 18 : 26),
+    stoneMat,
+  );
+  pondRim.rotation.x = Math.PI / 2;
+  pondRim.scale.set(1.12, 0.88, 0.45);
+  pondRim.position.y = 0.04;
+  const pondWater = new THREE.Mesh(
+    new THREE.CircleGeometry(2.08, compactMode ? 18 : 26),
+    new THREE.MeshStandardMaterial({
+      color: 0x5c8f8a,
+      roughness: 0.16,
+      metalness: 0.24,
+    }),
+  );
+  pondWater.rotation.x = -Math.PI / 2;
+  pondWater.scale.set(1.12, 0.88, 1);
+  pondWater.position.y = 0.025;
+  pondGroup.add(pondRim, pondWater);
+
+  const padMat = new THREE.MeshStandardMaterial({color: 0x4b7e46, roughness: 0.68});
+  const padGeo = new THREE.CylinderGeometry(0.28, 0.28, 0.02, 10);
+  const padCoords: [number, number][] = [[-0.65, -0.35], [0.45, 0.28], [0.15, -0.58]];
+  for (const [px, pz] of padCoords) {
+    const pad = new THREE.Mesh(padGeo, padMat);
+    pad.position.set(px, 0.042, pz);
+    pondGroup.add(pad);
+  }
+  const lotusBloom = new THREE.Mesh(
+    new THREE.SphereGeometry(0.11, 8, 6),
+    new THREE.MeshStandardMaterial({color: 0xf2a7ba, roughness: 0.52}),
+  );
+  lotusBloom.scale.set(1.15, 0.65, 1.15);
+  lotusBloom.position.set(0.45, 0.095, 0.28);
+  pondGroup.add(lotusBloom);
+  gardenGroup.add(pondGroup);
+
+  // Outdoor Wooden Garden Benches + Paired Small Tea Tables (East patio, South garden, West trail)
+  const makeBench = (bx: number, bz: number, rotY: number) => {
+    const b = new THREE.Group();
+    b.position.set(bx, SHOP_FLOOR_Y, bz);
+    b.rotation.y = rotY;
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.06, 0.44), timberMat);
+    seat.position.y = 0.44;
+    const backBar = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.14, 0.045), timberMat);
+    backBar.position.set(0, 0.72, -0.2);
+    const postGeo = new THREE.BoxGeometry(0.05, 0.34, 0.045);
+    const pL = new THREE.Mesh(postGeo, walnutMat);
+    pL.position.set(-0.56, 0.60, -0.2);
+    const pR = new THREE.Mesh(postGeo, walnutMat);
+    pR.position.set(0.56, 0.60, -0.2);
+    const legGeo = new THREE.BoxGeometry(0.08, 0.44, 0.38);
+    const lL = new THREE.Mesh(legGeo, walnutMat);
+    lL.position.set(-0.56, 0.22, 0);
+    const lR = new THREE.Mesh(legGeo, walnutMat);
+    lR.position.set(0.56, 0.22, 0);
+    b.add(seat, backBar, pL, pR, lL, lR);
+    return b;
+  };
+  const cupCeramicMat = new THREE.MeshStandardMaterial({
+    color: 0xf1ece1,
+    roughness: 0.34,
+  });
+  const makeOutdoorTeaTable = (tx: number, tz: number) => {
+    const tbl = new THREE.Group();
+    tbl.position.set(tx, SHOP_FLOOR_Y, tz);
+    const top = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.42, 0.40, 0.05, compactMode ? 10 : 16),
+      timberMat,
+    );
+    top.position.y = 0.56;
+    const stem = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.05, 0.065, 0.52, compactMode ? 6 : 10),
+      walnutMat,
+    );
+    stem.position.y = 0.28;
+    const foot = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.24, 0.27, 0.04, compactMode ? 8 : 12),
+      walnutMat,
+    );
+    foot.position.y = 0.02;
+    const miniCup = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.065, 0.05, 0.09, compactMode ? 8 : 12),
+      cupCeramicMat,
+    );
+    miniCup.position.set(0.11, 0.63, -0.05);
+    const miniPot = new THREE.Mesh(
+      new THREE.SphereGeometry(0.09, 8, 6),
+      new THREE.MeshStandardMaterial({color: 0x627358, roughness: 0.48}),
+    );
+    miniPot.scale.set(1.05, 0.78, 1.05);
+    miniPot.position.set(-0.10, 0.65, 0.06);
+    tbl.add(top, stem, foot, miniCup, miniPot);
+    return tbl;
+  };
+  gardenGroup.add(
+    makeBench(11.4, 0.55, -Math.PI / 2),
+    makeOutdoorTeaTable(10.55, 0.55),
+    makeBench(0.45, 8.65, Math.PI),
+    makeOutdoorTeaTable(0.45, 7.80),
+    makeBench(-9.25, 0.25, Math.PI / 2),
+    makeOutdoorTeaTable(-8.40, 0.25),
+  );
+
+  // Traditional Stone Garden Lanterns (Tōrō) at East Patio & Beside Pond
+  const gardenLanternMat = new THREE.MeshStandardMaterial({
+    color: 0xfbf0d4,
+    emissive: 0xffb958,
+    emissiveIntensity: 0.45,
+    roughness: 0.6,
+  });
+  envGroup.userData.gardenLanternMat = gardenLanternMat;
+  const makeToro = (tx: number, tz: number) => {
+    const t = new THREE.Group();
+    t.position.set(tx, SHOP_FLOOR_Y, tz);
+    const tBase = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.30, 0.14, 6), stoneMat);
+    tBase.position.y = 0.07;
+    const tPost = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.62, 6), stoneMat);
+    tPost.position.y = 0.45;
+    const tCore = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.24, 0.24), gardenLanternMat);
+    tCore.position.y = 0.88;
+    const tRoof = new THREE.Mesh(new THREE.ConeGeometry(0.38, 0.24, 6), stoneMat);
+    tRoof.position.y = 1.12;
+    t.add(tBase, tPost, tCore, tRoof);
+    return t;
+  };
+  gardenGroup.add(makeToro(7.45, -0.35), makeToro(9.45, 4.95));
+
+  // Soft Mossy Garden Rocks & Shrubs framing the expanded wrap-around garden
+  const shrubMat = new THREE.MeshStandardMaterial({color: 0x517846, roughness: 0.82});
+  const rockGeo = new THREE.DodecahedronGeometry(0.36, 0);
+  const shrubGeo = new THREE.DodecahedronGeometry(0.46, 1);
+  const rockPositions: [number, number, number][] = [
+    [6.35, -3.55, 0.9], [12.45, -4.45, 1.35], [13.95, 1.85, 1.15],
+    [-6.95, -5.85, 1.2], [0.85, -8.55, 1.1], [6.4, -8.8, 1.0],
+    [-9.45, -3.85, 1.05], [-9.35, 4.95, 1.25], [3.65, 8.95, 1.0],
+    [13.85, 7.65, 1.2], [-4.55, 8.65, 0.95],
+  ];
+  for (const [rx, rz, rs] of rockPositions) {
+    const rock = new THREE.Mesh(rockGeo, stoneMat);
+    rock.position.set(rx, SHOP_FLOOR_Y + 0.14 * rs, rz);
+    rock.scale.set(rs * 1.25, rs * 0.65, rs);
+    gardenGroup.add(rock);
+  }
+  const shrubPositions: [number, number, number][] = [
+    [13.8, -4.1, 1.15], [14.1, 0.4, 1.1], [14.2, 6.2, 1.3],
+    [11.4, -7.8, 1.3], [4.4, -9.2, 1.2], [-2.4, -9.2, 1.3],
+    [-8.6, -8.4, 1.25], [-9.9, -1.6, 1.15], [-9.8, 2.8, 1.1],
+    [-8.4, 8.6, 1.3], [-2.6, 9.1, 1.15], [5.8, 8.9, 1.2],
+  ];
+  for (const [sx, sz, ss] of shrubPositions) {
+    const bush = new THREE.Mesh(shrubGeo, shrubMat);
+    bush.position.set(sx, SHOP_FLOOR_Y + 0.28 * ss, sz);
+    bush.scale.set(ss * 1.15, ss * 0.78, ss);
+    gardenGroup.add(bush);
+  }
+
+  // Helper: Crisp Canvas Signboard Texture for Gate & Village Shops
+  const makeCanvasSignTex = (
+    title: string,
+    subtitle: string,
+    bgHex: string,
+    borderHex: string,
+    textHex: string,
+    subHex: string,
+  ) => {
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 160;
+    const ctx = c.getContext('2d');
+    if (ctx) {
+      ctx.fillStyle = bgHex;
+      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.strokeStyle = borderHex;
+      ctx.lineWidth = 10;
+      ctx.strokeRect(10, 10, c.width - 20, c.height - 20);
+      ctx.fillStyle = textHex;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = 'bold 46px "Noto Sans Thai", sans-serif';
+      ctx.fillText(title, c.width / 2, subtitle ? 64 : 82);
+      if (subtitle) {
+        ctx.fillStyle = subHex;
+        ctx.font = '600 28px "Noto Sans Thai", sans-serif';
+        ctx.fillText(subtitle, c.width / 2, 118);
+      }
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.generateMipmaps = false;
+    tex.minFilter = THREE.LinearFilter;
+    tex.magFilter = THREE.LinearFilter;
+    extraTextures.push(tex);
+    return tex;
+  };
+
+  // Natural Low Bamboo Perimeter Fence — East side SPLIT with open gate to Village Road!
+  const fenceMat = new THREE.MeshStandardMaterial({color: 0x7b6a48, roughness: 0.78});
+  const eastFenceNorth = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.32, 7.7), fenceMat);
+  eastFenceNorth.position.set(15.6, SHOP_FLOOR_Y + 0.66, -6.95);
+  const eastFenceSouth = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.32, 10.7), fenceMat);
+  eastFenceSouth.position.set(15.6, SHOP_FLOOR_Y + 0.66, 4.85);
+  const westFence = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.32, 21.0), fenceMat);
+  westFence.position.set(-10.8, SHOP_FLOOR_Y + 0.66, -0.3);
+  const northFence = new THREE.Mesh(new THREE.BoxGeometry(26.6, 1.32, 0.14), fenceMat);
+  northFence.position.set(2.4, SHOP_FLOOR_Y + 0.66, -10.8);
+  const southFence = new THREE.Mesh(new THREE.BoxGeometry(26.6, 1.32, 0.14), fenceMat);
+  southFence.position.set(2.4, SHOP_FLOOR_Y + 0.66, 10.2);
+  gardenGroup.add(eastFenceNorth, eastFenceSouth, westFence, northFence, southFence);
+
+  // Timber Village Gate Arch at East Fence Opening (x = 15.6, z: -3.1..-0.5)
+  const gateGroup = new THREE.Group();
+  gateGroup.position.set(15.6, SHOP_FLOOR_Y, -1.8);
+  const gatePostGeo = new THREE.BoxGeometry(0.24, 2.75, 0.24);
+  const gatePostL = new THREE.Mesh(gatePostGeo, walnutMat);
+  gatePostL.position.set(0, 1.375, -1.32);
+  const gatePostR = new THREE.Mesh(gatePostGeo, walnutMat);
+  gatePostR.position.set(0, 1.375, 1.32);
+  const gateBaseGeo = new THREE.BoxGeometry(0.36, 0.22, 0.36);
+  const gBaseL = new THREE.Mesh(gateBaseGeo, stoneMat);
+  gBaseL.position.set(0, 0.11, -1.32);
+  const gBaseR = new THREE.Mesh(gateBaseGeo, stoneMat);
+  gBaseR.position.set(0, 0.11, 1.32);
+  const gateBeam = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.24, 3.25), walnutMat);
+  gateBeam.position.set(0, 2.68, 0);
+  const gateRoof = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.14, 3.65), fenceMat);
+  gateRoof.position.set(0, 2.86, 0);
+
+  const gateSignTex = makeCanvasSignTex(
+    'หมู่บ้านร้านค้า',
+    'แผ่นเสียง · เครื่องใช้ไฟฟ้า · อุปกรณ์ชา',
+    '#FAF4E4',
+    '#5C4328',
+    '#233029',
+    '#4A6B4A',
+  );
+  const gateSignMat = new THREE.MeshStandardMaterial({map: gateSignTex, roughness: 0.72});
+  const gateSignBoard = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.62, 2.05), gateSignMat);
+  gateSignBoard.position.set(0, 2.34, 0);
+
+  const gateLampGeo = new THREE.BoxGeometry(0.20, 0.26, 0.20);
+  const gateLampL = new THREE.Mesh(gateLampGeo, gardenLanternMat);
+  gateLampL.position.set(0.22, 2.02, -1.28);
+  const gateLampR = new THREE.Mesh(gateLampGeo, gardenLanternMat);
+  gateLampR.position.set(0.22, 2.02, 1.28);
+
+  gateGroup.add(
+    gatePostL, gatePostR, gBaseL, gBaseR, gateBeam, gateRoof,
+    gateSignBoard, gateLampL, gateLampR,
+  );
+  gardenGroup.add(gateGroup);
+
+  // === Village Road, Plaza & 3 Outdoor Specialty Shops ===
+  const villageGroup = new THREE.Group();
+  const roadMat = new THREE.MeshStandardMaterial({color: 0xb7b2a4, roughness: 0.90});
+  const curbMat = new THREE.MeshStandardMaterial({color: 0x858980, roughness: 0.88});
+  const plazaMat = new THREE.MeshStandardMaterial({color: 0xc9c2b2, roughness: 0.88});
+  const villageWallMat = new THREE.MeshStandardMaterial({color: 0xf4ecda, roughness: 0.86});
+  const windowGlowMat = new THREE.MeshStandardMaterial({
+    color: 0xfff0c9,
+    emissive: 0xffc873,
+    emissiveIntensity: 0.42,
+    roughness: 0.32,
+  });
+  envGroup.userData.villageWindowGlowMat = windowGlowMat;
+
+  // Paved Village Road from East Patio (x = 15.0) straight to Village Plaza (x = 29.0)
+  const villageRoad = new THREE.Mesh(new THREE.BoxGeometry(14.8, 0.045, 3.0), roadMat);
+  villageRoad.position.set(22.2, SHOP_FLOOR_Y - 0.032, -1.8);
+  const curbNorth = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.11, 0.22), curbMat);
+  curbNorth.position.set(17.9, SHOP_FLOOR_Y + 0.02, -3.38);
+  const curbSouth = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.11, 0.22), curbMat);
+  curbSouth.position.set(17.9, SHOP_FLOOR_Y + 0.02, -0.22);
+  villageGroup.add(villageRoad, curbNorth, curbSouth);
+
+  // Road Center Pavers
+  const paverGeo = new THREE.BoxGeometry(0.68, 0.025, 0.48);
+  for (let px = 16.0; px <= 20.8; px += 1.2) {
+    const pv = new THREE.Mesh(paverGeo, curbMat);
+    pv.position.set(px, SHOP_FLOOR_Y - 0.005, -1.8);
+    villageGroup.add(pv);
+  }
+
+  // Central Village Plaza Cobblestone Slab
+  const villagePlaza = new THREE.Mesh(new THREE.BoxGeometry(12.2, 0.04, 12.2), plazaMat);
+  villagePlaza.position.set(26.1, SHOP_FLOOR_Y - 0.035, -1.8);
+  const plazaRing = new THREE.Mesh(
+    new THREE.RingGeometry(1.45, 1.85, compactMode ? 20 : 28),
+    curbMat,
+  );
+  plazaRing.rotation.x = -Math.PI / 2;
+  plazaRing.position.set(23.2, SHOP_FLOOR_Y - 0.008, -1.8);
+  villageGroup.add(villagePlaza, plazaRing);
+
+  // Village Streetlamps along the Road & Plaza Corners
+  const ironMat = new THREE.MeshStandardMaterial({
+    color: 0x3b403c,
+    roughness: 0.46,
+    metalness: 0.55,
+  });
+  const makeStreetLamp = (lx: number, lz: number) => {
+    const lamp = new THREE.Group();
+    lamp.position.set(lx, SHOP_FLOOR_Y, lz);
+    const lBase = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.20, 0.18, 6), stoneMat);
+    lBase.position.y = 0.09;
+    const lPole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.065, 2.55, 6), ironMat);
+    lPole.position.y = 1.45;
+    const lHead = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.34, 0.28), gardenLanternMat);
+    lHead.position.y = 2.82;
+    const lCap = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.20, 6), ironMat);
+    lCap.position.y = 3.08;
+    lamp.add(lBase, lPole, lHead, lCap);
+    return lamp;
+  };
+  villageGroup.add(
+    makeStreetLamp(18.2, -3.5),
+    makeStreetLamp(18.2, -0.1),
+    makeStreetLamp(26.8, -5.2),
+    makeStreetLamp(26.8, 1.6),
+  );
+
+  // Clickable invisible proxy list for raycasting outdoor village shops
+  const villageShopProxies: THREE.Mesh[] = [];
+  envGroup.userData.villageShopProxies = villageShopProxies;
+  const proxyMat = new THREE.MeshBasicMaterial({visible: false});
+
+  // Reusable Village Shop Building Builder
+  const makeVillageShop = (opts: {
+    id: 'village-vinyl' | 'village-electronics' | 'village-tea-equipment';
+    x: number;
+    z: number;
+    rotY: number;
+    width: number;
+    depth: number;
+    accentHex: number;
+    awningHex: number;
+    roofHex: number;
+    signTitle: string;
+    signSub: string;
+    signBg: string;
+    signBorder: string;
+    signText: string;
+    signSubText: string;
+  }) => {
+    const g = new THREE.Group();
+    g.position.set(opts.x, SHOP_FLOOR_Y, opts.z);
+    g.rotation.y = opts.rotY;
+
+    const accentMat = new THREE.MeshStandardMaterial({color: opts.accentHex, roughness: 0.62});
+    const awningMat = new THREE.MeshStandardMaterial({color: opts.awningHex, roughness: 0.72});
+    const roofMat = new THREE.MeshStandardMaterial({color: opts.roofHex, roughness: 0.75});
+
+    // Plinth foundation
+    const plinth = new THREE.Mesh(
+      new THREE.BoxGeometry(opts.width + 0.35, 0.24, opts.depth + 0.35),
+      stoneMat,
+    );
+    plinth.position.y = 0.12;
+
+    // Main cabin body
+    const body = new THREE.Mesh(
+      new THREE.BoxGeometry(opts.width, 2.55, opts.depth),
+      villageWallMat,
+    );
+    body.position.y = 1.51;
+
+    // Lower wainscot trim
+    const wainscot = new THREE.Mesh(
+      new THREE.BoxGeometry(opts.width + 0.06, 0.85, opts.depth + 0.06),
+      accentMat,
+    );
+    wainscot.position.y = 0.66;
+
+    // Overhanging gable-style timber roof
+    const roofBase = new THREE.Mesh(
+      new THREE.BoxGeometry(opts.width + 0.65, 0.18, opts.depth + 0.65),
+      roofMat,
+    );
+    roofBase.position.y = 2.86;
+    const roofPeak = new THREE.Mesh(
+      new THREE.BoxGeometry(opts.width + 0.35, 0.42, opts.depth * 0.56),
+      roofMat,
+    );
+    roofPeak.position.y = 3.14;
+
+    // Slanted cloth awning over storefront window & door
+    const awning = new THREE.Mesh(
+      new THREE.BoxGeometry(opts.width - 0.15, 0.09, 1.05),
+      awningMat,
+    );
+    awning.position.set(0, 2.28, opts.depth / 2 + 0.42);
+    awning.rotation.x = 0.28;
+
+    // Front wooden door
+    const doorFrame = new THREE.Mesh(
+      new THREE.BoxGeometry(0.92, 1.85, 0.10),
+      walnutMat,
+    );
+    doorFrame.position.set(-opts.width * 0.27, 1.16, opts.depth / 2 + 0.03);
+    const doorGlass = new THREE.Mesh(
+      new THREE.BoxGeometry(0.58, 0.92, 0.12),
+      windowGlowMat,
+    );
+    doorGlass.position.set(-opts.width * 0.27, 1.48, opts.depth / 2 + 0.04);
+
+    // Wide display window
+    const winFrame = new THREE.Mesh(
+      new THREE.BoxGeometry(opts.width * 0.46, 1.08, 0.12),
+      walnutMat,
+    );
+    winFrame.position.set(opts.width * 0.18, 1.42, opts.depth / 2 + 0.03);
+    const winGlass = new THREE.Mesh(
+      new THREE.BoxGeometry(opts.width * 0.42, 0.92, 0.14),
+      windowGlowMat,
+    );
+    winGlass.position.set(opts.width * 0.18, 1.42, opts.depth / 2 + 0.04);
+
+    // Storefront Signboard
+    const sTex = makeCanvasSignTex(
+      opts.signTitle,
+      opts.signSub,
+      opts.signBg,
+      opts.signBorder,
+      opts.signText,
+      opts.signSubText,
+    );
+    const sMat = new THREE.MeshStandardMaterial({map: sTex, roughness: 0.65});
+    const signBoard = new THREE.Mesh(
+      new THREE.BoxGeometry(opts.width * 0.78, 0.68, 0.10),
+      sMat,
+    );
+    signBoard.position.set(0, 2.74, opts.depth / 2 + 0.34);
+
+    // Front counter ledge for themed mini displays
+    const displayLedge = new THREE.Mesh(
+      new THREE.BoxGeometry(opts.width * 0.48, 0.08, 0.42),
+      timberMat,
+    );
+    displayLedge.position.set(opts.width * 0.18, 0.88, opts.depth / 2 + 0.22);
+
+    // Raycast click proxy
+    const proxy = new THREE.Mesh(
+      new THREE.BoxGeometry(opts.width + 0.4, 3.2, opts.depth + 0.9),
+      proxyMat,
+    );
+    proxy.position.set(0, 1.6, 0.2);
+    proxy.userData.interactId = opts.id;
+    villageShopProxies.push(proxy);
+
+    g.add(
+      plinth, body, wainscot, roofBase, roofPeak, awning,
+      doorFrame, doorGlass, winFrame, winGlass, signBoard, displayLedge, proxy,
+    );
+    return g;
+  };
+
+  // Shop 1: Vinyl & Record Player Shop (North of Plaza, facing South +Z)
+  const vinylShop = makeVillageShop({
+    id: 'village-vinyl',
+    x: 23.2,
+    z: -6.2,
+    rotY: 0,
+    width: 4.5,
+    depth: 2.5,
+    accentHex: 0x6b3a3a,
+    awningHex: 0x9c4842,
+    roofHex: 0x45312c,
+    signTitle: 'ร้านแผ่นเสียง',
+    signSub: 'เครื่องเล่นแผ่นเสียง & อัลบั้ม',
+    signBg: '#2A1D1B',
+    signBorder: '#D4A85B',
+    signText: '#FAF1DD',
+    signSubText: '#E2C384',
+  });
+  // Decorative oversized vinyl disc emblem + mini turntable on ledge
+  const emblemDisc = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.42, 0.42, 0.05, 18),
+    new THREE.MeshStandardMaterial({color: 0x1e1d21, roughness: 0.25, metalness: 0.35}),
+  );
+  emblemDisc.rotation.x = Math.PI / 2;
+  emblemDisc.position.set(-1.55, 2.74, 1.56);
+  const emblemLabel = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.14, 0.14, 0.06, 12),
+    new THREE.MeshStandardMaterial({color: 0xd4a85b, roughness: 0.4}),
+  );
+  emblemLabel.rotation.x = Math.PI / 2;
+  emblemLabel.position.set(-1.55, 2.74, 1.57);
+  const miniPlatterBase = new THREE.Mesh(
+    new THREE.BoxGeometry(0.44, 0.10, 0.34),
+    walnutMat,
+  );
+  miniPlatterBase.position.set(0.82, 0.97, 1.46);
+  const miniVinyl = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.13, 0.13, 0.025, 14),
+    new THREE.MeshStandardMaterial({color: 0x1b1a1e, roughness: 0.25}),
+  );
+  miniVinyl.position.set(0.82, 1.04, 1.46);
+  vinylShop.add(emblemDisc, emblemLabel, miniPlatterBase, miniVinyl);
+  villageGroup.add(vinylShop);
+
+  // Shop 2: Electronics & Radio Shop (East end of Plaza, facing West -X down the road)
+  const electronicsShop = makeVillageShop({
+    id: 'village-electronics',
+    x: 29.9,
+    z: -1.8,
+    rotY: -Math.PI / 2,
+    width: 4.5,
+    depth: 2.5,
+    accentHex: 0x35536b,
+    awningHex: 0x4b7496,
+    roofHex: 0x2c3944,
+    signTitle: 'ร้านเครื่องใช้ไฟฟ้า',
+    signSub: 'วิทยุคลาสสิก & เครื่องเสียง',
+    signBg: '#1D2B38',
+    signBorder: '#9EC5E0',
+    signText: '#F4F9FD',
+    signSubText: '#B7D9F0',
+  });
+  // Rooftop radio antenna mast + glowing tip + mini retro radios on display ledge
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.045, 1.35, 6), ironMat);
+  mast.position.set(1.4, 3.85, -0.35);
+  const mastTip = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), gardenLanternMat);
+  mastTip.position.set(1.4, 4.56, -0.35);
+  const miniRadioBody = new THREE.Mesh(
+    new THREE.BoxGeometry(0.46, 0.26, 0.22),
+    new THREE.MeshStandardMaterial({color: 0x9b663f, roughness: 0.52}),
+  );
+  miniRadioBody.position.set(0.75, 1.05, 1.46);
+  const miniRadioDial = new THREE.Mesh(
+    new THREE.BoxGeometry(0.24, 0.09, 0.03),
+    windowGlowMat,
+  );
+  miniRadioDial.position.set(0.82, 1.09, 1.58);
+  const miniRadioAnt = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.34, 4), ironMat);
+  miniRadioAnt.position.set(0.60, 1.31, 1.44);
+  miniRadioAnt.rotation.z = -0.2;
+  electronicsShop.add(mast, mastTip, miniRadioBody, miniRadioDial, miniRadioAnt);
+  villageGroup.add(electronicsShop);
+
+  // Shop 3: Tea Equipment Shop (South of Plaza, facing North -Z)
+  const teaEquipShop = makeVillageShop({
+    id: 'village-tea-equipment',
+    x: 23.2,
+    z: 2.8,
+    rotY: Math.PI,
+    width: 4.5,
+    depth: 2.5,
+    accentHex: 0x3b6444,
+    awningHex: 0x2e6f40,
+    roofHex: 0x2f3b31,
+    signTitle: 'ร้านอุปกรณ์ทำชา',
+    signSub: 'กาต้มน้ำ · แปรงตีมัทฉะ · กาชงชา',
+    signBg: '#213325',
+    signBorder: '#C7DCA7',
+    signText: '#F5FBF0',
+    signSubText: '#CDE2B5',
+  });
+  // Display mini ceramic teapot & matcha bowl on storefront ledge
+  const dPot = new THREE.Mesh(
+    new THREE.SphereGeometry(0.14, 10, 8),
+    new THREE.MeshStandardMaterial({color: 0x526b4a, roughness: 0.42}),
+  );
+  dPot.scale.set(1.05, 0.78, 1.05);
+  dPot.position.set(0.55, 1.02, 1.46);
+  const dBowl = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.13, 0.09, 0.12, 10),
+    cupCeramicMat,
+  );
+  dBowl.position.set(1.02, 0.98, 1.46);
+  const dCan = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.08, 0.08, 0.22, 10),
+    new THREE.MeshStandardMaterial({color: 0xb08448, roughness: 0.35, metalness: 0.35}),
+  );
+  dCan.position.set(1.36, 1.03, 1.46);
+  teaEquipShop.add(dPot, dBowl, dCan);
+  villageGroup.add(teaEquipShop);
+
+  // Soft Decorative Village Trees & Perimeter Low Fence
+  const trunkMat = new THREE.MeshStandardMaterial({color: 0x614c37, roughness: 0.88});
+  const makeVillageTree = (tx: number, tz: number, sc: number) => {
+    const tr = new THREE.Group();
+    tr.position.set(tx, SHOP_FLOOR_Y, tz);
+    const trunk = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.14 * sc, 0.22 * sc, 1.85 * sc, 7),
+      trunkMat,
+    );
+    trunk.position.y = 0.925 * sc;
+    const crown1 = new THREE.Mesh(
+      new THREE.DodecahedronGeometry(0.95 * sc, 1),
+      shrubMat,
+    );
+    crown1.position.set(0, 2.25 * sc, 0);
+    crown1.scale.set(1.15, 0.88, 1.05);
+    const crown2 = new THREE.Mesh(
+      new THREE.DodecahedronGeometry(0.68 * sc, 1),
+      new THREE.MeshStandardMaterial({color: 0x678f56, roughness: 0.82}),
+    );
+    crown2.position.set(0.42 * sc, 2.68 * sc, -0.22 * sc);
+    tr.add(trunk, crown1, crown2);
+    return tr;
+  };
+  villageGroup.add(
+    makeVillageTree(18.6, -6.8, 1.1),
+    makeVillageTree(18.8, 3.3, 1.05),
+    makeVillageTree(28.4, -7.2, 1.25),
+    makeVillageTree(28.8, 3.9, 1.15),
+    makeVillageTree(32.9, -4.6, 1.2),
+    makeVillageTree(33.1, 1.6, 1.1),
+  );
+
+  // Low Wooden Village Boundary Fence framing road & plaza neatly
+  const vFenceN1 = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.92, 0.14), fenceMat);
+  vFenceN1.position.set(18.2, SHOP_FLOOR_Y + 0.46, -4.4);
+  const vFenceS1 = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.92, 0.14), fenceMat);
+  vFenceS1.position.set(18.2, SHOP_FLOOR_Y + 0.46, 0.8);
+  const vFenceN2 = new THREE.Mesh(new THREE.BoxGeometry(11.8, 0.92, 0.14), fenceMat);
+  vFenceN2.position.set(26.3, SHOP_FLOOR_Y + 0.46, -8.3);
+  const vFenceS2 = new THREE.Mesh(new THREE.BoxGeometry(11.8, 0.92, 0.14), fenceMat);
+  vFenceS2.position.set(26.3, SHOP_FLOOR_Y + 0.46, 4.7);
+  const vFenceE = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.92, 13.0), fenceMat);
+  vFenceE.position.set(32.2, SHOP_FLOOR_Y + 0.46, -1.8);
+  villageGroup.add(vFenceN1, vFenceS1, vFenceN2, vFenceS2, vFenceE);
+
+  // Extra soft village greenery bushes
+  const vBushes: [number, number, number][] = [
+    [17.1, -3.9, 0.95], [17.1, 0.3, 0.95],
+    [20.2, -7.2, 1.1], [20.2, 3.6, 1.1],
+    [27.2, -6.9, 1.0], [27.2, 3.3, 1.0],
+    [30.9, -5.6, 1.15], [30.9, 2.0, 1.15],
+  ];
+  for (const [bx, bz, bs] of vBushes) {
+    const b = new THREE.Mesh(shrubGeo, shrubMat);
+    b.position.set(bx, SHOP_FLOOR_Y + 0.28 * bs, bz);
+    b.scale.set(bs * 1.15, bs * 0.78, bs);
+    villageGroup.add(b);
+  }
+
+  gardenGroup.add(villageGroup);
+
+  gardenGroup.traverse((obj) => {
+    obj.frustumCulled = false;
+  });
+  envGroup.add(gardenGroup);
+
+  envGroup.traverse((obj) => {
+    obj.frustumCulled = false;
+  });
 
   return envGroup;
 }
@@ -583,7 +1708,7 @@ export function createShopAtmosphereAndAppliancesSystem(
     const base: BambooStalkBase = {
       x: t * 7.8 + ((i % 3) - 1) * 0.22,
       y: -0.85,
-      z: -4.1 - (i % 4) * 0.85,
+      z: -5.75 - (i % 4) * 0.65,
       rotX: ((i % 5) - 2) * 0.022,
       rotY: i * 0.4,
       rotZ: ((i % 7) - 3) * 0.018,
@@ -1008,7 +2133,7 @@ export function createTeaVesselSystem(
   ultraCompact = false,
 ): TeaVesselHandles {
   const root = new THREE.Group();
-  root.position.set(-0.22, TRAY_SURFACE_Y, 0.08);
+  root.position.set(-0.22, 0, 0.08);
 
   const radialLg = ultraCompact ? 20 : compactMode ? 28 : 44;
   const radialXl = ultraCompact ? 22 : compactMode ? 30 : 48;
@@ -1060,6 +2185,7 @@ export function createTeaVesselSystem(
     map: ceramicTex,
     roughness: 0.28,
     metalness: 0.04,
+    side: THREE.DoubleSide,
   });
   const mugBody = new THREE.Mesh(
     new THREE.LatheGeometry(mugPts, radialLg),
@@ -1146,6 +2272,7 @@ export function createTeaVesselSystem(
     map: ceramicTex,
     roughness: 0.34,
     metalness: 0.06,
+    side: THREE.DoubleSide,
   });
   const chawanBody = new THREE.Mesh(
     new THREE.LatheGeometry(chawanPts, radialXl),
@@ -1213,6 +2340,7 @@ export function createTeaVesselSystem(
         transparent: true,
         opacity: 0.36,
         depthWrite: false,
+        side: THREE.DoubleSide,
       })
     : new THREE.MeshPhysicalMaterial({
         color: 0xffffff,
@@ -1612,6 +2740,10 @@ export function createTeaVesselSystem(
   clickProxy.userData = {interactId: 'vessel'};
   root.add(clickProxy);
 
+  root.traverse((obj) => {
+    obj.frustumCulled = false;
+  });
+
   return {
     root,
     ceramicGroup,
@@ -1649,7 +2781,7 @@ export function createKettleGroup(
   compactMode = false,
 ): KettleHandles {
   const root = new THREE.Group();
-  root.position.set(1.12, TRAY_SURFACE_Y, -0.15);
+  root.position.set(1.12, 0, -0.15);
 
   root.add(makeContactShadow(1.45, shadowTex, 0.5));
 
@@ -1792,7 +2924,7 @@ export function createChasenGroup(
 
   // 1. Chasen + Ceramic Stand (front-right of tray)
   const whiskStandRoot = new THREE.Group();
-  whiskStandRoot.position.set(1.18, TRAY_SURFACE_Y, 0.72);
+  whiskStandRoot.position.set(1.18, 0, 0.72);
   whiskStandRoot.add(makeContactShadow(0.65, shadowTex, 0.45));
 
   const holderPts = [
@@ -1854,7 +2986,7 @@ export function createChasenGroup(
 
   // 2. Lacquered Natsume Matcha Powder Caddy (back-left of tray)
   const caddyGroup = new THREE.Group();
-  caddyGroup.position.set(-1.26, TRAY_SURFACE_Y, -0.45);
+  caddyGroup.position.set(-1.26, 0, -0.45);
   caddyGroup.add(makeContactShadow(0.75, shadowTex, 0.45));
 
   const lacquerMat = compactMode
@@ -1900,7 +3032,7 @@ export function createChasenGroup(
 
   // 3. Curved Bamboo Chashaku Scoop + Resting Tray (front-left)
   const chashakuGroup = new THREE.Group();
-  chashakuGroup.position.set(-1.18, TRAY_SURFACE_Y, 0.62);
+  chashakuGroup.position.set(-1.18, 0, 0.62);
 
   const rest = new THREE.Mesh(
     new THREE.BoxGeometry(0.32, 0.035, 0.12),
@@ -1932,6 +3064,10 @@ export function createChasenGroup(
   chashakuGroup.add(powderPinch);
 
   root.add(chashakuGroup);
+
+  root.traverse((obj) => {
+    obj.frustumCulled = false;
+  });
 
   return {root, whiskGroup, caddyGroup, chashakuGroup};
 }
@@ -1991,7 +3127,7 @@ export function createEquipmentRig(
 
   // Stainless Steel Milk Pitcher at back-left
   const pitcher = new THREE.Group();
-  pitcher.position.set(-1.24, TRAY_SURFACE_Y, -0.45);
+  pitcher.position.set(-1.24, 0, -0.45);
   pitcher.add(makeContactShadow(0.85, shadowTex, 0.45));
 
   const pitcherPts = [
@@ -2032,7 +3168,7 @@ export function createEquipmentRig(
 
   // Handheld Milk Frother on Walnut Stand at front-right
   const frotherStand = new THREE.Group();
-  frotherStand.position.set(1.22, TRAY_SURFACE_Y, 0.72);
+  frotherStand.position.set(1.22, 0, 0.72);
   frotherStand.add(makeContactShadow(0.55, shadowTex, 0.42));
 
   const basePad = new THREE.Mesh(
@@ -2084,7 +3220,7 @@ export function createEquipmentRig(
   });
 
   const teapot = new THREE.Group();
-  teapot.position.set(-1.24, TRAY_SURFACE_Y, -0.38);
+  teapot.position.set(-1.24, 0, -0.38);
   teapot.add(makeContactShadow(0.95, shadowTex, 0.48));
 
   const potPts = [
@@ -2140,7 +3276,7 @@ export function createEquipmentRig(
 
   // Bamboo Strainer resting on left-front
   const strainer = new THREE.Group();
-  strainer.position.set(-1.14, TRAY_SURFACE_Y + 0.04, 0.62);
+  strainer.position.set(-1.14, 0.04, 0.62);
   const bambooMat = new THREE.MeshStandardMaterial({
     color: 0xd4b67d,
     roughness: 0.74,
@@ -2179,7 +3315,7 @@ export function createEquipmentRig(
   // =========================================================
   const strainerSet = new THREE.Group();
   const clothHolder = new THREE.Group();
-  clothHolder.position.set(-1.20, TRAY_SURFACE_Y, -0.36);
+  clothHolder.position.set(-1.20, 0, -0.36);
   clothHolder.add(makeContactShadow(0.85, shadowTex, 0.45));
 
   const tallMug = new THREE.Mesh(
@@ -2227,7 +3363,7 @@ export function createEquipmentRig(
   // =========================================================
   const herbalInfuserSet = new THREE.Group();
   const herbalPot = new THREE.Group();
-  herbalPot.position.set(-1.22, TRAY_SURFACE_Y, -0.38);
+  herbalPot.position.set(-1.22, 0, -0.38);
   herbalPot.add(makeContactShadow(0.9, shadowTex, 0.45));
 
   const glassBowl = new THREE.Mesh(
@@ -2270,7 +3406,7 @@ export function createEquipmentRig(
 
   // Honey Dipper on front-left
   const dipper = new THREE.Group();
-  dipper.position.set(-1.14, TRAY_SURFACE_Y + 0.04, 0.62);
+  dipper.position.set(-1.14, 0.04, 0.62);
   const dipperRod = new THREE.Mesh(
     new THREE.CylinderGeometry(0.015, 0.015, 0.44, 10),
     walnutMat,
@@ -2293,7 +3429,7 @@ export function createEquipmentRig(
   // =========================================================
   const coldDripSet = new THREE.Group();
   const tower = new THREE.Group();
-  tower.position.set(-1.24, TRAY_SURFACE_Y, -0.35);
+  tower.position.set(-1.24, 0, -0.35);
   tower.add(makeContactShadow(0.85, shadowTex, 0.45));
 
   const towerBase = new THREE.Mesh(
@@ -2371,6 +3507,193 @@ export function createEquipmentRig(
   coldDripSet.visible = false;
   root.add(coldDripSet);
 
+  // =========================================================
+  // 6. Artisanal Bamboo Kettle & Charcoal Brazier (bamboo-kettle)
+  // =========================================================
+  const bambooKettleSet = new THREE.Group();
+  const brazier = new THREE.Group();
+  brazier.position.set(-1.22, 0, -0.36);
+  brazier.add(makeContactShadow(0.92, shadowTex, 0.46));
+
+  const brazierBase = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.30, 0.34, 0.22, compactMode ? 14 : 22),
+    new THREE.MeshStandardMaterial({color: 0x4b4640, roughness: 0.78}),
+  );
+  brazierBase.position.y = 0.11;
+  const emberGlow = new THREE.Mesh(
+    new THREE.TorusGeometry(0.18, 0.025, 6, 18),
+    new THREE.MeshStandardMaterial({
+      color: 0x6b2f1f,
+      emissive: 0xff6e2b,
+      emissiveIntensity: 0.55,
+      roughness: 0.4,
+    }),
+  );
+  emberGlow.rotation.x = Math.PI / 2;
+  emberGlow.position.y = 0.225;
+  const bKettleBody = new THREE.Mesh(
+    new THREE.SphereGeometry(0.28, compactMode ? 14 : 20, compactMode ? 10 : 14),
+    new THREE.MeshStandardMaterial({color: 0x5c7244, roughness: 0.54}),
+  );
+  bKettleBody.scale.set(1, 0.76, 1);
+  bKettleBody.position.y = 0.41;
+  const bKettleLid = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.12, 0.14, 0.04, 14),
+    walnutMat,
+  );
+  bKettleLid.position.y = 0.62;
+  const bHandleCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-0.22, 0.48, 0),
+    new THREE.Vector3(-0.14, 0.78, 0),
+    new THREE.Vector3(0.14, 0.78, 0),
+    new THREE.Vector3(0.22, 0.48, 0),
+  ]);
+  const bHandle = new THREE.Mesh(
+    new THREE.TubeGeometry(bHandleCurve, 14, 0.024, 8, false),
+    bambooMat,
+  );
+  brazier.add(brazierBase, emberGlow, bKettleBody, bKettleLid, bHandle);
+  bambooKettleSet.add(brazier);
+  bambooKettleSet.visible = false;
+  root.add(bambooKettleSet);
+
+  // =========================================================
+  // 7. Side-Handle Japanese Kyusu Clay Teapot (kyusu-pot)
+  // =========================================================
+  const kyusuPotSet = new THREE.Group();
+  const kyusu = new THREE.Group();
+  kyusu.position.set(-1.22, 0, -0.34);
+  kyusu.add(makeContactShadow(0.92, shadowTex, 0.48));
+  const kyusuMat = new THREE.MeshStandardMaterial({
+    color: 0x8b4432,
+    roughness: 0.52,
+    metalness: 0.05,
+  });
+  const kyusuBody = new THREE.Mesh(
+    new THREE.SphereGeometry(0.32, compactMode ? 16 : 22, compactMode ? 12 : 16),
+    kyusuMat,
+  );
+  kyusuBody.scale.set(1.06, 0.64, 1.06);
+  kyusuBody.position.y = 0.21;
+  const kyusuLid = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.16, 0.19, 0.05, 16),
+    kyusuMat,
+  );
+  kyusuLid.position.y = 0.40;
+  const kyusuKnob = new THREE.Mesh(new THREE.SphereGeometry(0.04, 10, 10), kyusuMat);
+  kyusuKnob.position.y = 0.45;
+  const kyusuSideHandle = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.036, 0.048, 0.42, 10),
+    kyusuMat,
+  );
+  kyusuSideHandle.rotation.x = Math.PI / 2;
+  kyusuSideHandle.position.set(0, 0.25, 0.42);
+  const kyusuSpout = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.032, 0.058, 0.26, 10),
+    kyusuMat,
+  );
+  kyusuSpout.rotation.z = -1.12;
+  kyusuSpout.position.set(0.34, 0.26, 0);
+  kyusu.add(kyusuBody, kyusuLid, kyusuKnob, kyusuSideHandle, kyusuSpout);
+  kyusuPotSet.add(kyusu);
+  kyusuPotSet.visible = false;
+  root.add(kyusuPotSet);
+
+  // =========================================================
+  // 8. Glass Vacuum Siphon Brewer (siphon-brewer)
+  // =========================================================
+  const siphonBrewerSet = new THREE.Group();
+  const siphon = new THREE.Group();
+  siphon.position.set(-1.22, 0, -0.34);
+  siphon.add(makeContactShadow(0.85, shadowTex, 0.45));
+  const siphonBase = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.24, 0.27, 0.08, 16),
+    brassMat,
+  );
+  siphonBase.position.y = 0.04;
+  const siphonPost = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.025, 0.025, 0.88, 10),
+    brassMat,
+  );
+  siphonPost.position.set(-0.18, 0.48, 0);
+  const lowerGlobe = new THREE.Mesh(
+    new THREE.SphereGeometry(0.21, compactMode ? 14 : 20, compactMode ? 12 : 16),
+    glassMat,
+  );
+  lowerGlobe.position.y = 0.30;
+  lowerGlobe.renderOrder = 10;
+  const upperChamber = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.18, 0.14, 0.36, compactMode ? 14 : 20),
+    glassMat,
+  );
+  upperChamber.position.y = 0.78;
+  upperChamber.renderOrder = 10;
+  const upperLiquid = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.15, 0.12, 0.20, 14),
+    new THREE.MeshStandardMaterial({
+      color: 0xc27b35,
+      roughness: 0.16,
+      transparent: true,
+      opacity: 0.85,
+    }),
+  );
+  upperLiquid.position.y = 0.72;
+  upperLiquid.renderOrder = 3;
+  const siphonNeck = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.045, 0.045, 0.22, 10),
+    brassMat,
+  );
+  siphonNeck.position.y = 0.54;
+  siphon.add(siphonBase, siphonPost, lowerGlobe, upperChamber, upperLiquid, siphonNeck);
+  siphonBrewerSet.add(siphon);
+  siphonBrewerSet.visible = false;
+  root.add(siphonBrewerSet);
+
+  // =========================================================
+  // 9. Antique Brass Samovar Urn (samovar-urn)
+  // =========================================================
+  const samovarUrnSet = new THREE.Group();
+  const samovar = new THREE.Group();
+  samovar.position.set(-1.24, 0, -0.36);
+  samovar.add(makeContactShadow(0.92, shadowTex, 0.48));
+  const urnFoot = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.08, 0.42), brassMat);
+  urnFoot.position.y = 0.04;
+  const urnStem = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.09, 0.14, 0.18, 14),
+    brassMat,
+  );
+  urnStem.position.y = 0.17;
+  const urnBody = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.24, 0.19, 0.54, compactMode ? 14 : 22),
+    brassMat,
+  );
+  urnBody.position.y = 0.52;
+  const urnCrown = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.12, 0.20, 0.14, 14),
+    brassMat,
+  );
+  urnCrown.position.y = 0.86;
+  const urnTopPot = new THREE.Mesh(
+    new THREE.SphereGeometry(0.13, 12, 10),
+    new THREE.MeshStandardMaterial({color: 0xf4eee0, roughness: 0.3}),
+  );
+  urnTopPot.scale.set(1, 0.8, 1);
+  urnTopPot.position.y = 1.02;
+  const spigot = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.02, 0.024, 0.16, 8),
+    brassMat,
+  );
+  spigot.rotation.x = Math.PI / 2;
+  spigot.position.set(0, 0.36, 0.26);
+  samovar.add(urnFoot, urnStem, urnBody, urnCrown, urnTopPot, spigot);
+  samovarUrnSet.add(samovar);
+  samovarUrnSet.visible = false;
+  root.add(samovarUrnSet);
+
+  root.traverse((obj) => {
+    obj.frustumCulled = false;
+  });
+
   return {
     root,
     frotherSet,
@@ -2380,6 +3703,10 @@ export function createEquipmentRig(
     herbalInfuserSet,
     coldDripSet,
     coldDripDrop,
+    bambooKettleSet,
+    kyusuPotSet,
+    siphonBrewerSet,
+    samovarUrnSet,
   };
 }
 
@@ -2406,13 +3733,16 @@ export function createShopMenuBoardSystem(
     map: menuBoardTex,
     roughness: 0.72,
     metalness: 0.0,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -1,
   });
 
-  // 1. Countertop Double-Sided Standing Tea Menu Board (right side of counter)
-  // Both seated customers across the counter (-Z) and the player (+Z) can read it clearly.
+  // 1. Hand-Sized Countertop Double-Sided Standing Tea Menu Board (restored to original spot)
   const counterStand = new THREE.Group();
-  counterStand.position.set(2.54, 0, 0.06);
-  counterStand.rotation.y = -0.32;
+  counterStand.position.set(1.18, 0, 0.08);
+  counterStand.rotation.y = -0.30;
+  counterStand.scale.setScalar(0.46);
 
   counterStand.add(makeContactShadow(0.82, shadowTex, 0.45));
 
@@ -2467,6 +3797,7 @@ export function createShopMenuBoardSystem(
   root.add(counterStand);
 
   // 2. Large Wall-Mounted Wooden Tea Menu Board (Back-Right Wall near Customer Walkway)
+
   const wallBoard = new THREE.Group();
   wallBoard.position.set(3.38, 1.48, -3.03);
 
@@ -2520,4 +3851,523 @@ export function createShopMenuBoardSystem(
 
   return {root, clickProxies};
 }
+
+export interface ShopRadioHandles {
+  root: THREE.Group;
+  clickProxy: THREE.Mesh;
+  dialMat: THREE.MeshStandardMaterial;
+  powerLedMat: THREE.MeshStandardMaterial;
+  needleMesh: THREE.Mesh;
+}
+
+export function createShopRadioSystem(
+  walnutTex: THREE.CanvasTexture,
+  shadowTex: THREE.CanvasTexture,
+  compactMode = false,
+): ShopRadioHandles {
+  const root = new THREE.Group();
+  // Grounded flush on the right side of the main tea counter beside the menu stand
+  root.position.set(1.88, 0, -0.02);
+  root.rotation.y = -0.36;
+
+  root.add(makeContactShadow(0.56, shadowTex, 0.48));
+
+  const cabinetMat = new THREE.MeshStandardMaterial({
+    map: walnutTex,
+    roughness: 0.52,
+    metalness: 0.05,
+  });
+  const bezelMat = new THREE.MeshStandardMaterial({
+    color: 0xe7dec8,
+    roughness: 0.58,
+    metalness: 0.04,
+  });
+  const grilleClothMat = new THREE.MeshStandardMaterial({
+    color: 0xd9cbb0,
+    roughness: 0.92,
+    metalness: 0.0,
+  });
+  const brassMat = new THREE.MeshStandardMaterial({
+    color: 0xc89d54,
+    metalness: 0.86,
+    roughness: 0.24,
+  });
+  const footMat = new THREE.MeshStandardMaterial({
+    color: 0x3a2d22,
+    roughness: 0.82,
+    metalness: 0.05,
+  });
+  const dialMat = new THREE.MeshStandardMaterial({
+    color: 0xf4dfb0,
+    emissive: 0xf2ad49,
+    emissiveIntensity: 0.65,
+    roughness: 0.28,
+    metalness: 0.05,
+  });
+  const powerLedMat = new THREE.MeshStandardMaterial({
+    color: 0x455c47,
+    emissive: 0x57c76d,
+    emissiveIntensity: 1.25,
+    roughness: 0.25,
+    metalness: 0.1,
+  });
+  const needleMat = new THREE.MeshStandardMaterial({
+    color: 0xc9412d,
+    emissive: 0xa12f1d,
+    emissiveIntensity: 0.35,
+    roughness: 0.4,
+  });
+
+  // 4 small rubberized feet lifting cabinet cleanly off the wood surface
+  const footGeo = new THREE.CylinderGeometry(0.018, 0.022, 0.016, 8);
+  for (const [fx, fz] of [
+    [-0.17, -0.06],
+    [0.17, -0.06],
+    [-0.17, 0.06],
+    [0.17, 0.06],
+  ] as [number, number][]) {
+    const foot = new THREE.Mesh(footGeo, footMat);
+    foot.position.set(fx, 0.008, fz);
+    root.add(foot);
+  }
+
+  // Main walnut cabinet body
+  const cabinet = new THREE.Mesh(
+    new THREE.BoxGeometry(0.42, 0.23, 0.165),
+    cabinetMat,
+  );
+  cabinet.position.set(0, 0.131, 0);
+  cabinet.castShadow = !compactMode;
+  cabinet.receiveShadow = true;
+  root.add(cabinet);
+
+  // Cream front bezel frame
+  const bezel = new THREE.Mesh(
+    new THREE.BoxGeometry(0.39, 0.20, 0.016),
+    bezelMat,
+  );
+  bezel.position.set(0, 0.131, 0.082);
+  root.add(bezel);
+
+  // Left woven speaker grille panel
+  const grillePanel = new THREE.Mesh(
+    new THREE.BoxGeometry(0.20, 0.165, 0.008),
+    grilleClothMat,
+  );
+  grillePanel.position.set(-0.08, 0.131, 0.091);
+  root.add(grillePanel);
+
+  // Horizontal walnut slats across the speaker grille
+  const slatGeo = new THREE.BoxGeometry(0.205, 0.008, 0.008);
+  for (let i = 0; i < 6; i++) {
+    const slat = new THREE.Mesh(slatGeo, cabinetMat);
+    slat.position.set(-0.08, 0.066 + i * 0.026, 0.095);
+    root.add(slat);
+  }
+
+  // Right-upper glowing tuning dial window
+  const dialFrame = new THREE.Mesh(
+    new THREE.BoxGeometry(0.145, 0.072, 0.01),
+    footMat,
+  );
+  dialFrame.position.set(0.105, 0.172, 0.09);
+  root.add(dialFrame);
+
+  const dialGlass = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.132, 0.056),
+    dialMat,
+  );
+  dialGlass.position.set(0.105, 0.172, 0.0965);
+  root.add(dialGlass);
+
+  // Tick marks along bottom of dial window
+  const tickGeo = new THREE.BoxGeometry(0.0028, 0.011, 0.002);
+  for (let i = 0; i < 7; i++) {
+    const tick = new THREE.Mesh(tickGeo, footMat);
+    tick.position.set(0.055 + i * 0.0167, 0.155, 0.0975);
+    root.add(tick);
+  }
+
+  // Sliding frequency needle inside dial window
+  const needleMesh = new THREE.Mesh(
+    new THREE.BoxGeometry(0.005, 0.044, 0.004),
+    needleMat,
+  );
+  needleMesh.position.set(0.055, 0.172, 0.0985);
+  root.add(needleMesh);
+
+  // Brass rotary tuning & volume knobs
+  const knobSeg = compactMode ? 12 : 18;
+  const knobGeo = new THREE.CylinderGeometry(0.024, 0.027, 0.024, knobSeg);
+  knobGeo.rotateX(Math.PI / 2);
+  const knobCapGeo = new THREE.CylinderGeometry(0.016, 0.016, 0.006, knobSeg);
+  knobCapGeo.rotateX(Math.PI / 2);
+
+  for (const kx of [0.068, 0.142]) {
+    const knob = new THREE.Mesh(knobGeo, brassMat);
+    knob.position.set(kx, 0.09, 0.098);
+    const cap = new THREE.Mesh(knobCapGeo, footMat);
+    cap.position.set(kx, 0.09, 0.111);
+    root.add(knob, cap);
+  }
+
+  // Tiny power indicator LED
+  const powerLed = new THREE.Mesh(
+    new THREE.SphereGeometry(0.0075, 8, 8),
+    powerLedMat,
+  );
+  powerLed.position.set(0.105, 0.123, 0.094);
+  root.add(powerLed);
+
+  // Top carrying handle (arch + brass brackets)
+  const postGeo = new THREE.BoxGeometry(0.018, 0.032, 0.022);
+  const leftPost = new THREE.Mesh(postGeo, brassMat);
+  leftPost.position.set(-0.115, 0.26, 0);
+  const rightPost = new THREE.Mesh(postGeo, brassMat);
+  rightPost.position.set(0.115, 0.26, 0);
+  const handleBar = new THREE.Mesh(
+    new THREE.BoxGeometry(0.248, 0.018, 0.022),
+    cabinetMat,
+  );
+  handleBar.position.set(0, 0.28, 0);
+  root.add(leftPost, rightPost, handleBar);
+
+  // Slender angled telescopic brass antenna at back-right
+  const antennaGroup = new THREE.Group();
+  antennaGroup.position.set(0.165, 0.246, -0.055);
+  antennaGroup.rotation.z = -0.24;
+  antennaGroup.rotation.x = -0.08;
+  const antBase = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.011, 0.013, 0.022, 8),
+    brassMat,
+  );
+  antBase.position.y = 0.011;
+  const antRod = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.0032, 0.0052, 0.28, 6),
+    brassMat,
+  );
+  antRod.position.y = 0.155;
+  const antTip = new THREE.Mesh(
+    new THREE.SphereGeometry(0.0085, 8, 8),
+    brassMat,
+  );
+  antTip.position.y = 0.295;
+  antennaGroup.add(antBase, antRod, antTip);
+  root.add(antennaGroup);
+
+  // Simplified invisible click proxy for crisp touch/mouse raycasting
+  const clickProxy = new THREE.Mesh(
+    new THREE.BoxGeometry(0.52, 0.36, 0.28),
+    new THREE.MeshBasicMaterial({visible: false}),
+  );
+  clickProxy.position.set(0, 0.17, 0);
+  clickProxy.userData = {interactId: 'radio'};
+  root.add(clickProxy);
+
+  root.traverse((obj) => {
+    obj.frustumCulled = false;
+  });
+
+  return {
+    root,
+    clickProxy,
+    dialMat,
+    powerLedMat,
+    needleMesh,
+  };
+}
+
+export interface ShopTurntableHandles {
+  root: THREE.Group;
+  clickProxy: THREE.Mesh;
+  platterGroup: THREE.Group;
+  tonearmGroup: THREE.Group;
+  ledMat: THREE.MeshStandardMaterial;
+}
+
+export function createShopTurntableSystem(
+  walnutTex: THREE.CanvasTexture,
+  shadowTex: THREE.CanvasTexture,
+  compactMode = false,
+): ShopTurntableHandles {
+  const root = new THREE.Group();
+  // Grounded flush on the left side of the main tea counter, balancing the vintage radio
+  root.position.set(-1.92, 0, -0.02);
+  root.rotation.y = 0.28;
+
+  root.add(makeContactShadow(0.62, shadowTex, 0.46));
+
+  const walnutMat = new THREE.MeshStandardMaterial({
+    map: walnutTex,
+    roughness: 0.48,
+    metalness: 0.05,
+  });
+  const metalMat = new THREE.MeshStandardMaterial({
+    color: 0xbac0c4,
+    metalness: 0.85,
+    roughness: 0.25,
+  });
+  const brassMat = new THREE.MeshStandardMaterial({
+    color: 0xc89d54,
+    metalness: 0.86,
+    roughness: 0.24,
+  });
+  const vinylMat = new THREE.MeshStandardMaterial({
+    color: 0x16181a,
+    roughness: 0.22,
+    metalness: 0.15,
+  });
+  const labelMat = new THREE.MeshStandardMaterial({
+    color: 0xd98a4a,
+    roughness: 0.55,
+    metalness: 0.02,
+  });
+  const ledMat = new THREE.MeshStandardMaterial({
+    color: 0x3b352d,
+    emissive: 0xf4b24e,
+    emissiveIntensity: 0,
+    roughness: 0.25,
+  });
+
+  // 4 small isolation feet
+  const footGeo = new THREE.CylinderGeometry(0.018, 0.022, 0.018, 8);
+  for (const [fx, fz] of [
+    [-0.17, -0.13],
+    [0.17, -0.13],
+    [-0.17, 0.13],
+    [0.17, 0.13],
+  ] as [number, number][]) {
+    const foot = new THREE.Mesh(footGeo, brassMat);
+    foot.position.set(fx, 0.009, fz);
+    root.add(foot);
+  }
+
+  // Walnut plinth base
+  const plinth = new THREE.Mesh(
+    new THREE.BoxGeometry(0.42, 0.072, 0.34),
+    walnutMat,
+  );
+  plinth.position.set(0, 0.054, 0);
+  plinth.castShadow = !compactMode;
+  plinth.receiveShadow = true;
+  root.add(plinth);
+
+  // Subtle top deck rim plate
+  const deck = new THREE.Mesh(
+    new THREE.BoxGeometry(0.39, 0.008, 0.31),
+    metalMat,
+  );
+  deck.position.set(0, 0.094, 0);
+  root.add(deck);
+
+  // Rotating platter + glossy vinyl record + warm amber paper label
+  const platterGroup = new THREE.Group();
+  platterGroup.position.set(-0.045, 0.098, 0.005);
+  const segs = compactMode ? 20 : 32;
+  const platter = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.138, 0.142, 0.014, segs),
+    metalMat,
+  );
+  platter.position.y = 0.007;
+  const vinylDisc = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.132, 0.132, 0.005, segs),
+    vinylMat,
+  );
+  vinylDisc.position.y = 0.017;
+  const vinylLabel = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.046, 0.046, 0.006, compactMode ? 14 : 22),
+    labelMat,
+  );
+  vinylLabel.position.y = 0.018;
+  // Subtle gold marker dot so spinning motion reads clearly
+  const labelDot = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.007, 0.007, 0.007, 8),
+    brassMat,
+  );
+  labelDot.position.set(0.025, 0.019, 0);
+  const spindle = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.005, 0.005, 0.032, 8),
+    brassMat,
+  );
+  spindle.position.y = 0.024;
+  platterGroup.add(platter, vinylDisc, vinylLabel, labelDot, spindle);
+  root.add(platterGroup);
+
+  // Tonearm pivot + brass arm + headshell needle
+  const tonearmGroup = new THREE.Group();
+  tonearmGroup.position.set(0.135, 0.105, -0.095);
+  const pivotBase = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.024, 0.028, 0.032, 12),
+    brassMat,
+  );
+  pivotBase.position.y = 0.016;
+  const armBar = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.0055, 0.0065, 0.21, 8),
+    metalMat,
+  );
+  armBar.rotation.x = Math.PI / 2;
+  armBar.position.set(0, 0.032, 0.088);
+  const counterWeight = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.016, 0.016, 0.024, 10),
+    brassMat,
+  );
+  counterWeight.rotation.x = Math.PI / 2;
+  counterWeight.position.set(0, 0.032, -0.026);
+  const headShell = new THREE.Mesh(
+    new THREE.BoxGeometry(0.022, 0.012, 0.038),
+    brassMat,
+  );
+  headShell.position.set(0, 0.026, 0.195);
+  tonearmGroup.add(pivotBase, armBar, counterWeight, headShell);
+  root.add(tonearmGroup);
+
+  // Speed/Power knob + tiny strobe LED
+  const knob = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.016, 0.018, 0.018, 12),
+    brassMat,
+  );
+  knob.position.set(0.145, 0.106, 0.115);
+  const led = new THREE.Mesh(new THREE.SphereGeometry(0.007, 8, 8), ledMat);
+  led.position.set(-0.16, 0.104, 0.13);
+  root.add(knob, led);
+
+  // Simplified invisible click proxy
+  const clickProxy = new THREE.Mesh(
+    new THREE.BoxGeometry(0.5, 0.26, 0.42),
+    new THREE.MeshBasicMaterial({visible: false}),
+  );
+  clickProxy.position.set(0, 0.12, 0);
+  clickProxy.userData = {interactId: 'turntable'};
+  root.add(clickProxy);
+
+  root.traverse((obj) => {
+    obj.frustumCulled = false;
+  });
+
+  return {
+    root,
+    clickProxy,
+    platterGroup,
+    tonearmGroup,
+    ledMat,
+  };
+}
+
+export interface CounterEquipmentDisplayHandles {
+  root: THREE.Group;
+  items: Record<string, THREE.Group>;
+}
+
+/**
+ * Displays compact hand-sized versions of each OWNED brewing equipment rig
+ * along the back edge of the main cedar tea counter — hidden until bought.
+ */
+export function createCounterEquipmentDisplaySystem(
+  ceramicTex: THREE.CanvasTexture,
+  walnutTex: THREE.CanvasTexture,
+  shadowTex: THREE.CanvasTexture,
+  disableExtraGlassPass = false,
+  compactMode = false,
+): CounterEquipmentDisplayHandles {
+  const root = new THREE.Group();
+  // Neat line along the rear rim of the counter, well clear of the active bamboo tray
+  root.position.set(0, 0, -0.78);
+
+  const coasterMat = new THREE.MeshStandardMaterial({
+    map: walnutTex,
+    roughness: 0.56,
+    metalness: 0.03,
+  });
+  const coasterGeo = new THREE.CylinderGeometry(0.16, 0.17, 0.016, 14);
+
+  const items: Record<string, THREE.Group> = {};
+  const orderedIds = [
+    'chasen-whisk',
+    'clay-teapot',
+    'herbal-infuser',
+    'strainer-kettle',
+    'milk-frother',
+    'cold-drip',
+    'bamboo-kettle',
+    'kyusu-pot',
+    'siphon-brewer',
+    'samovar-urn',
+  ] as const;
+
+  const span = 4.68; // fits comfortably inside counter width (-3.2..+3.2)
+  orderedIds.forEach((eqId, idx) => {
+    const slot = new THREE.Group();
+    const xPos = -span / 2 + (idx / (orderedIds.length - 1)) * span;
+    slot.position.set(xPos, 0, 0);
+    slot.visible = false;
+
+    const coaster = new THREE.Mesh(coasterGeo, coasterMat);
+    coaster.position.y = 0.008;
+    coaster.receiveShadow = true;
+    slot.add(coaster);
+
+    if (eqId === 'chasen-whisk') {
+      const miniChasen = createChasenGroup(
+        ceramicTex,
+        walnutTex,
+        shadowTex,
+        compactMode,
+      );
+      miniChasen.root.position.set(0, 0.016, 0);
+      miniChasen.root.scale.setScalar(0.32);
+      slot.add(miniChasen.root);
+    } else {
+      const rig = createEquipmentRig(
+        ceramicTex,
+        walnutTex,
+        shadowTex,
+        disableExtraGlassPass,
+        compactMode,
+      );
+      rig.root.position.set(0, 0.016, 0);
+      rig.root.scale.setScalar(0.32);
+      rig.frotherSet.visible = eqId === 'milk-frother';
+      rig.clayTeapotSet.visible = eqId === 'clay-teapot';
+      rig.strainerSet.visible = eqId === 'strainer-kettle';
+      rig.herbalInfuserSet.visible = eqId === 'herbal-infuser';
+      rig.coldDripSet.visible = eqId === 'cold-drip';
+      rig.bambooKettleSet.visible = eqId === 'bamboo-kettle';
+      rig.kyusuPotSet.visible = eqId === 'kyusu-pot';
+      rig.siphonBrewerSet.visible = eqId === 'siphon-brewer';
+      rig.samovarUrnSet.visible = eqId === 'samovar-urn';
+      // Recenter active prop cleanly over its wooden coaster
+      const activeGroup =
+        eqId === 'milk-frother'
+          ? rig.frotherSet
+          : eqId === 'clay-teapot'
+            ? rig.clayTeapotSet
+            : eqId === 'strainer-kettle'
+              ? rig.strainerSet
+              : eqId === 'herbal-infuser'
+                ? rig.herbalInfuserSet
+                : eqId === 'cold-drip'
+                  ? rig.coldDripSet
+                  : eqId === 'bamboo-kettle'
+                    ? rig.bambooKettleSet
+                    : eqId === 'kyusu-pot'
+                      ? rig.kyusuPotSet
+                      : eqId === 'siphon-brewer'
+                        ? rig.siphonBrewerSet
+                        : rig.samovarUrnSet;
+      activeGroup.position.x = 0;
+      activeGroup.position.z = 0;
+      slot.add(rig.root);
+    }
+
+    slot.traverse((obj) => {
+      obj.frustumCulled = false;
+    });
+    items[eqId] = slot;
+    root.add(slot);
+  });
+
+  return {root, items};
+}
+
+
 

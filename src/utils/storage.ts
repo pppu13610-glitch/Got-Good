@@ -1,7 +1,16 @@
 import {getLevelFromXp} from '../data/progression';
 import {
+  RADIO_PRICE,
+  RECORD_PLAYER_PRICE,
+  VINYL_PACK_PRICE,
+  VINYL_PACK_TRACK_IDS,
+  VINYL_SINGLE_PRICE,
+} from '../data/teas';
+import {
+  EquipmentId,
   GameSettings,
   JournalRecord,
+  MusicTrackId,
   TeaHouseSaveData,
 } from '../types/tea';
 import {
@@ -57,6 +66,12 @@ export function saveBrewRecord(
     xp: nextXp,
     level: nextLevel,
     warmthPoints: current.warmthPoints + warmthEarned,
+    coins: current.coins + warmthEarned,
+    ownedEquipmentIds: current.ownedEquipmentIds,
+    hasRadio: current.hasRadio,
+    hasRecordPlayer: current.hasRecordPlayer,
+    hasVinylPack: current.hasVinylPack,
+    ownedVinylTrackIds: current.ownedVinylTrackIds,
     totalCups: current.totalCups + 1,
     teaCounts: {
       ...current.teaCounts,
@@ -73,6 +88,101 @@ export function saveBrewRecord(
     // Ignore storage errors cleanly
   }
 
+  return next;
+}
+
+export function purchaseEquipment(
+  current: TeaHouseSaveData,
+  equipmentId: EquipmentId,
+  price: number,
+): TeaHouseSaveData {
+  if (current.ownedEquipmentIds.includes(equipmentId) || current.coins < price) {
+    return current;
+  }
+  const next: TeaHouseSaveData = {
+    ...current,
+    coins: Math.max(0, current.coins - price),
+    ownedEquipmentIds: [...current.ownedEquipmentIds, equipmentId],
+  };
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    localStorage.setItem(SCHEMA_VERSION_KEY, String(CURRENT_DATA_SCHEMA_VERSION));
+  } catch {
+    // Ignore storage errors cleanly
+  }
+  return next;
+}
+
+function persistSaveData(next: TeaHouseSaveData) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    localStorage.setItem(SCHEMA_VERSION_KEY, String(CURRENT_DATA_SCHEMA_VERSION));
+  } catch {
+    // Ignore storage errors cleanly
+  }
+}
+
+export function purchaseRadio(current: TeaHouseSaveData): TeaHouseSaveData {
+  if (current.hasRadio || current.coins < RADIO_PRICE) return current;
+  const next: TeaHouseSaveData = {
+    ...current,
+    coins: Math.max(0, current.coins - RADIO_PRICE),
+    hasRadio: true,
+  };
+  persistSaveData(next);
+  return next;
+}
+
+export function purchaseRecordPlayer(
+  current: TeaHouseSaveData,
+): TeaHouseSaveData {
+  if (current.hasRecordPlayer || current.coins < RECORD_PLAYER_PRICE) {
+    return current;
+  }
+  const next: TeaHouseSaveData = {
+    ...current,
+    coins: Math.max(0, current.coins - RECORD_PLAYER_PRICE),
+    hasRecordPlayer: true,
+  };
+  persistSaveData(next);
+  return next;
+}
+
+export function purchaseVinylPack(current: TeaHouseSaveData): TeaHouseSaveData {
+  if (current.hasVinylPack || current.coins < VINYL_PACK_PRICE) {
+    return current;
+  }
+  const merged = new Set<MusicTrackId>([
+    ...current.ownedVinylTrackIds,
+    ...VINYL_PACK_TRACK_IDS,
+  ]);
+  const next: TeaHouseSaveData = {
+    ...current,
+    coins: Math.max(0, current.coins - VINYL_PACK_PRICE),
+    hasVinylPack: true,
+    ownedVinylTrackIds: Array.from(merged),
+  };
+  persistSaveData(next);
+  return next;
+}
+
+export function purchaseVinylTrack(
+  current: TeaHouseSaveData,
+  trackId: MusicTrackId,
+): TeaHouseSaveData {
+  if (
+    trackId === 'none' ||
+    current.ownedVinylTrackIds.includes(trackId) ||
+    current.coins < VINYL_SINGLE_PRICE
+  ) {
+    return current;
+  }
+  const next: TeaHouseSaveData = {
+    ...current,
+    coins: Math.max(0, current.coins - VINYL_SINGLE_PRICE),
+    ownedVinylTrackIds: [...current.ownedVinylTrackIds, trackId],
+  };
+  persistSaveData(next);
   return next;
 }
 

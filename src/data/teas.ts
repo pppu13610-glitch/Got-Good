@@ -40,13 +40,9 @@ export const EQUIPMENTS: Record<EquipmentId, EquipmentInfo> = {
     actionLabel: 'กำลังตีฟองมัทฉะด้วยแปรงไม้ไผ่ Chasen',
     finishSteepLabel: 'ตีฟองเสร็จแล้ว',
     description: 'ใช้ช้อน Chashaku ตักผงชาและตีให้ขึ้นฟองเนียนด้วยแปรงไม้ไผ่',
-  },
-  'milk-frother': {
-    id: 'milk-frother',
-    name: 'เหยือกตีฟองนม & เครื่องตีลาเต้',
-    actionLabel: 'กำลังปั่นฟองนมนุ่มและผสานชั้นลาเต้',
-    finishSteepLabel: 'ตีฟองนมเสร็จ',
-    description: 'เหยือกสเตนเลสสำหรับสตีมนมและตีฟองครีมเนียนละเอียดสำหรับเมนูนม',
+    price: 30,
+    bonusCoins: 2,
+    accentColor: '#4F8B3C',
   },
   'clay-teapot': {
     id: 'clay-teapot',
@@ -54,13 +50,9 @@ export const EQUIPMENTS: Record<EquipmentId, EquipmentInfo> = {
     actionLabel: 'กำลังอบกลิ่นใบชาในกาดินเผาอี๋ซิง',
     finishSteepLabel: 'กรองชาด้วยกระชอน',
     description: 'กาดินเผากักเก็บความร้อนและขับกลิ่นหอมธรรมชาติของใบชาเต็มใบ',
-  },
-  'strainer-kettle': {
-    id: 'strainer-kettle',
-    name: 'ถุงกรองชาโบราณ & กาเหล็กหล่อ',
-    actionLabel: 'กำลังสกัดสีและกลิ่นชาเข้มข้นผ่านถุงกรอง',
-    finishSteepLabel: 'ชักและกรองชา',
-    description: 'ถุงกรองผ้าฝ้ายและกาสกัดความเข้มเหมาะกับชาดำและชาไทยสูตรดั้งเดิม',
+    price: 45,
+    bonusCoins: 4,
+    accentColor: '#9B5B3F',
   },
   'herbal-infuser': {
     id: 'herbal-infuser',
@@ -68,6 +60,29 @@ export const EQUIPMENTS: Record<EquipmentId, EquipmentInfo> = {
     actionLabel: 'กำลังอบดอกไม้และสมุนไพรในเหยือกแก้วใส',
     finishSteepLabel: 'รินจากเหยือก',
     description: 'เหยือกแก้วทนความร้อนสำหรับชงดอกไม้แห้งให้คลี่ตัวและเห็นสีน้ำชา',
+    price: 55,
+    bonusCoins: 5,
+    accentColor: '#D4A847',
+  },
+  'strainer-kettle': {
+    id: 'strainer-kettle',
+    name: 'ถุงกรองชาโบราณ & กาเหล็กหล่อ',
+    actionLabel: 'กำลังสกัดสีและกลิ่นชาเข้มข้นผ่านถุงกรอง',
+    finishSteepLabel: 'ชักและกรองชา',
+    description: 'ถุงกรองผ้าฝ้ายและกาสกัดความเข้มเหมาะกับชาดำและชาไทยสูตรดั้งเดิม',
+    price: 65,
+    bonusCoins: 6,
+    accentColor: '#5B6268',
+  },
+  'milk-frother': {
+    id: 'milk-frother',
+    name: 'เหยือกตีฟองนม & เครื่องตีลาเต้',
+    actionLabel: 'กำลังปั่นฟองนมนุ่มและผสานชั้นลาเต้',
+    finishSteepLabel: 'ตีฟองนมเสร็จ',
+    description: 'เหยือกสเตนเลสสำหรับสตีมนมและตีฟองครีมเนียนละเอียดสำหรับเมนูนม',
+    price: 75,
+    bonusCoins: 7,
+    accentColor: '#7C93A6',
   },
   'cold-drip': {
     id: 'cold-drip',
@@ -75,12 +90,85 @@ export const EQUIPMENTS: Record<EquipmentId, EquipmentInfo> = {
     actionLabel: 'กำลังสกัดเย็นหยดน้ำค้างผสานมัทฉะอุจิ',
     finishSteepLabel: 'สกัดเย็นได้ที่',
     description: 'ชุดแก้วสกัดเย็นความบริสุทธิ์สูงเพื่อคงความหวานสดชื่นของยอดชา',
+    price: 90,
+    bonusCoins: 8,
+    accentColor: '#488894',
+  },
+  'bamboo-kettle': {
+    id: 'bamboo-kettle',
+    name: 'กาไม้ไผ่ต้มน้ำแร่ & เตาถ่านจิ๋ว',
+    actionLabel: 'กำลังอุ่นน้ำแร่หอมกรุ่นในกาไม้ไผ่บนเตาถ่าน',
+    finishSteepLabel: 'รินน้ำแร่ชา',
+    description: 'กาน้ำร้อนไม้ไผ่ผสานเตาถ่านเล็ก กลิ่นนุ่มละมุนสไตล์เรือนชาภูเขา',
+    price: 105,
+    isNew: true,
+    bonusCoins: 10,
+    accentColor: '#7B8F56',
+  },
+  'kyusu-pot': {
+    id: 'kyusu-pot',
+    name: 'กากิวสุข้างหูญี่ปุ่น Tokoname',
+    actionLabel: 'กำลังชงยอดชาเขียวในกากิวสุข้างหูอย่างพิถีพิถัน',
+    finishSteepLabel: 'รินจากกากิวสุ',
+    description: 'กาเซรามิกดินแดงข้างหูพร้อมไส้กรองในตัว เติมเต็มความอูมามิของชาเขียว',
+    price: 110,
+    isNew: true,
+    bonusCoins: 12,
+    accentColor: '#8A4835',
+  },
+  'siphon-brewer': {
+    id: 'siphon-brewer',
+    name: 'ไซฟอนสูญญากาศชงชาแก้วคู่',
+    actionLabel: 'กำลังสกัดกลิ่นหอมด้วยแรงดันไอน้ำในไซฟอนแก้ว',
+    finishSteepLabel: 'ปล่อยไอน้ำสกัดชา',
+    description: 'อุปกรณ์สกัดสูญญากาศ 2 ชั้นแบบแก้วใส ดึงกลิ่นหอมชั้นสูงของชาดำได้อย่างใสสะอาด',
+    price: 125,
+    isNew: true,
+    bonusCoins: 14,
+    accentColor: '#C28238',
+  },
+  'samovar-urn': {
+    id: 'samovar-urn',
+    name: 'ซาโมวาร์ทองเหลืองโบราณ',
+    actionLabel: 'กำลังรินน้ำชาร้อนเข้มข้นจากซาโมวาร์ทองเหลือง',
+    finishSteepLabel: 'เปิดก๊อกรินชา',
+    description: 'หม้อต้มชาทองเหลืองขัดเงามีหัวก๊อกรินและกาน้ำชาด้านบน เหมาะกับชาดำเครื่องเทศ',
+    price: 150,
+    isNew: true,
+    bonusCoins: 18,
+    accentColor: '#C79B44',
   },
 };
+
+export const EQUIPMENT_LIST: EquipmentInfo[] = Object.values(EQUIPMENTS);
 
 export function getEquipmentInfo(id: EquipmentId): EquipmentInfo {
   return EQUIPMENTS[id];
 }
+
+/** The single starter tea playable right away without purchasing extra equipment. */
+export const STARTER_TEA_ID = 'kyoto-matcha';
+
+export function canBrewTeaWithEquipment(
+  tea: Pick<TeaType, 'id' | 'equipmentId'>,
+  ownedEquipmentIds: EquipmentId[],
+): boolean {
+  return (
+    tea.id === STARTER_TEA_ID || ownedEquipmentIds.includes(tea.equipmentId)
+  );
+}
+
+/** Prices (บาท / เหรียญ) for shop audio items & vinyl records. */
+export const RADIO_PRICE = 200;
+export const RECORD_PLAYER_PRICE = 500;
+export const VINYL_PACK_PRICE = 250;
+export const VINYL_SINGLE_PRICE = 150;
+
+export const VINYL_PACK_TRACK_IDS = [
+  'just-the-two-of-us',
+  'here-with-me',
+  'frutiger-aero',
+] as const;
 
 export const TOPPINGS: ToppingOption[] = [
   {
@@ -618,7 +706,7 @@ export const TEAS: TeaType[] = [
       'ใบชาเขียวนึ่งเรียวสวย รสใสสะอาด ดื่มง่ายสบายท้องทั้งแบบร้อนและใส่น้ำแข็ง',
     flavorProfile: {aroma: 4, sweetness: 3, body: 2},
     recommendedToppings: ['ice', 'mint'],
-    equipmentId: 'clay-teapot',
+    equipmentId: 'kyusu-pot',
     baseIngredients: ['ใบชาเซนฉะยอดอ่อน', 'น้ำอุ่น 75°C'],
     leafShape: 'needle',
     vesselStyle: 'ceramic',
@@ -645,7 +733,7 @@ export const TEAS: TeaType[] = [
       'ราชาแห่งชาเขียวใบญี่ปุ่น คลุมพรางแสงแดดเพื่อกักเก็บความหวานตามธรรมชาติในยอดชา',
     flavorProfile: {aroma: 5, sweetness: 5, body: 3},
     recommendedToppings: ['ice'],
-    equipmentId: 'clay-teapot',
+    equipmentId: 'kyusu-pot',
     baseIngredients: ['ยอดชาเกียวคุโระ', 'น้ำแร่อุณหภูมิต่ำ 75°C'],
     leafShape: 'needle',
     vesselStyle: 'ceramic',
@@ -673,7 +761,7 @@ export const TEAS: TeaType[] = [
       'ชาเขียวคั่วบนเตาถ่านจนได้สีอำพันและคาเฟอีนต่ำ ให้กลิ่นหอมอบอุ่นเหมือนนั่งผิงไฟ',
     flavorProfile: {aroma: 5, sweetness: 3, body: 3},
     recommendedToppings: ['milk', 'brown-sugar'],
-    equipmentId: 'clay-teapot',
+    equipmentId: 'kyusu-pot',
     baseIngredients: ['ใบชาโฮจิฉะคั่วเตาถ่าน', 'น้ำเดือด 95°C'],
     leafShape: 'broken',
     vesselStyle: 'ceramic',
@@ -842,7 +930,7 @@ export const TEAS: TeaType[] = [
       'ชาดำผสมน้ำมันผิวส้มเบอร์กาม็อต หอมโปร่งโล่งจมูกในวันฝนพรำ',
     flavorProfile: {aroma: 5, sweetness: 2, body: 4},
     recommendedToppings: ['lemon', 'cinnamon'],
-    equipmentId: 'strainer-kettle',
+    equipmentId: 'siphon-brewer',
     baseIngredients: ['ชาดำซีลอน', 'น้ำมันส้มเบอร์กาม็อต'],
     leafShape: 'broken',
     vesselStyle: 'ceramic',
@@ -869,7 +957,7 @@ export const TEAS: TeaType[] = [
       'แชมเปญแห่งชาดำ น้ำสีทองอำพันสว่าง รสเบาโปร่งสบายกว่าชาดำทั่วไป',
     flavorProfile: {aroma: 5, sweetness: 4, body: 3},
     recommendedToppings: ['honey', 'lemon'],
-    equipmentId: 'strainer-kettle',
+    equipmentId: 'siphon-brewer',
     baseIngredients: ['ยอดชาดาร์จีลิงฟลัชแรก', 'น้ำร้อน 85°C'],
     leafShape: 'broken',
     vesselStyle: 'ceramic',
@@ -955,7 +1043,7 @@ export const TEAS: TeaType[] = [
       'ราชาชาเขียวจีนใบแบนคั่วกระทะจากทะเลสาบซีหู รสหวานใสคล้ายเกาลัดอุ่น',
     flavorProfile: {aroma: 5, sweetness: 4, body: 3},
     recommendedToppings: ['honey', 'osmanthus'],
-    equipmentId: 'herbal-infuser',
+    equipmentId: 'bamboo-kettle',
     baseIngredients: ['ใบชาหลงจิ่งยอดแบน', 'น้ำแร่อุ่น 75°C'],
     leafShape: 'needle',
     vesselStyle: 'glass',
@@ -983,7 +1071,7 @@ export const TEAS: TeaType[] = [
       'ชาดำเบลนด์สไตล์อังกฤษผสานความเข้มของชาอัสสัมและซีลอน เหมาะเติมความกระปรี้กระเปร่า',
     flavorProfile: {aroma: 4, sweetness: 2, body: 5},
     recommendedToppings: ['milk', 'honey', 'brown-sugar'],
-    equipmentId: 'strainer-kettle',
+    equipmentId: 'samovar-urn',
     baseIngredients: ['ใบชาดำเบลนด์อังกฤษ', 'น้ำเดือด 95°C'],
     leafShape: 'broken',
     vesselStyle: 'ceramic',
@@ -1038,7 +1126,7 @@ export const TEAS: TeaType[] = [
       'ชาเขียวกันพาวเดอร์ต้มคู่ใบมินต์นานาแบบฉบับแอฟริกาเหนือ ชื่นใจได้ทั้งแบบร้อนและใส่น้ำแข็ง',
     flavorProfile: {aroma: 5, sweetness: 4, body: 3},
     recommendedToppings: ['mint', 'honey', 'ice'],
-    equipmentId: 'herbal-infuser',
+    equipmentId: 'bamboo-kettle',
     baseIngredients: ['ใบชาเขียวกันพาวเดอร์', 'ใบสะระแหน่นานาสด'],
     leafShape: 'rolled',
     vesselStyle: 'glass',
@@ -1066,7 +1154,7 @@ export const TEAS: TeaType[] = [
       'ชาดำอัสสัมเคี่ยวกับเครื่องเทศอินเดียครบเครื่อง ให้ความอบอุ่นลึกซึ้งทั้งในวันฝนตกและยามค่ำคืน',
     flavorProfile: {aroma: 5, sweetness: 3, body: 5},
     recommendedToppings: ['milk', 'cinnamon', 'brown-sugar'],
-    equipmentId: 'strainer-kettle',
+    equipmentId: 'samovar-urn',
     baseIngredients: ['ชาดำอัสสัม', 'อบเชย กระวาน ขิงแก่', 'นมสดอุ่น'],
     leafShape: 'broken',
     vesselStyle: 'ceramic',

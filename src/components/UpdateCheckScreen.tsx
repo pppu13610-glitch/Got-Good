@@ -25,6 +25,8 @@ import {GUESTS} from '../data/guests';
 import {EQUIPMENTS, TEAS} from '../data/teas';
 import {
   applyInAppUpdate,
+  buildRemoteVersionEntry,
+  checkGithubAccountVersion,
   checkLiveBrowserVersion,
   compareSemver,
   UpdateCheckResult,
@@ -109,6 +111,8 @@ export const UpdateCheckScreen: React.FC<UpdateCheckScreenProps> = ({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [onClose]);
 
+  const [isCheckingGithubOnly, setIsCheckingGithubOnly] = useState(false);
+
   const runLiveCheck = useCallback(
     async (withSound = false) => {
       if (withSound) {
@@ -119,12 +123,36 @@ export const UpdateCheckScreen: React.FC<UpdateCheckScreenProps> = ({
       setUpdateResult(result);
       setStatus(result.status);
       setLastCheckedAt(result.checkedAtLabel);
+      if (
+        result.status === 'update-ready' &&
+        compareSemver(result.latestVersion, CURRENT_APP_VERSION) > 0
+      ) {
+        setSelectedVersion(result.latestVersion);
+      }
       onUpdateResult?.(result);
     },
     [onUpdateResult],
   );
 
-  // Automatically check live browser version when screen opens
+  const runGithubAccountCheck = useCallback(async () => {
+    soundEngine.playTap();
+    setIsCheckingGithubOnly(true);
+    setStatus('checking');
+    const result = await checkGithubAccountVersion();
+    setUpdateResult(result);
+    setStatus(result.status);
+    setLastCheckedAt(result.checkedAtLabel);
+    if (
+      result.status === 'update-ready' &&
+      compareSemver(result.latestVersion, CURRENT_APP_VERSION) > 0
+    ) {
+      setSelectedVersion(result.latestVersion);
+    }
+    setIsCheckingGithubOnly(false);
+    onUpdateResult?.(result);
+  }, [onUpdateResult]);
+
+  // Automatically check live browser & GitHub account version when screen opens
   useEffect(() => {
     void runLiveCheck(false);
   }, [runLiveCheck]);
@@ -135,11 +163,29 @@ export const UpdateCheckScreen: React.FC<UpdateCheckScreenProps> = ({
     await applyInAppUpdate(updateResult);
   };
 
+  const remoteNewerEntry: AppVersionEntry | null = useMemo(() => {
+    const manifest = updateResult?.remoteManifest;
+    if (!manifest) return null;
+    if (compareSemver(manifest.version, CURRENT_APP_VERSION) <= 0) return null;
+    const alreadyExists = VERSION_HISTORY.some(
+      (entry) => entry.version === manifest.version,
+    );
+    if (alreadyExists) return null;
+    return buildRemoteVersionEntry(manifest, CURRENT_APP_VERSION);
+  }, [updateResult?.remoteManifest]);
+
+  const displayVersionHistory: AppVersionEntry[] = useMemo(() => {
+    if (remoteNewerEntry) {
+      return [remoteNewerEntry, ...VERSION_HISTORY];
+    }
+    return VERSION_HISTORY;
+  }, [remoteNewerEntry]);
+
   const activeEntry: AppVersionEntry = useMemo(
     () =>
-      VERSION_HISTORY.find((v) => v.version === selectedVersion) ??
-      VERSION_HISTORY[0],
-    [selectedVersion],
+      displayVersionHistory.find((v) => v.version === selectedVersion) ??
+      displayVersionHistory[0],
+    [displayVersionHistory, selectedVersion],
   );
 
   const oldestEntry: AppVersionEntry = useMemo(
@@ -227,14 +273,14 @@ export const UpdateCheckScreen: React.FC<UpdateCheckScreenProps> = ({
               id="update-screen-title"
               className="font-display text-base sm:text-xl font-bold text-[#1F2823] truncate"
             >
-              เช็คอัปเดตเวอร์ชั่นและซิงก์กับ Browser
+              เช็คอัปเดตเวอร์ชั่น ({CREATOR_GITHUB_USERNAME})
             </h1>
             <p className="hidden sm:block text-xs text-[#5A655D] truncate">
               เวอร์ชั่นในตัวเกม{' '}
               <span className="font-mono-num font-semibold text-[#2E6F40] tabular-nums">
                 v{CURRENT_APP_VERSION}
               </span>{' '}
-              · ตรวจสอบและอัปเดตให้ตรงกับ Browser ปัจจุบันได้ทันที
+              · ตรวจสอบเวอร์ชั่นใหม่จากบัญชี @{CREATOR_GITHUB_USERNAME} อัตโนมัติ
             </p>
           </div>
         </div>
@@ -284,7 +330,9 @@ export const UpdateCheckScreen: React.FC<UpdateCheckScreenProps> = ({
                   </div>
                 </div>
                 <div className="text-right">
-                  <p className="text-[11px] text-[#5A655D]">เวอร์ชั่น Browser ล่าสุด</p>
+                  <p className="text-[11px] text-[#5A655D]">
+                    เวอร์ชั่น @{CREATOR_GITHUB_USERNAME} ล่าสุด
+                  </p>
                   <p className="font-mono-num text-base font-bold text-[#2E6F40] tabular-nums">
                     v{latestBrowserVersion}
                   </p>
@@ -304,8 +352,8 @@ export const UpdateCheckScreen: React.FC<UpdateCheckScreenProps> = ({
                       />
                       <span>
                         {hasNewerBrowserVersion
-                          ? `พบเวอร์ชั่นใหม่ v${latestBrowserVersion} บน Browser! กดปุ่มด้านล่างเพื่ออัปเดตภายในแอปให้ตรงกันทันที`
-                          : 'พบแพ็กเกจอัปเดตใหม่บน Browser พร้อมใช้งานแล้ว แตะปุ่มด้านล่างเพื่ออัปเดตทันที'}
+                          ? `พบเวอร์ชั่นใหม่ v${latestBrowserVersion} ที่บัญชี @${CREATOR_GITHUB_USERNAME}! กดปุ่มด้านล่างเพื่อขึ้นเวอร์ชั่นใหม่บนแอปทันที`
+                          : 'พบแพ็กเกจอัปเดตใหม่พร้อมใช้งานแล้ว แตะปุ่มด้านล่างเพื่ออัปเดตทันที'}
                       </span>
                     </div>
 
@@ -416,13 +464,13 @@ export const UpdateCheckScreen: React.FC<UpdateCheckScreenProps> = ({
 
             {/* Creator GitHub Account & Security Scan Verification Card */}
             <section className="rounded-2xl border border-[#1F2823]/10 bg-white p-4 space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <div>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="min-w-0">
                   <p className="text-[11px] font-medium text-[#5A655D]">
-                    บัญชี GitHub ผู้สร้าง / ผู้พัฒนาเกม
+                    เช็คเวอร์ชั่นใหม่จากบัญชี GitHub
                   </p>
-                  <p className="font-mono-num text-xs font-bold text-[#1F2823]">
-                    {CREATOR_GITHUB_USERNAME}
+                  <p className="font-mono-num text-xs font-bold text-[#1F2823] truncate">
+                    @{CREATOR_GITHUB_USERNAME}
                   </p>
                 </div>
                 <div className="flex items-center gap-1.5">
@@ -430,21 +478,78 @@ export const UpdateCheckScreen: React.FC<UpdateCheckScreenProps> = ({
                     href={safeGithubProfileUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#233029] px-3 text-xs font-semibold text-white hover:bg-[#19231E] whitespace-nowrap"
+                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-[#233029] px-2.5 text-[11px] font-semibold text-white hover:bg-[#19231E] whitespace-nowrap"
                   >
-                    <span>โปรไฟล์ GitHub</span>
-                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>โปรไฟล์</span>
+                    <ExternalLink className="h-3 w-3" aria-hidden="true" />
                   </a>
                   <a
                     href={safeGithubRepoUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex min-h-[38px] items-center gap-1 rounded-xl border border-[#1F2823]/15 bg-[#FAF9F6] px-2.5 text-xs font-medium text-[#1F2823] hover:bg-[#EFECE4] whitespace-nowrap"
+                    className="inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-[#1F2823]/15 bg-[#FAF9F6] px-2.5 text-[11px] font-medium text-[#1F2823] hover:bg-[#EFECE4] whitespace-nowrap"
                   >
-                    <span>โค้ดเกม</span>
+                    <span>คลังโค้ด</span>
                   </a>
                 </div>
               </div>
+
+              {updateResult?.githubAccountDetails && (
+                <div className="rounded-xl border border-[#1F2823]/8 bg-[#FAF9F6] p-2.5 text-[11px] text-[#39423C] space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[#5A655D]">คลังที่ตรวจสอบ</span>
+                    <span className="font-mono-num font-semibold text-[#1F2823] truncate">
+                      {updateResult.githubAccountDetails.repo} ({updateResult.githubAccountDetails.checkedReposCount} คลัง)
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[#5A655D]">เวอร์ชั่นที่พบ</span>
+                    <span
+                      className={`font-mono-num font-bold ${
+                        updateResult.githubAccountDetails.hasNewVersion
+                          ? 'text-[#B95B24]'
+                          : 'text-[#2E6F40]'
+                      }`}
+                    >
+                      v{updateResult.githubAccountDetails.checkedVersion}
+                      {updateResult.githubAccountDetails.hasNewVersion
+                        ? ' (ใหม่กว่า!)'
+                        : ' (ล่าสุด)'}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[#5A655D]">สถานะการเช็ค</span>
+                    <span className="font-medium text-[#2E6F40] truncate">
+                      {updateResult.githubAccountDetails.reachability === 'ok'
+                        ? `เชื่อมต่อสำเร็จ · ${updateResult.githubAccountDetails.sourceDetail}`
+                        : updateResult.githubAccountDetails.reachability === 'rate-limited'
+                          ? 'API จำกัดชั่วคราว (เช็คไฟล์ตรงแล้ว)'
+                          : 'ยังเชื่อมต่อไม่ได้'}
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              <motion.button
+                type="button"
+                disabled={status === 'checking' || isCheckingGithubOnly}
+                whileTap={{scale: 0.96}}
+                transition={TAP_SPRING}
+                onClick={() => void runGithubAccountCheck()}
+                className="flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-xl border border-[#2E6F40]/30 bg-[#EDF5EE] px-3 text-xs font-semibold text-[#255F30] hover:bg-[#E1EFE3] disabled:opacity-60"
+              >
+                <RefreshCw
+                  className={`h-3.5 w-3.5 shrink-0 ${
+                    isCheckingGithubOnly ? 'animate-spin' : ''
+                  }`}
+                  aria-hidden="true"
+                />
+                <span>
+                  {isCheckingGithubOnly
+                    ? `กำลังเช็ค @${CREATOR_GITHUB_USERNAME}...`
+                    : `เช็คเวอร์ชั่นใหม่จาก @${CREATOR_GITHUB_USERNAME}`}
+                </span>
+              </motion.button>
 
               <div className="border-t border-[#1F2823]/8 pt-2.5 space-y-1.5">
                 <div className="flex items-center gap-1.5 text-xs font-semibold text-[#255F30]">
@@ -470,14 +575,16 @@ export const UpdateCheckScreen: React.FC<UpdateCheckScreenProps> = ({
                   aria-hidden="true"
                 />
                 <h2 className="font-display text-sm font-bold text-[#1F2823]">
-                  เลือกดูแต่ละเวอร์ชั่น ({VERSION_HISTORY.length})
+                  เลือกดูแต่ละเวอร์ชั่น ({displayVersionHistory.length})
                 </h2>
               </div>
 
               <div className="space-y-1.5">
-                {VERSION_HISTORY.map((item) => {
+                {displayVersionHistory.map((item) => {
                   const isActive = item.version === activeEntry.version;
                   const isCurrent = item.version === CURRENT_APP_VERSION;
+                  const isRemoteNew =
+                    remoteNewerEntry?.version === item.version;
                   const isOldest = item.version === OLDEST_APP_VERSION;
                   return (
                     <motion.button
@@ -495,8 +602,12 @@ export const UpdateCheckScreen: React.FC<UpdateCheckScreenProps> = ({
                       }}
                       className={`flex min-h-[52px] w-full items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left transition-colors ${
                         isActive
-                          ? 'border-[#2E6F40] bg-[#EDF5EE]'
-                          : 'border-[#1F2823]/10 bg-[#FAF9F6] hover:bg-[#EFECE4]'
+                          ? isRemoteNew
+                            ? 'border-[#C97B2E] bg-[#FFF6EB]'
+                            : 'border-[#2E6F40] bg-[#EDF5EE]'
+                          : isRemoteNew
+                            ? 'border-[#C97B2E]/40 bg-[#FFFBF5] hover:bg-[#FFF3E3]'
+                            : 'border-[#1F2823]/10 bg-[#FAF9F6] hover:bg-[#EFECE4]'
                       }`}
                     >
                       <div className="min-w-0">
@@ -504,9 +615,14 @@ export const UpdateCheckScreen: React.FC<UpdateCheckScreenProps> = ({
                           <span className="font-mono-num tabular-nums">
                             v{item.version}
                           </span>
+                          {isRemoteNew && (
+                            <span className="text-[11px] font-semibold text-[#B95B24]">
+                              · ใหม่จาก GitHub
+                            </span>
+                          )}
                           {isCurrent && (
                             <span className="text-[11px] font-semibold text-[#2E6F40]">
-                              · ล่าสุด
+                              · ในเครื่อง
                             </span>
                           )}
                           {isOldest && (

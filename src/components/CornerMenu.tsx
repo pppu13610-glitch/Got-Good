@@ -15,6 +15,7 @@ import {
   Minimize2,
   Moon,
   Power,
+  Radio,
   ScrollText,
   Settings,
   Sparkles,
@@ -56,6 +57,7 @@ interface CornerMenuProps {
   onOpenRequest: () => void;
   onOpenGuestBook: () => void;
   onOpenTeaMenu: () => void;
+  onOpenRadio?: () => void;
   visitedGuestCount: number;
   updateAvailable?: boolean;
   latestBrowserVersion?: string | null;
@@ -89,6 +91,7 @@ export const CornerMenu: React.FC<CornerMenuProps> = React.memo(({
   onOpenRequest,
   onOpenGuestBook,
   onOpenTeaMenu,
+  onOpenRadio,
   visitedGuestCount,
   updateAvailable = false,
   latestBrowserVersion = null,
@@ -399,6 +402,29 @@ export const CornerMenu: React.FC<CornerMenuProps> = React.memo(({
                       </motion.button>
                     </div>
 
+                    {onOpenRadio && (
+                      <motion.button
+                        type="button"
+                        whileTap={{scale: 0.96}}
+                        transition={TAP_SPRING}
+                        onClick={() => {
+                          soundEngine.unlock();
+                          soundEngine.playTap();
+                          setOpen(false);
+                          onOpenRadio();
+                        }}
+                        className="flex min-h-[42px] w-full items-center justify-between gap-2 rounded-xl border border-[#C8A66A]/55 bg-[#FAF6EC] px-3 text-xs font-semibold text-[#2B241E] hover:bg-[#F2EADA]"
+                      >
+                        <span className="flex items-center gap-2">
+                          <Radio className="h-4 w-4 text-[#9B6B2F] shrink-0" aria-hidden="true" />
+                          <span>วิทยุประจำเรือนชา</span>
+                        </span>
+                        <span className="text-[11px] font-semibold text-[#2E6F40]">
+                          12 เพลง
+                        </span>
+                      </motion.button>
+                    )}
+
                     {/* Time of Day (Morning / Night) */}
                     <div className="border-t border-[#1F2823]/8 pt-2.5 space-y-1.5">
                       <div className="flex items-center justify-between text-xs font-medium text-[#1F2823]">
@@ -593,8 +619,8 @@ export const CornerMenu: React.FC<CornerMenuProps> = React.memo(({
                         </span>
                         <span className="block text-[11px] text-[#5A655D] truncate">
                           {updateAvailable
-                            ? 'แตะเพื่ออัปเดตให้ตรงกับ Browser ทันที'
-                            : `เวอร์ชั่น v${CURRENT_APP_VERSION} · ดูสิ่งที่เพิ่มใหม่`}
+                            ? 'พบเวอร์ชั่นใหม่ที่ @pppu13610-glitch · แตะเพื่ออัปเดต'
+                            : `v${CURRENT_APP_VERSION} · เช็คที่ @pppu13610-glitch`}
                         </span>
                       </span>
                     </span>

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {BrewStep, CustomerPhase, GameMode, PlayerCharacterId} from '../types/tea';
+import {BrewStep, CustomerPhase, GameMode, PlayerCharacterId, WalkMode} from '../types/tea';
 import {
   animateSeamlessHumanoid,
   buildCompleteTeaArtisanCharacter,
@@ -29,10 +29,88 @@ const CUSTOMER_WAYPOINTS: THREE.Vector2[] = [
   new THREE.Vector2(-1.55, -1.92),
 ];
 
+export type VillageShopId = 'vinyl' | 'electronics' | 'tea-equipment';
+
+export interface SeatInfo {
+  id: string;
+  label: string;
+  occupied: boolean;
+  isGuestChair: boolean;
+}
+
+interface SeatDef {
+  id: string;
+  label: string;
+  position: THREE.Vector3;
+  rotY: number;
+  standPos: THREE.Vector2;
+  radius: number;
+  isGuestChair: boolean;
+}
+
+const SEAT_DEFS: SeatDef[] = [
+  {
+    id: 'chair-left',
+    label: 'เก้าอี้รับรองแขก',
+    position: new THREE.Vector3(-1.55, SHOP_FLOOR_Y, -1.92),
+    rotY: 0.28,
+    standPos: new THREE.Vector2(-2.22, -2.28),
+    radius: 1.55,
+    isGuestChair: true,
+  },
+  {
+    id: 'chair-right',
+    label: 'เก้าอี้ริมหน้าต่าง',
+    position: new THREE.Vector3(1.55, SHOP_FLOOR_Y, -1.96),
+    rotY: -0.34,
+    standPos: new THREE.Vector2(0.85, -2.22),
+    radius: 1.55,
+    isGuestChair: false,
+  },
+  {
+    id: 'bench-east',
+    label: 'โต๊ะสวนฝั่งขวา',
+    position: new THREE.Vector3(11.4, SHOP_FLOOR_Y, 0.55),
+    rotY: -Math.PI / 2,
+    standPos: new THREE.Vector2(11.4, -0.45),
+    radius: 1.75,
+    isGuestChair: false,
+  },
+  {
+    id: 'bench-south',
+    label: 'โต๊ะสวนด้านหน้า',
+    position: new THREE.Vector3(0.45, SHOP_FLOOR_Y, 8.65),
+    rotY: Math.PI,
+    standPos: new THREE.Vector2(1.55, 8.65),
+    radius: 1.75,
+    isGuestChair: false,
+  },
+  {
+    id: 'bench-west',
+    label: 'โต๊ะสวนฝั่งซ้าย',
+    position: new THREE.Vector3(-9.25, SHOP_FLOOR_Y, 0.25),
+    rotY: Math.PI / 2,
+    standPos: new THREE.Vector2(-9.25, -0.75),
+    radius: 1.75,
+    isGuestChair: false,
+  },
+];
+
+const VILLAGE_SHOP_SPOTS: {id: VillageShopId; x: number; z: number; radius: number}[] = [
+  {id: 'vinyl', x: 23.2, z: -4.1, radius: 2.35},
+  {id: 'electronics', x: 27.55, z: -1.8, radius: 2.35},
+  {id: 'tea-equipment', x: 23.2, z: 0.5, radius: 2.35},
+];
+
 export interface CharacterTickResult {
   playerPos: THREE.Vector3;
   playerRotY: number;
   isNearTeaTable: boolean;
+  isOutdoors: boolean;
+  isInVillage: boolean;
+  activeSeatId: string | null;
+  nearbySeat: SeatInfo | null;
+  nearbyShopId: VillageShopId | null;
   customerPhase: CustomerPhase;
   customerCrossedDoorNow: boolean;
 }
@@ -49,7 +127,10 @@ export interface ShopCharactersHandles {
     inputY: number,
     cameraYaw: number,
     delta: number,
+    walkMode?: WalkMode,
   ) => void;
+  toggleSit: (seatId?: string) => boolean;
+  standUp: () => void;
   getPlayerPosition: () => THREE.Vector3;
   getPlayerRotationY: () => number;
   isNearTeaTable: () => boolean;
@@ -61,39 +142,153 @@ export interface ShopCharactersHandles {
     mode: GameMode,
     guestId: string,
     reducedMotion: boolean,
+    isShopClosed?: boolean,
   ) => CharacterTickResult;
   dispose: () => void;
 }
 
-function clampToShopObstacles(x: number, z: number): {x: number; z: number} {
-  let nx = THREE.MathUtils.clamp(x, -4.82, 4.82);
-  let nz = THREE.MathUtils.clamp(z, -2.68, 4.35);
-
-  // Main Tea Counter AABB (x: -3.2..3.2, z: -1.17..1.28) + character radius padding 0.34
-  const cMinX = -3.54;
-  const cMaxX = 3.54;
-  const cMinZ = -1.52;
-  const cMaxZ = 1.64;
-
-  if (nx > cMinX && nx < cMaxX && nz > cMinZ && nz < cMaxZ) {
-    const dLeft = Math.abs(nx - cMinX);
-    const dRight = Math.abs(cMaxX - nx);
-    const dBack = Math.abs(nz - cMinZ);
-    const dFront = Math.abs(cMaxZ - nz);
+function resolveAABB(
+  nx: number,
+  nz: number,
+  minX: number,
+  maxX: number,
+  minZ: number,
+  maxZ: number,
+): {x: number; z: number} {
+  if (nx > minX && nx < maxX && nz > minZ && nz < maxZ) {
+    const dLeft = Math.abs(nx - minX);
+    const dRight = Math.abs(maxX - nx);
+    const dBack = Math.abs(nz - minZ);
+    const dFront = Math.abs(maxZ - nz);
     const minD = Math.min(dLeft, dRight, dBack, dFront);
-    if (minD === dFront) nz = cMaxZ;
-    else if (minD === dBack) nz = cMinZ;
-    else if (minD === dLeft) nx = cMinX;
-    else nx = cMaxX;
+    if (minD === dFront) nz = maxZ;
+    else if (minD === dBack) nz = minZ;
+    else if (minD === dLeft) nx = minX;
+    else nx = maxX;
+  }
+  return {x: nx, z: nz};
+}
+
+function clampToShopObstacles(
+  x: number,
+  z: number,
+  prevX: number,
+  prevZ: number,
+): {x: number; z: number} {
+  // Global outer bounds covering Tea Garden + Village Road & Plaza
+  let nx = THREE.MathUtils.clamp(x, -10.15, 31.45);
+  let nz = THREE.MathUtils.clamp(z, -10.15, 9.55);
+
+  const inDoorZ = nz >= -2.22 && nz <= -1.38;
+  const wasInside =
+    prevX > -5.35 && prevX < 5.35 && prevZ > -3.15 && prevZ < 4.92;
+  const wasInEastWall =
+    prevX >= 4.96 && prevX <= 5.74 && prevZ > -3.15 && prevZ < 4.92;
+
+  // 1. East Shop Wall (x = 5.35) with Open Doorway Gap (z: -2.22..-1.38)
+  if (!inDoorZ && prevZ > -3.20 && prevZ < 5.05 && nz > -3.20 && nz < 5.05) {
+    if (prevX <= 5.35 && nx > 4.98) {
+      nx = 4.98;
+    } else if (prevX > 5.35 && nx < 5.72) {
+      nx = 5.72;
+    }
+  }
+  if (wasInEastWall && nx > 4.96 && nx < 5.74) {
+    nz = THREE.MathUtils.clamp(nz, -2.18, -1.42);
   }
 
-  // Push outside circular furniture (Guest Chairs, Side Table, Washing Machine, Pedestal Fan)
+  // 2. North Shop Wall (z = -3.15)
+  if (prevX > -5.45 && prevX < 5.45 && nx > -5.45 && nx < 5.45) {
+    if (prevZ >= -3.15 && nz < -2.42) {
+      nz = -2.42;
+    } else if (prevZ < -3.15 && nz > -3.65) {
+      nz = -3.65;
+    }
+  }
+
+  // 3. West Shop Wall (x = -5.35)
+  if (prevZ > -3.20 && prevZ < 5.05 && nz > -3.20 && nz < 5.05) {
+    if (wasInside || prevX > -5.35) {
+      if (nx < -4.82) nx = -4.82;
+    } else if (prevX <= -5.35 && nx > -5.85) {
+      nx = -5.85;
+    }
+  }
+
+  // 4. Enclosed South Shop Wall (z = 4.92) — solid inside & outside, plus clearance for kitchen/credenza
+  if (prevX > -5.45 && prevX < 5.45 && nx > -5.45 && nx < 5.45) {
+    if (prevZ <= 4.92) {
+      if ((nx < -1.78 || nx > 2.22) && nz > 4.08) {
+        nz = 4.08;
+      } else if (nz > 4.32) {
+        nz = 4.32;
+      }
+    } else if (nz < 5.48) {
+      nz = 5.48;
+    }
+  }
+
+  // 5. East Bamboo Fence (x = 15.6) with Open Village Gate (z: -3.05..-0.55)
+  const inGateZ = nz >= -2.85 && nz <= -0.75;
+  if (!inGateZ) {
+    if (prevX <= 15.6 && nx > 15.05) {
+      nx = 15.05;
+    } else if (prevX > 15.6 && nx < 16.15) {
+      nx = 16.15;
+    }
+  }
+  if (prevX >= 15.05 && prevX <= 16.15 && nx > 15.05 && nx < 16.15) {
+    nz = THREE.MathUtils.clamp(nz, -2.82, -0.78);
+  }
+
+  // 6. Village Road & Plaza Perimeter Bounds (when east of bamboo fence)
+  if (nx > 15.2) {
+    if (nx < 19.8) {
+      nz = THREE.MathUtils.clamp(nz, -3.95, 0.35);
+    } else {
+      nz = THREE.MathUtils.clamp(nz, -7.85, 4.25);
+    }
+    nx = Math.min(nx, 31.45);
+  }
+
+  // 7. Main Tea Counter AABB (x: -3.2..3.2, z: -1.17..1.28) + character radius padding
+  let res = resolveAABB(nx, nz, -3.54, 3.54, -1.52, 1.64);
+  nx = res.x;
+  nz = res.z;
+
+  // 8. Three Village Specialty Shop Building AABBs
+  res = resolveAABB(nx, nz, 20.55, 25.85, -7.85, -4.55); // Vinyl & Turntable Shop
+  nx = res.x;
+  nz = res.z;
+  res = resolveAABB(nx, nz, 28.25, 31.55, -4.45, 0.85); // Electronics & Radio Shop
+  nx = res.x;
+  nz = res.z;
+  res = resolveAABB(nx, nz, 20.55, 25.85, 1.15, 4.45); // Tea Equipment Shop
+  nx = res.x;
+  nz = res.z;
+
+  // 9. Circular furniture, outdoor tea tables, lamps & landmark colliders
   const circles: [number, number, number][] = [
     [-1.55, -1.92, 0.62],
     [1.55, -1.96, 0.56],
     [2.42, -1.78, 0.52],
     [-4.52, -2.28, 0.72],
     [4.18, 0.65, 0.44],
+    [7.45, -0.35, 0.56], // East stone lantern (tōrō)
+    [9.45, 4.95, 0.56], // Pond stone lantern (tōrō)
+    [11.4, 0.55, 0.72], // East patio bench
+    [10.55, 0.55, 0.56], // East patio tea table
+    [0.45, 8.65, 0.72], // South garden bench
+    [0.45, 7.80, 0.56], // South garden tea table
+    [-9.25, 0.25, 0.72], // West trail bench
+    [-8.40, 0.25, 0.56], // West trail tea table
+    [11.9, 4.9, 2.38], // Lotus reflecting pond
+    [15.6, -3.12, 0.36], // Village gate north post
+    [15.6, -0.48, 0.36], // Village gate south post
+    [18.2, -3.5, 0.34], // Streetlamp
+    [18.2, -0.1, 0.34], // Streetlamp
+    [26.8, -5.2, 0.34], // Plaza lamp
+    [26.8, 1.6, 0.34], // Plaza lamp
   ];
   for (const [cx, cz, rad] of circles) {
     const dx = nx - cx;
@@ -106,12 +301,28 @@ function clampToShopObstacles(x: number, z: number): {x: number; z: number} {
     }
   }
 
-  nx = THREE.MathUtils.clamp(nx, -4.82, 4.82);
-  nz = THREE.MathUtils.clamp(nz, -2.68, 4.35);
+  nx = THREE.MathUtils.clamp(nx, -10.15, 31.45);
+  if (nx > 15.2) {
+    nz =
+      nx < 19.8
+        ? THREE.MathUtils.clamp(nz, -3.95, 0.35)
+        : THREE.MathUtils.clamp(nz, -7.85, 4.25);
+  } else {
+    nz = THREE.MathUtils.clamp(nz, -10.15, 9.55);
+  }
   return {x: nx, z: nz};
 }
 
+function checkIsOutdoors(pos: THREE.Vector3): boolean {
+  return pos.x > 5.38 || pos.x < -5.38 || pos.z < -3.22 || pos.z > 4.98;
+}
+
+function checkIsInVillage(pos: THREE.Vector3): boolean {
+  return pos.x > 15.6;
+}
+
 function checkNearTeaTable(pos: THREE.Vector3): boolean {
+  if (checkIsOutdoors(pos)) return false;
   const px = pos.x;
   const pz = pos.z;
   const inFrontBrewZone = Math.abs(px) <= 2.35 && pz >= 1.2 && pz <= 2.75;
@@ -870,17 +1081,84 @@ export function createShopCharactersSystem(
   // Collect all character procedural CanvasTextures for clean WebGL disposal
   const allCharacterTextures: THREE.Texture[] = [...teaArtisan.textures];
 
-  // Player walk state
+  // Player walk & sitting state
   let playerWalkSpeed = 0;
   let playerWalkPhase = 0;
   let isPlayerMoving = false;
   let firstPersonHidden = false;
+  let activeSeatId: string | null = null;
+  let guestOccupyingLeftChair = false;
 
   // Customer walk-in state machine
   let customerPhase: CustomerPhase = 'ENTERING';
   let waypointIdx = 1;
   let customerWalkPhase = 0;
   let customerDoorCrossedEmitted = false;
+
+  const findNearbySeat = (pos: THREE.Vector3): SeatInfo | null => {
+    let bestDef: SeatDef | null = null;
+    let bestDist = Infinity;
+    for (const def of SEAT_DEFS) {
+      const d = Math.hypot(pos.x - def.position.x, pos.z - def.position.z);
+      if (d <= def.radius && d < bestDist) {
+        bestDist = d;
+        bestDef = def;
+      }
+    }
+    if (!bestDef) return null;
+    return {
+      id: bestDef.id,
+      label: bestDef.label,
+      isGuestChair: bestDef.isGuestChair,
+      occupied: bestDef.isGuestChair && guestOccupyingLeftChair,
+    };
+  };
+
+  const findNearbyVillageShop = (pos: THREE.Vector3): VillageShopId | null => {
+    if (pos.x <= 15.6) return null;
+    let bestId: VillageShopId | null = null;
+    let bestDist = Infinity;
+    for (const spot of VILLAGE_SHOP_SPOTS) {
+      const d = Math.hypot(pos.x - spot.x, pos.z - spot.z);
+      if (d <= spot.radius && d < bestDist) {
+        bestDist = d;
+        bestId = spot.id;
+      }
+    }
+    return bestId;
+  };
+
+  const standUp = () => {
+    if (!activeSeatId) return;
+    const seat = SEAT_DEFS.find((s) => s.id === activeSeatId);
+    activeSeatId = null;
+    if (seat) {
+      playerContainer.position.set(seat.standPos.x, SHOP_FLOOR_Y, seat.standPos.y);
+    }
+  };
+
+  const toggleSit = (seatId?: string): boolean => {
+    if (activeSeatId && (!seatId || seatId === activeSeatId)) {
+      standUp();
+      return false;
+    }
+    const targetDef = seatId
+      ? SEAT_DEFS.find((s) => s.id === seatId)
+      : (() => {
+          const near = findNearbySeat(playerContainer.position);
+          return near ? SEAT_DEFS.find((s) => s.id === near.id) : undefined;
+        })();
+    if (!targetDef) return false;
+    if (targetDef.isGuestChair && guestOccupyingLeftChair) {
+      return false;
+    }
+    activeSeatId = targetDef.id;
+    isPlayerMoving = false;
+    playerWalkSpeed = 0;
+    playerContainer.position.copy(targetDef.position);
+    playerContainer.rotation.y = targetDef.rotY;
+    return true;
+  };
 
   const startCustomerWalkIn = (guestId: string) => {
     customerPhase = 'ENTERING';
@@ -898,6 +1176,9 @@ export function createShopCharactersSystem(
   const setFirstPersonHidden = (hidden: boolean) => {
     firstPersonHidden = hidden;
     playerContainer.visible = !hidden;
+    if (hidden && activeSeatId) {
+      standUp();
+    }
   };
 
   const setPlayerCharacter = (characterId: PlayerCharacterId) => {
@@ -910,11 +1191,37 @@ export function createShopCharactersSystem(
     inputY: number,
     cameraYaw: number,
     delta: number,
+    walkMode: WalkMode = 'free',
   ) => {
+    const isTargetLock = walkMode === 'target-lock';
     const mag = Math.hypot(inputX, inputY);
+    const sinY = Math.sin(cameraYaw);
+    const cosY = Math.cos(cameraYaw);
+    // Player mesh faces local +Z, so camera forward (-sinY, -cosY) corresponds to cameraYaw + PI
+    const cameraForwardAngle = cameraYaw + Math.PI;
+
+    const rotatePlayerToward = (angle: number, rate: number) => {
+      let diff = angle - playerContainer.rotation.y;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      playerContainer.rotation.y += diff * Math.min(1, delta * rate);
+    };
+
+    if (activeSeatId) {
+      if (mag < 0.08) {
+        isPlayerMoving = false;
+        playerWalkSpeed = 0;
+        return;
+      }
+      standUp();
+    }
+
     if (mag < 0.06) {
       isPlayerMoving = false;
       playerWalkSpeed = THREE.MathUtils.damp(playerWalkSpeed, 0, 10, delta);
+      if (isTargetLock) {
+        rotatePlayerToward(cameraForwardAngle, 14);
+      }
       return;
     }
 
@@ -922,28 +1229,28 @@ export function createShopCharactersSystem(
     const nx = inputX / mag;
     const ny = inputY / mag;
 
-    const sinY = Math.sin(cameraYaw);
-    const cosY = Math.cos(cameraYaw);
+    // Camera-relative movement: up walks straight along camera forward, right strafes along camera right
     const moveDirX = nx * cosY - ny * sinY;
     const moveDirZ = -nx * sinY - ny * cosY;
 
-    const speed = 2.45 * clampedMag;
-    const rawX = playerContainer.position.x + moveDirX * speed * delta;
-    const rawZ = playerContainer.position.z + moveDirZ * speed * delta;
-    const resolved = clampToShopObstacles(rawX, rawZ);
+    const speed = (isTargetLock ? 2.65 : 2.8) * clampedMag;
+    const prevX = playerContainer.position.x;
+    const prevZ = playerContainer.position.z;
+    const rawX = prevX + moveDirX * speed * delta;
+    const rawZ = prevZ + moveDirZ * speed * delta;
+    const resolved = clampToShopObstacles(rawX, rawZ, prevX, prevZ);
 
     playerContainer.position.x = resolved.x;
     playerContainer.position.z = resolved.z;
 
-    const targetAngle = Math.atan2(moveDirX, moveDirZ);
-    let angleDiff = targetAngle - playerContainer.rotation.y;
-    while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
-    while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
-    playerContainer.rotation.y += angleDiff * Math.min(1, delta * 12);
+    const targetAngle = isTargetLock
+      ? cameraForwardAngle
+      : Math.atan2(moveDirX, moveDirZ);
+    rotatePlayerToward(targetAngle, isTargetLock ? 15 : 12);
 
     isPlayerMoving = true;
     playerWalkSpeed = clampedMag;
-    playerWalkPhase += delta * 9.5 * clampedMag;
+    playerWalkPhase += delta * 7.8 * clampedMag;
   };
 
   const animate = (
@@ -954,11 +1261,26 @@ export function createShopCharactersSystem(
     mode: GameMode,
     guestId: string,
     reducedMotion: boolean,
+    isShopClosed = false,
   ): CharacterTickResult => {
-    const showGuest = mode === 'guest';
+    const showGuest = mode === 'guest' && !isShopClosed;
     guestsContainer.visible = showGuest;
 
+    guestOccupyingLeftChair = showGuest && customerPhase !== 'ENTERING';
+    if (guestOccupyingLeftChair && activeSeatId === 'chair-left') {
+      standUp();
+    }
+
     const activePlayer = playerModels[activePlayerId] ?? teaArtisan;
+    const isPlayerSeated = activeSeatId !== null;
+    if (isPlayerSeated) {
+      const sDef = SEAT_DEFS.find((s) => s.id === activeSeatId);
+      if (sDef) {
+        playerContainer.position.x = sDef.position.x;
+        playerContainer.position.z = sDef.position.z;
+        playerContainer.rotation.y = sDef.rotY;
+      }
+    }
 
     // 1. Update Active Seamless Player Character Pose
     if (!firstPersonHidden) {
@@ -969,22 +1291,21 @@ export function createShopCharactersSystem(
       }
 
       animateSeamlessHumanoid(activePlayer.bones, elapsed, delta, {
-        isMoving: isPlayerMoving,
+        isMoving: !isPlayerSeated && isPlayerMoving,
         walkPhase: playerWalkPhase,
-        walkSpeed: playerWalkSpeed,
+        walkSpeed: isPlayerSeated ? 0 : playerWalkSpeed,
         isPouring,
         step,
-        isSeated: false,
+        isSeated: isPlayerSeated,
         reducedMotion,
       });
 
-      const walkBounce =
-        isPlayerMoving && !reducedMotion
-          ? Math.abs(Math.sin(playerWalkPhase)) * 0.018 * playerWalkSpeed
-          : 0;
+      const targetPlayerY = isPlayerSeated
+        ? SHOP_FLOOR_Y + (reducedMotion ? 0 : Math.sin(elapsed * 1.4) * 0.005)
+        : SHOP_FLOOR_Y;
       playerContainer.position.y = THREE.MathUtils.lerp(
         playerContainer.position.y,
-        SHOP_FLOOR_Y + walkBounce,
+        targetPlayerY,
         Math.min(1, delta * 12),
       );
     }
@@ -1043,19 +1364,21 @@ export function createShopCharactersSystem(
           customerCrossedDoorNow = true;
         }
 
-        customerWalkPhase += delta * 8.2;
+        customerWalkPhase += delta * 6.4;
         animateSeamlessHumanoid(activeGuest.bones, elapsed, delta, {
           isMoving: true,
           walkPhase: customerWalkPhase,
-          walkSpeed: 0.9,
+          walkSpeed: 0.88,
           isPouring: false,
           step,
           isSeated: false,
           reducedMotion,
         });
-        guestsContainer.position.y =
-          SHOP_FLOOR_Y +
-          (reducedMotion ? 0 : Math.abs(Math.sin(customerWalkPhase)) * 0.015);
+        guestsContainer.position.y = THREE.MathUtils.lerp(
+          guestsContainer.position.y,
+          SHOP_FLOOR_Y,
+          Math.min(1, delta * 12),
+        );
       } else {
         guestsContainer.position.x = SEAT_LEFT_POS.x;
         guestsContainer.position.z = SEAT_LEFT_POS.z;
@@ -1087,6 +1410,11 @@ export function createShopCharactersSystem(
       playerPos: playerContainer.position,
       playerRotY: playerContainer.rotation.y,
       isNearTeaTable: checkNearTeaTable(playerContainer.position),
+      isOutdoors: checkIsOutdoors(playerContainer.position),
+      isInVillage: checkIsInVillage(playerContainer.position),
+      activeSeatId,
+      nearbySeat: findNearbySeat(playerContainer.position),
+      nearbyShopId: findNearbyVillageShop(playerContainer.position),
       customerPhase,
       customerCrossedDoorNow,
     };
@@ -1111,6 +1439,8 @@ export function createShopCharactersSystem(
     setFirstPersonHidden,
     setPlayerCharacter,
     movePlayer,
+    toggleSit,
+    standUp,
     getPlayerPosition: () => playerContainer.position,
     getPlayerRotationY: () => playerContainer.rotation.y,
     isNearTeaTable: () => checkNearTeaTable(playerContainer.position),

@@ -398,3 +398,105 @@ export function createTeaMenuBoardTexture(
   return {canvas, texture, redraw};
 }
 
+export function createKitchenTileTexture(
+  compact = false,
+  ultraCompact = false,
+): THREE.CanvasTexture {
+  const size = ultraCompact ? 128 : compact ? 256 : 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+
+  if (ctx) {
+    // Warm cream ceramic grout base
+    ctx.fillStyle = '#CEC5B3';
+    ctx.fillRect(0, 0, size, size);
+
+    const rows = 8;
+    const cols = 4;
+    const tileH = size / rows;
+    const tileW = size / cols;
+    const gap = Math.max(1.5, size * 0.008);
+
+    const shades = ['#F4EFE4', '#EFE9DC', '#F6F1E6', '#EAE3D4', '#F1EBDE'];
+    for (let r = 0; r < rows; r++) {
+      const offsetX = r % 2 === 1 ? tileW * 0.5 : 0;
+      for (let c = -1; c <= cols; c++) {
+        const tx = c * tileW + offsetX + gap;
+        const ty = r * tileH + gap;
+        const tw = tileW - gap * 2;
+        const th = tileH - gap * 2;
+        ctx.fillStyle = shades[(r * 3 + Math.abs(c)) % shades.length];
+        ctx.fillRect(tx, ty, tw, th);
+        // Subtle glazed top highlight
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
+        ctx.fillRect(tx, ty, tw, Math.max(1, th * 0.14));
+      }
+    }
+  }
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(3, 1.5);
+  texture.generateMipmaps = false;
+  texture.minFilter = THREE.LinearFilter;
+  texture.magFilter = THREE.LinearFilter;
+  texture.anisotropy = 1;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+export interface ShopSignCanvasHandle {
+  texture: THREE.CanvasTexture;
+  redraw: (isClosed: boolean) => void;
+}
+
+export function createShopSignTexture(): ShopSignCanvasHandle {
+  const w = 256;
+  const h = 160;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.wrapS = THREE.ClampToEdgeWrapping;
+  texture.wrapT = THREE.ClampToEdgeWrapping;
+  texture.generateMipmaps = false;
+  texture.minFilter = THREE.LinearFilter;
+  texture.magFilter = THREE.LinearFilter;
+  texture.anisotropy = 1;
+
+  const redraw = (isClosed: boolean) => {
+    if (!ctx) return;
+    ctx.fillStyle = isClosed ? '#5E2B24' : '#264E32';
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.strokeStyle = isClosed ? '#E2B484' : '#C89D54';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(10, 10, w - 20, h - 20);
+
+    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(18, 18, w - 36, h - 36);
+
+    ctx.fillStyle = '#FAF5E8';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '700 44px "Kanit", "Sarabun", sans-serif';
+    ctx.fillText(isClosed ? 'ปิดร้าน' : 'เปิดร้าน', w / 2, h / 2 - 12);
+
+    ctx.fillStyle = isClosed ? '#F2CEAB' : '#C9DEC6';
+    ctx.font = '600 18px "Kanit", "Sarabun", sans-serif';
+    ctx.fillText(isClosed ? 'CLOSED · พักผ่อน' : 'OPEN · ยินดีต้อนรับ', w / 2, h / 2 + 34);
+
+    texture.needsUpdate = true;
+  };
+
+  redraw(false);
+  return {texture, redraw};
+}

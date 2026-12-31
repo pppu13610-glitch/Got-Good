@@ -1,9 +1,9 @@
-import React from 'react';
+import React, {useMemo, useState} from 'react';
 import {AnimatePresence, motion} from 'motion/react';
-import {Lock, X} from 'lucide-react';
+import {Lock, Search, ShoppingBag, X} from 'lucide-react';
 import {isTeaUnlocked} from '../data/progression';
-import {getEquipmentInfo, TEAS} from '../data/teas';
-import {TeaCategory, TeaType} from '../types/tea';
+import {getEquipmentInfo, STARTER_TEA_ID, TEAS} from '../data/teas';
+import {EquipmentId, TeaCategory, TeaType} from '../types/tea';
 
 interface TeaSelectorModalProps {
   playerLevel: number;
@@ -11,6 +11,10 @@ interface TeaSelectorModalProps {
   categoryFilter: 'all' | TeaCategory;
   onCategoryChange: (cat: 'all' | TeaCategory) => void;
   recommendedTeaIds?: string[];
+  ownedEquipmentIds: EquipmentId[];
+  coins: number;
+  onRequestBuyEquipment: (equipmentId: EquipmentId) => void;
+  onOpenShop: () => void;
   onSelectAndStart: (tea: TeaType) => void;
   onClose: () => void;
 }
@@ -286,212 +290,301 @@ const MODAL_EASE = [0.16, 1, 0.3, 1] as const;
 interface TeaRecipeRowProps {
   tea: TeaType;
   unlocked: boolean;
+  hasEquipment: boolean;
+  equipmentName: string;
+  equipmentPrice: number;
   isSelected: boolean;
   isGuestMatch: boolean;
+  isStarter: boolean;
   onSelectAndStart: (tea: TeaType) => void;
+  onRequestBuyEquipment: (equipmentId: EquipmentId) => void;
 }
 
 const TeaRecipeRow: React.FC<TeaRecipeRowProps> = React.memo(
-  ({tea, unlocked, isSelected, isGuestMatch, onSelectAndStart}) => {
+  ({
+    tea,
+    unlocked,
+    hasEquipment,
+    equipmentName,
+    equipmentPrice,
+    isSelected,
+    isGuestMatch,
+    isStarter,
+    onSelectAndStart,
+    onRequestBuyEquipment,
+  }) => {
     const reward = getTeaRewardPreview(tea);
+    const needsEquip = unlocked && !hasEquipment;
+
     return (
       <motion.button
         type="button"
         disabled={!unlocked}
-        onClick={() => onSelectAndStart(tea)}
-        whileTap={unlocked ? {scale: 0.97} : {x: [0, -3, 3, 0]}}
-        transition={{duration: 0.14}}
+        onClick={() => {
+          if (needsEquip) {
+            onRequestBuyEquipment(tea.equipmentId);
+          } else {
+            onSelectAndStart(tea);
+          }
+        }}
+        whileTap={unlocked ? {scale: 0.98} : undefined}
+        transition={{duration: 0.12}}
         style={{
           contain: 'layout style paint',
           contentVisibility: 'auto',
-          containIntrinsicSize: 'auto 68px',
+          containIntrinsicSize: 'auto 50px',
         }}
-        className={`flex w-full items-center justify-between gap-2.5 rounded-xl border-[1.5px] px-3 py-2 text-left transition-colors ${
+        className={`flex w-full items-center gap-2 rounded-xl border px-2 py-1.5 text-left transition-colors ${
           !unlocked
-            ? 'border-[#DCD9CE] bg-[#F2EFE6] opacity-78 cursor-not-allowed'
-            : isSelected
-              ? 'border-[#4D9256] bg-[#F6FBF3] shadow-xs'
-              : 'border-[#C9DFBE] bg-white hover:border-[#6EA86F] hover:bg-[#F9FCF7]'
+            ? 'border-[#DCD9CE] bg-[#F2EFE6]/90 opacity-70 cursor-not-allowed'
+            : needsEquip
+              ? 'border-[#D5A35A]/60 bg-[#FFFDF7] hover:border-[#B87D2E]'
+              : isGuestMatch
+                ? 'border-[#2E6F40] bg-[#EFF6EE] hover:bg-[#E5F1E3]'
+                : isSelected
+                  ? 'border-[#4D9256] bg-[#F6FBF3]'
+                  : 'border-[#1F2823]/12 bg-white hover:border-[#6EA86F] hover:bg-[#F9FCF7]'
         }`}
       >
-        <div className="relative shrink-0">
+        <div className="relative flex h-8 w-8 shrink-0 items-center justify-center [&>svg]:h-8 [&>svg]:w-8">
           <TeaVesselIcon tea={tea} locked={!unlocked} />
           {!unlocked && (
-            <span className="absolute -bottom-0.5 -right-0.5 inline-flex h-4 w-4 items-center justify-center rounded-full bg-[#3A403B] text-white">
-              <Lock className="h-2.5 w-2.5" aria-hidden="true" />
+            <span className="absolute -bottom-0.5 -right-0.5 inline-flex h-3.5 w-3.5 items-center justify-center rounded-full bg-[#3A403B] text-white">
+              <Lock className="h-2 w-2" aria-hidden="true" />
             </span>
           )}
         </div>
 
         <div className="min-w-0 flex-1">
-          <p className="font-display text-xs sm:text-sm font-bold text-[#255F30] truncate">
-            {tea.name}
-          </p>
-          <p className="mt-0.5 text-[10.5px] sm:text-[11px] text-[#6B736A] truncate">
-            {unlocked
-              ? `${tea.idealTempLabel} · แช่ ${tea.idealSteepMin}–${tea.idealSteepMax} วิ · ${getEquipmentInfo(tea.equipmentId).name}`
-              : `ปลดล็อกที่ Lv.${tea.unlockLevel}`}
-          </p>
-          {unlocked && (
-            <p className="mt-0.5 text-[10px] text-[#4C5C4F] truncate">
-              วัตถุดิบ: {tea.baseIngredients.join(' · ')}
+          <div className="flex items-center gap-1 min-w-0">
+            <p className="font-display text-[12px] font-bold text-[#224E2B] truncate">
+              {tea.name}
             </p>
-          )}
-          <div className="mt-1 flex items-center gap-1.5">
-            {isGuestMatch ? (
-              <span className="inline-block rounded-full bg-[#2E6F40] px-2 py-0.5 text-[10px] font-semibold text-white">
-                แขกกำลังสั่ง
+            {isGuestMatch && (
+              <span className="shrink-0 rounded bg-[#2E6F40] px-1.5 py-0.5 text-[9px] font-semibold text-white leading-none">
+                แขกสั่ง
               </span>
-            ) : tea.unlockLevel >= 4 ? (
-              <span className="inline-block rounded-full bg-[#B95B24] px-2 py-0.5 text-[10px] font-semibold text-white">
-                สูตรพิเศษ Lv.{tea.unlockLevel}
-              </span>
-            ) : (
-              <span className="inline-block rounded-full bg-[#2B2E29] px-2 py-0.5 text-[10px] font-medium text-[#F3F1EC]">
-                {tea.categoryLabel}
+            )}
+            {isStarter && !isGuestMatch && (
+              <span className="shrink-0 rounded bg-[#E7F2E4] px-1.5 py-0.5 text-[9px] font-semibold text-[#2E6F40] leading-none">
+                ชาเริ่มต้น
               </span>
             )}
           </div>
+          <p className="text-[10px] text-[#646E66] truncate leading-tight">
+            {!unlocked
+              ? `Lv.${tea.unlockLevel}`
+              : needsEquip
+                ? `ต้องซื้อ: ${equipmentName}`
+                : isStarter
+                  ? `${tea.categoryLabel} · ไม่ต้องซื้ออุปกรณ์เพิ่ม`
+                  : `${tea.categoryLabel} · ${tea.idealTempLabel}`}
+          </p>
         </div>
 
-        <div className="text-right shrink-0 font-display">
-          <p className="text-xs sm:text-sm font-bold text-[#2E6B38] leading-tight">
-            +{reward.warmth} แต้ม
-          </p>
-          <p className="text-[11px] sm:text-xs font-bold text-[#2E6B38] leading-tight mt-0.5">
-            +{reward.xp} XP
-          </p>
-        </div>
+        {needsEquip ? (
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#9F6820] px-2 py-1 text-[10px] font-semibold text-white whitespace-nowrap">
+            <ShoppingBag className="h-2.5 w-2.5" aria-hidden="true" />
+            <span>{equipmentPrice}</span>
+          </span>
+        ) : (
+          <div className="shrink-0 text-right font-mono-num">
+            <span className="block text-[10.5px] font-bold text-[#2E6B38] leading-tight">
+              +{reward.warmth}
+            </span>
+            <span className="block text-[9px] font-medium text-[#5B685E] leading-tight">
+              +{reward.xp} XP
+            </span>
+          </div>
+        )}
       </motion.button>
     );
   },
 );
 
-export const TeaSelectorModal: React.FC<TeaSelectorModalProps> = React.memo(({
-  playerLevel,
-  selectedTeaId,
-  categoryFilter,
-  onCategoryChange,
-  recommendedTeaIds,
-  onSelectAndStart,
-  onClose,
-}) => {
-  const activeCat = CATEGORIES.find((c) => c.id === categoryFilter) ?? CATEGORIES[0];
-  const visibleTeas = React.useMemo(
-    () =>
-      categoryFilter === 'all'
-        ? TEAS
-        : TEAS.filter((tea) => tea.category === categoryFilter),
-    [categoryFilter],
-  );
+export const TeaSelectorModal: React.FC<TeaSelectorModalProps> = React.memo(
+  ({
+    playerLevel,
+    selectedTeaId,
+    categoryFilter,
+    onCategoryChange,
+    recommendedTeaIds,
+    ownedEquipmentIds,
+    coins,
+    onRequestBuyEquipment,
+    onOpenShop,
+    onSelectAndStart,
+    onClose,
+  }) => {
+    const [searchQuery, setSearchQuery] = useState('');
+    const activeCat =
+      CATEGORIES.find((c) => c.id === categoryFilter) ?? CATEGORIES[0];
 
-  return (
-    <motion.div
-      initial={{opacity: 0}}
-      animate={{opacity: 1}}
-      exit={{opacity: 0}}
-      transition={{duration: 0.16, ease: 'easeOut'}}
-      className="pointer-events-none fixed inset-0 z-40 flex items-center justify-center p-2 sm:p-3"
-    >
+    const ownedSet = useMemo(
+      () => new Set<EquipmentId>(ownedEquipmentIds),
+      [ownedEquipmentIds],
+    );
+
+    const visibleTeas = useMemo(() => {
+      const q = searchQuery.trim().toLowerCase();
+      const filtered = TEAS.filter((tea) => {
+        if (categoryFilter !== 'all' && tea.category !== categoryFilter) {
+          return false;
+        }
+        if (q) {
+          return (
+            tea.name.toLowerCase().includes(q) ||
+            tea.categoryLabel.toLowerCase().includes(q) ||
+            tea.id.toLowerCase().includes(q)
+          );
+        }
+        return true;
+      });
+      // Float guest-ordered tea to the very top for instant 1-tap brewing
+      return filtered.sort((a, b) => {
+        const aMatch = recommendedTeaIds?.includes(a.id) ? 1 : 0;
+        const bMatch = recommendedTeaIds?.includes(b.id) ? 1 : 0;
+        if (aMatch !== bMatch) return bMatch - aMatch;
+        const aUnlocked = isTeaUnlocked(a, playerLevel) ? 1 : 0;
+        const bUnlocked = isTeaUnlocked(b, playerLevel) ? 1 : 0;
+        if (aUnlocked !== bUnlocked) return bUnlocked - aUnlocked;
+        return 0;
+      });
+    }, [categoryFilter, searchQuery, recommendedTeaIds, playerLevel]);
+
+    return (
       <motion.div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="tea-selector-title"
-        initial={{opacity: 0, scale: 0.94, y: 16}}
-        animate={{opacity: 1, scale: 1, y: 0}}
-        exit={{opacity: 0, scale: 0.95, y: 12}}
-        transition={{duration: 0.22, ease: MODAL_EASE}}
-        className="pointer-events-auto flex w-full max-w-[365px] sm:max-w-[400px] max-h-[82dvh] flex-col rounded-2xl border-2 border-[#C5DCBA] bg-[#FDFCF7]/98 shadow-2xl overflow-hidden will-change-transform"
-        style={{contain: 'layout style paint'}}
+        initial={{opacity: 0}}
+        animate={{opacity: 1}}
+        exit={{opacity: 0}}
+        transition={{duration: 0.14, ease: 'easeOut'}}
+        className="pointer-events-none fixed inset-0 z-40 flex items-center justify-center p-2.5"
       >
-        {/* Header */}
-        <div className="flex shrink-0 items-center justify-between gap-2.5 px-3.5 pt-2.5 pb-1">
-          <AnimatePresence mode="wait">
-            <motion.h2
-              key={activeCat.id}
+        <motion.div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="tea-selector-title"
+          initial={{opacity: 0, scale: 0.95, y: 12}}
+          animate={{opacity: 1, scale: 1, y: 0}}
+          exit={{opacity: 0, scale: 0.96, y: 8}}
+          transition={{duration: 0.18, ease: MODAL_EASE}}
+          className="pointer-events-auto flex w-full max-w-[328px] sm:max-w-[348px] max-h-[76dvh] flex-col rounded-2xl border border-[#C5DCBA] bg-[#FDFCF7]/98 shadow-2xl overflow-hidden will-change-transform"
+          style={{contain: 'layout style paint'}}
+        >
+          {/* Minimal Header */}
+          <div className="flex shrink-0 items-center justify-between gap-2 px-3 pt-2.5 pb-1.5">
+            <h2
               id="tea-selector-title"
-              initial={{opacity: 0, x: -6}}
-              animate={{opacity: 1, x: 0}}
-              exit={{opacity: 0, x: 6}}
-              transition={{duration: 0.14, ease: MODAL_EASE}}
-              className="font-display text-base sm:text-lg font-bold text-[#2D6835]"
+              className="font-display text-sm sm:text-[15px] font-bold text-[#255C2E] truncate"
             >
               {activeCat.modalTitle}
-            </motion.h2>
-          </AnimatePresence>
+            </h2>
 
-          <motion.button
-            type="button"
-            onClick={onClose}
-            whileTap={{scale: 0.92}}
-            transition={{type: 'spring', stiffness: 420, damping: 26}}
-            aria-label="ซ่อนหน้าต่างเลือกชา"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#E6E4DD] text-[#2A312C] hover:bg-[#DAD7CE] shrink-0"
-          >
-            <X className="h-4 w-4 stroke-[2.5]" aria-hidden="true" />
-          </motion.button>
-        </div>
-
-        {/* Category Filter Strip with Sliding Pill */}
-        <div className="flex shrink-0 items-center gap-1 overflow-x-auto overflow-y-hidden border-b border-[#1F2823]/10 px-3 py-1.5 touch-pan-x">
-          {CATEGORIES.map((cat) => {
-            const active = categoryFilter === cat.id;
-            return (
-              <motion.button
-                key={cat.id}
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
                 type="button"
-                whileTap={{scale: 0.95}}
-                onClick={() => onCategoryChange(cat.id)}
-                className="relative min-h-[30px] rounded-lg px-2.5 py-0.5 text-[11px] font-medium whitespace-nowrap shrink-0"
+                onClick={onOpenShop}
+                className="inline-flex h-7 items-center gap-1 rounded-lg border border-[#B98532]/30 bg-[#FAF2E2] px-2 text-[10.5px] font-semibold text-[#7A5114] hover:bg-[#F3E5C8] whitespace-nowrap"
               >
-                {active && (
-                  <motion.span
-                    layoutId="tea-selector-category-pill"
-                    transition={{type: 'spring', stiffness: 440, damping: 32}}
-                    className="absolute inset-0 rounded-lg bg-[#2E6F40]"
-                  />
-                )}
-                <span
-                  className={`relative z-10 ${
-                    active ? 'text-white font-semibold' : 'text-[#4A534D]'
+                <ShoppingBag className="h-3 w-3 shrink-0" aria-hidden="true" />
+                <span>{coins}</span>
+              </button>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="ซ่อนหน้าต่างเลือกชา"
+                className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#E6E4DD] text-[#2A312C] hover:bg-[#DAD7CE]"
+              >
+                <X className="h-3.5 w-3.5 stroke-[2.5]" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+
+          {/* Compact Search Bar */}
+          <div className="shrink-0 px-3 pb-1.5">
+            <div className="relative flex items-center">
+              <Search
+                className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-[#6C766E]"
+                aria-hidden="true"
+              />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="ค้นหาชื่อชา..."
+                aria-label="ค้นหาชื่อชา"
+                className="h-8 w-full rounded-lg border border-[#1F2823]/14 bg-white pl-8 pr-7 text-[11.5px] text-[#1F2823] placeholder:text-[#7F8880] focus:border-[#2E6F40] focus:outline-none"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  aria-label="ล้างคำค้นหา"
+                  className="absolute right-2 text-[#6C766E] hover:text-[#1F2823]"
+                >
+                  <X className="h-3 w-3" aria-hidden="true" />
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Compact Category Strip */}
+          <div className="flex shrink-0 items-center gap-1 overflow-x-auto overflow-y-hidden border-b border-[#1F2823]/10 px-2.5 pb-1.5 touch-pan-x no-scrollbar">
+            {CATEGORIES.map((cat) => {
+              const active = categoryFilter === cat.id;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => onCategoryChange(cat.id)}
+                  className={`relative min-h-[26px] rounded-md px-2 py-0.5 text-[10.5px] font-medium whitespace-nowrap shrink-0 transition-colors ${
+                    active
+                      ? 'bg-[#2E6F40] text-white font-semibold'
+                      : 'text-[#4A534D] hover:bg-[#EAE6DC]/70'
                   }`}
                 >
                   {cat.label}
-                </span>
-              </motion.button>
-            );
-          })}
-        </div>
-
-        {/* Vertical Scrollable Recipe Cards */}
-        <div className="flex-1 min-h-0 overflow-y-auto px-3 pt-2 pb-3">
-          <motion.div
-            key={categoryFilter}
-            initial={{opacity: 0, y: 6}}
-            animate={{opacity: 1, y: 0}}
-            transition={{duration: 0.18, ease: MODAL_EASE}}
-            className="space-y-2 will-change-transform"
-          >
-            {visibleTeas.map((tea) => {
-              const unlocked = isTeaUnlocked(tea, playerLevel);
-              const isSelected = tea.id === selectedTeaId;
-              const isGuestMatch =
-                unlocked &&
-                Boolean(recommendedTeaIds && recommendedTeaIds.includes(tea.id));
-              return (
-                <TeaRecipeRow
-                  key={tea.id}
-                  tea={tea}
-                  unlocked={unlocked}
-                  isSelected={isSelected}
-                  isGuestMatch={isGuestMatch}
-                  onSelectAndStart={onSelectAndStart}
-                />
+                </button>
               );
             })}
-          </motion.div>
-        </div>
+          </div>
+
+          {/* Clean Compact Recipe List */}
+          <div className="flex-1 min-h-0 overflow-y-auto px-2.5 pt-1.5 pb-2.5 space-y-1.5">
+            {visibleTeas.length === 0 ? (
+              <p className="py-6 text-center text-xs text-[#6B746D]">
+                ไม่พบเมนูชาที่ค้นหา
+              </p>
+            ) : (
+              visibleTeas.map((tea) => {
+                const unlocked = isTeaUnlocked(tea, playerLevel);
+                const eqInfo = getEquipmentInfo(tea.equipmentId);
+                const isStarter = tea.id === STARTER_TEA_ID;
+                const hasEquipment = isStarter || ownedSet.has(tea.equipmentId);
+                const isSelected = tea.id === selectedTeaId;
+                const isGuestMatch =
+                  unlocked &&
+                  Boolean(recommendedTeaIds && recommendedTeaIds.includes(tea.id));
+                return (
+                  <TeaRecipeRow
+                    key={tea.id}
+                    tea={tea}
+                    unlocked={unlocked}
+                    hasEquipment={hasEquipment}
+                    equipmentName={eqInfo.name}
+                    equipmentPrice={eqInfo.price}
+                    isSelected={isSelected}
+                    isGuestMatch={isGuestMatch}
+                    isStarter={isStarter}
+                    onSelectAndStart={onSelectAndStart}
+                    onRequestBuyEquipment={onRequestBuyEquipment}
+                  />
+                );
+              })
+            )}
+          </div>
+        </motion.div>
       </motion.div>
-    </motion.div>
-  );
-});
+    );
+  },
+);

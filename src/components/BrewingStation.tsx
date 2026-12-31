@@ -1,17 +1,27 @@
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {AnimatePresence, motion} from 'motion/react';
 import {
+  Armchair,
   ArrowLeft,
   Bell,
   Check,
   ChevronDown,
   ChevronUp,
   Coffee,
+  Coins,
+  Crosshair,
+  Disc3,
+  DoorClosed,
+  DoorOpen,
   Droplets,
   Footprints,
   Moon,
+  Radio,
   RefreshCw,
+  ShoppingBag,
   Sparkles,
+  Store,
+  Trees,
 } from 'lucide-react';
 import {createRandomGuestOrder} from '../data/guests';
 import {
@@ -22,6 +32,7 @@ import {
   isTeaUnlocked,
 } from '../data/progression';
 import {
+  canBrewTeaWithEquipment,
   getEquipmentInfo,
   getStrengthLabel,
   TEAS,
@@ -32,27 +43,49 @@ import {
   BrewResult,
   BrewStep,
   CustomerPhase,
+  EquipmentId,
+  EquipmentInfo,
   GameMode,
   GameSettings,
   GuestOrder,
   JournalRecord,
+  MusicTrackId,
   PlayerMoveInput,
   TeaCategory,
   TeaType,
   ToppingId,
   WaterTemp,
 } from '../types/tea';
-import {soundEngine} from '../utils/soundEngine';
+import {SeatInfo, VillageShopId} from '../three/shopCharacters';
+import {RadioAdState, soundEngine} from '../utils/soundEngine';
+import {EquipmentShopModal} from './EquipmentShopModal';
 import {TeaScene3D} from './TeaScene3D';
-import {TeaSelectorModal} from './TeaSelectorModal';
+import {TeaSelectorModal, TeaVesselIcon} from './TeaSelectorModal';
 
 interface BrewingStationProps {
   playerXp: number;
   playerLevel: number;
+  totalCups?: number;
+  warmthPoints?: number;
+  coins?: number;
+  ownedEquipmentIds?: EquipmentId[];
+  onBuyEquipment?: (item: EquipmentInfo) => void;
+  hasRadio?: boolean;
+  hasRecordPlayer?: boolean;
+  hasVinylPack?: boolean;
+  ownedVinylTrackIds?: MusicTrackId[];
+  onBuyRadio?: () => void;
+  onBuyRecordPlayer?: () => void;
+  onBuyVinylPack?: () => void;
+  onOpenVinylShop?: () => void;
+  onOpenTurntable?: () => void;
+  onOpenVinylVillageShop?: () => void;
+  onOpenElectronicsVillageShop?: () => void;
   mode: GameMode;
   onModeChange: (mode: GameMode) => void;
   settings: GameSettings;
   onOpenTeaMenu?: () => void;
+  onOpenRadio?: () => void;
   onActiveOrderChange?: (info: {teaId: string; guestName: string} | null) => void;
   quickBrewRequest?: {tea: TeaType; requestKey: number} | null;
   onGuestVisited: (guestId: string) => void;
@@ -69,10 +102,27 @@ const MAX_STEEP_DISPLAY = 8;
 export const BrewingStation: React.FC<BrewingStationProps> = ({
   playerXp,
   playerLevel,
+  totalCups = 0,
+  warmthPoints = 0,
+  coins = 60,
+  ownedEquipmentIds = [],
+  onBuyEquipment,
+  hasRadio = false,
+  hasRecordPlayer = false,
+  hasVinylPack = false,
+  ownedVinylTrackIds = [],
+  onBuyRadio,
+  onBuyRecordPlayer,
+  onBuyVinylPack,
+  onOpenVinylShop,
+  onOpenTurntable,
+  onOpenVinylVillageShop,
+  onOpenElectronicsVillageShop,
   mode,
   onModeChange,
   settings,
   onOpenTeaMenu,
+  onOpenRadio,
   onActiveOrderChange,
   quickBrewRequest,
   onGuestVisited,
@@ -80,6 +130,9 @@ export const BrewingStation: React.FC<BrewingStationProps> = ({
 }) => {
   const [step, setStep] = useState<BrewStep>('EXPLORE_SHOP');
   const [selectorOpen, setSelectorOpen] = useState<boolean>(false);
+  const [shopOpen, setShopOpen] = useState<boolean>(false);
+  const [highlightedEquipmentId, setHighlightedEquipmentId] =
+    useState<EquipmentId | null>(null);
   const [categoryFilter, setCategoryFilter] = useState<'all' | TeaCategory>(
     'all',
   );
@@ -91,23 +144,68 @@ export const BrewingStation: React.FC<BrewingStationProps> = ({
   const [toppings, setToppings] = useState<ToppingId[]>([]);
   const [dockCollapsed, setDockCollapsed] = useState<boolean>(false);
   const [guestOrder, setGuestOrder] = useState<GuestOrder>(() =>
-    createRandomGuestOrder(playerLevel, undefined, settings.timeOfDay),
+    createRandomGuestOrder(
+      playerLevel,
+      undefined,
+      settings.timeOfDay,
+      ownedEquipmentIds,
+    ),
   );
   const [customerSequenceKey, setCustomerSequenceKey] = useState<number>(1);
   const [customerPhase, setCustomerPhase] = useState<CustomerPhase>('ENTERING');
   const [arrivalAlertVisible, setArrivalAlertVisible] = useState<boolean>(false);
   const [isNearTeaTable, setIsNearTeaTable] = useState<boolean>(false);
+  const [isOutdoors, setIsOutdoors] = useState<boolean>(false);
+  const [isInVillage, setIsInVillage] = useState<boolean>(false);
+  const [seatState, setSeatState] = useState<{
+    activeSeatId: string | null;
+    nearbySeat: SeatInfo | null;
+  }>({activeSeatId: null, nearbySeat: null});
+  const [nearbyVillageShop, setNearbyVillageShop] =
+    useState<VillageShopId | null>(null);
+  const [isShopClosed, setIsShopClosed] = useState<boolean>(false);
+  const [closedOverlayOpen, setClosedOverlayOpen] = useState<boolean>(false);
+  const [radioAdState, setRadioAdState] = useState<RadioAdState>(() =>
+    soundEngine.getRadioAdState(),
+  );
   const [portraitFailed, setPortraitFailed] = useState<Record<string, boolean>>(
     {},
   );
+  useEffect(() => {
+    return soundEngine.subscribeRadioAdState(setRadioAdState);
+  }, []);
   const [brewResult, setBrewResult] = useState<BrewResult | null>(null);
 
   // Free-walking movement state (ref avoids React re-render per frame)
   const playerMoveRef = useRef<PlayerMoveInput>({x: 0, y: 0});
+  const sitActionRef = useRef<((seatId?: string) => boolean) | null>(null);
   const pressedKeysRef = useRef<Set<string>>(new Set());
   const joystickBaseRef = useRef<HTMLDivElement | null>(null);
   const joystickKnobRef = useRef<HTMLDivElement | null>(null);
   const joystickPointerIdRef = useRef<number | null>(null);
+
+  const handleVillageShopOpen = useCallback(
+    (shopId: VillageShopId) => {
+      soundEngine.unlock();
+      soundEngine.playTap();
+      if (shopId === 'vinyl') {
+        if (onOpenVinylVillageShop) onOpenVinylVillageShop();
+        else onOpenVinylShop?.();
+      } else if (shopId === 'electronics') {
+        onOpenElectronicsVillageShop?.();
+      } else {
+        setHighlightedEquipmentId(null);
+        setShopOpen(true);
+      }
+    },
+    [onOpenElectronicsVillageShop, onOpenVinylShop, onOpenVinylVillageShop],
+  );
+
+  const handleToggleSit = useCallback(() => {
+    soundEngine.unlock();
+    soundEngine.playTap();
+    sitActionRef.current?.();
+  }, []);
 
   const sweetSpotChimedRef = useRef(false);
   const pourIntervalRef = useRef<number | null>(null);
@@ -124,32 +222,58 @@ export const BrewingStation: React.FC<BrewingStationProps> = ({
   const orderedTeaId = useMemo(() => {
     const primaryId = guestOrder.preferredTeaIds?.[0];
     const match = primaryId ? TEAS.find((t) => t.id === primaryId) : undefined;
-    if (match && isTeaUnlocked(match, playerLevel)) {
+    if (
+      match &&
+      isTeaUnlocked(match, playerLevel) &&
+      canBrewTeaWithEquipment(match, ownedEquipmentIds)
+    ) {
       return match.id;
     }
-    return unlockedTeas[0]?.id ?? TEAS[0].id;
-  }, [guestOrder.preferredTeaIds, playerLevel, unlockedTeas]);
+    return (
+      unlockedTeas.find((t) =>
+        canBrewTeaWithEquipment(t, ownedEquipmentIds),
+      )?.id ?? TEAS[0].id
+    );
+  }, [guestOrder.preferredTeaIds, playerLevel, unlockedTeas, ownedEquipmentIds]);
 
   const recommendedTeaIds = useMemo(() => {
     if (mode !== 'guest') return undefined;
     return [orderedTeaId];
   }, [mode, orderedTeaId]);
 
-  // Safeguard if save progress resets below the currently displayed tea/order level
+  // Safeguard if save progress resets or ordered tea lacks owned equipment
   useEffect(() => {
     const orderedTeaObj = guestOrder.preferredTeaIds?.[0]
       ? TEAS.find((t) => t.id === guestOrder.preferredTeaIds![0])
       : undefined;
-    if (!orderedTeaObj || !isTeaUnlocked(orderedTeaObj, playerLevel)) {
+    if (
+      !orderedTeaObj ||
+      !isTeaUnlocked(orderedTeaObj, playerLevel) ||
+      !canBrewTeaWithEquipment(orderedTeaObj, ownedEquipmentIds)
+    ) {
       setGuestOrder((prev) =>
-        createRandomGuestOrder(playerLevel, prev.guest.id, settings.timeOfDay),
+        createRandomGuestOrder(
+          playerLevel,
+          prev.guest.id,
+          settings.timeOfDay,
+          ownedEquipmentIds,
+        ),
       );
     }
-    if (!isTeaUnlocked(selectedTea, playerLevel)) {
+    if (
+      !isTeaUnlocked(selectedTea, playerLevel) ||
+      !canBrewTeaWithEquipment(selectedTea, ownedEquipmentIds)
+    ) {
       setSelectedTea(TEAS[0]);
       setWaterTemp(TEAS[0].idealTemp);
     }
-  }, [guestOrder.preferredTeaIds, playerLevel, selectedTea, settings.timeOfDay]);
+  }, [
+    guestOrder.preferredTeaIds,
+    playerLevel,
+    selectedTea,
+    settings.timeOfDay,
+    ownedEquipmentIds,
+  ]);
 
   // Synchronize guest shift compatibility when timeOfDay changes
   useEffect(() => {
@@ -161,11 +285,22 @@ export const BrewingStation: React.FC<BrewingStationProps> = ({
     if (incompatible) {
       setCustomerPhase('ENTERING');
       setGuestOrder((prev) =>
-        createRandomGuestOrder(playerLevel, prev.guest.id, settings.timeOfDay),
+        createRandomGuestOrder(
+          playerLevel,
+          prev.guest.id,
+          settings.timeOfDay,
+          ownedEquipmentIds,
+        ),
       );
       setCustomerSequenceKey((k) => k + 1);
     }
-  }, [settings.timeOfDay, mode, playerLevel, guestOrder.guest.shiftPreference]);
+  }, [
+    settings.timeOfDay,
+    mode,
+    playerLevel,
+    guestOrder.guest.shiftPreference,
+    ownedEquipmentIds,
+  ]);
 
   // Keep parent App synchronized with current single ordered tea for Menu Board highlighting
   useEffect(() => {
@@ -195,6 +330,12 @@ export const BrewingStation: React.FC<BrewingStationProps> = ({
     lastHandledQuickBrewKeyRef.current = quickBrewRequest.requestKey;
     const tea = quickBrewRequest.tea;
     if (!isTeaUnlocked(tea, playerLevel)) return;
+    if (!canBrewTeaWithEquipment(tea, ownedEquipmentIds)) {
+      soundEngine.playTap();
+      setHighlightedEquipmentId(tea.equipmentId);
+      setShopOpen(true);
+      return;
+    }
 
     if (pourIntervalRef.current) window.clearInterval(pourIntervalRef.current);
     if (steepIntervalRef.current) window.clearInterval(steepIntervalRef.current);
@@ -210,7 +351,7 @@ export const BrewingStation: React.FC<BrewingStationProps> = ({
     setWaterTemp(tea.idealTemp);
     setSelectorOpen(false);
     setStep('POUR_WATER');
-  }, [quickBrewRequest, playerLevel]);
+  }, [quickBrewRequest, playerLevel, ownedEquipmentIds]);
 
   // Explicit single unlocked ordered menu item shown cleanly in Customer Order card
   const orderedMenuSummary = useMemo(() => {
@@ -229,6 +370,7 @@ export const BrewingStation: React.FC<BrewingStationProps> = ({
           : 'ร้อนหรือเย็นก็ได้';
 
     return {
+      orderedTea,
       teaName: orderedTea.name,
       toppingNames: orderedToppings,
       tempLabel,
@@ -440,6 +582,12 @@ export const BrewingStation: React.FC<BrewingStationProps> = ({
         soundEngine.playTap();
         return;
       }
+      if (!canBrewTeaWithEquipment(tea, ownedEquipmentIds)) {
+        soundEngine.playTap();
+        setHighlightedEquipmentId(tea.equipmentId);
+        setShopOpen(true);
+        return;
+      }
       soundEngine.unlock();
       soundEngine.playLeafDrop();
       setSelectedTea(tea);
@@ -447,8 +595,20 @@ export const BrewingStation: React.FC<BrewingStationProps> = ({
       setSelectorOpen(false);
       setStep('POUR_WATER');
     },
-    [playerLevel],
+    [playerLevel, ownedEquipmentIds],
   );
+
+  const handleRequestBuyEquipment = useCallback((equipmentId: EquipmentId) => {
+    soundEngine.playTap();
+    setHighlightedEquipmentId(equipmentId);
+    setShopOpen(true);
+  }, []);
+
+  const handleOpenEquipmentShop = useCallback(() => {
+    soundEngine.playTap();
+    setHighlightedEquipmentId(null);
+    setShopOpen(true);
+  }, []);
 
   const handlePourWater = useCallback(() => {
     if (isPouring || step !== 'POUR_WATER') return;
@@ -623,7 +783,12 @@ export const BrewingStation: React.FC<BrewingStationProps> = ({
       const nextLvl = getLevelFromXp(playerXp);
       setCustomerPhase('ENTERING');
       setGuestOrder((prev) =>
-        createRandomGuestOrder(nextLvl, prev.guest.id, settings.timeOfDay),
+        createRandomGuestOrder(
+          nextLvl,
+          prev.guest.id,
+          settings.timeOfDay,
+          ownedEquipmentIds,
+        ),
       );
       setCustomerSequenceKey((k) => k + 1);
     }
@@ -633,9 +798,52 @@ export const BrewingStation: React.FC<BrewingStationProps> = ({
     soundEngine.playTap();
     setCustomerPhase('ENTERING');
     setGuestOrder((prev) =>
-      createRandomGuestOrder(playerLevel, prev.guest.id, settings.timeOfDay),
+      createRandomGuestOrder(
+        playerLevel,
+        prev.guest.id,
+        settings.timeOfDay,
+        ownedEquipmentIds,
+      ),
     );
     setCustomerSequenceKey((k) => k + 1);
+  };
+
+  const handleCloseShop = () => {
+    soundEngine.unlock();
+    soundEngine.playTap();
+    if (pourIntervalRef.current) {
+      window.clearInterval(pourIntervalRef.current);
+      pourIntervalRef.current = null;
+    }
+    if (steepIntervalRef.current) {
+      window.clearInterval(steepIntervalRef.current);
+      steepIntervalRef.current = null;
+    }
+    setIsPouring(false);
+    setSelectorOpen(false);
+    setArrivalAlertVisible(false);
+    setIsShopClosed(true);
+    setClosedOverlayOpen(true);
+    setStep('EXPLORE_SHOP');
+  };
+
+  const handleReopenShop = () => {
+    soundEngine.unlock();
+    soundEngine.playServeChime();
+    setIsShopClosed(false);
+    setClosedOverlayOpen(false);
+    if (mode === 'guest') {
+      setCustomerPhase('ENTERING');
+      setGuestOrder((prev) =>
+        createRandomGuestOrder(
+          playerLevel,
+          prev.guest.id,
+          settings.timeOfDay,
+          ownedEquipmentIds,
+        ),
+      );
+      setCustomerSequenceKey((k) => k + 1);
+    }
   };
 
   const strengthLabel = getStrengthLabel(selectedTea, steepSeconds);
@@ -678,30 +886,44 @@ export const BrewingStation: React.FC<BrewingStationProps> = ({
           toppings={toppings}
           isPouring={isPouring}
           settings={settings}
+          isShopClosed={isShopClosed}
+          ownedEquipmentIds={ownedEquipmentIds}
+          hasRadio={hasRadio}
+          hasRecordPlayer={hasRecordPlayer}
+          ownedVinylTrackIds={ownedVinylTrackIds}
           playerMoveRef={playerMoveRef}
+          sitActionRef={sitActionRef}
           onProximityChange={setIsNearTeaTable}
+          onOutdoorChange={setIsOutdoors}
+          onVillageChange={setIsInVillage}
+          onSeatStateChange={setSeatState}
+          onNearVillageShopChange={setNearbyVillageShop}
+          onVillageShopClick={handleVillageShopOpen}
           onBrewAtTableClick={handleOpenBrewingFromTable}
           onCustomerEnteredDoor={handleCustomerEnteredDoor}
           onCustomerPhaseChange={setCustomerPhase}
           onKettleClick={handlePourWater}
           onVesselClick={handleFinishSteep}
           onMenuBoardClick={onOpenTeaMenu}
+          onRadioClick={onOpenRadio}
+          onTurntableClick={onOpenTurntable}
         />
       </div>
 
       {/* Simple Customer Arrival Notification Banner */}
       <AnimatePresence>
-        {mode === 'guest' && arrivalAlertVisible && (
+        {!isShopClosed && mode === 'guest' && arrivalAlertVisible && (
           <motion.div
             key="guest-arrival-toast"
-            initial={{opacity: 0, y: -14, scale: 0.94}}
-            animate={{opacity: 1, y: 0, scale: 1}}
-            exit={{opacity: 0, y: -12, scale: 0.95}}
+            initial={{opacity: 0, x: 16, scale: 0.94}}
+            animate={{opacity: 1, x: 0, scale: 1}}
+            exit={{opacity: 0, x: 14, scale: 0.95}}
             transition={{type: 'spring', stiffness: 400, damping: 28}}
-            className="pointer-events-none fixed inset-x-0 top-3 z-30 flex justify-center px-4"
+            style={{right: 'max(0.75rem, env(safe-area-inset-right))'}}
+            className="pointer-events-none fixed top-[3.75rem] sm:top-[4.5rem] z-30 flex justify-end"
           >
-            <div className="inline-flex items-center gap-2 rounded-2xl border border-[#2E6F40]/35 bg-[#FAF9F6] px-4 py-2 text-xs sm:text-sm font-bold text-[#1F2823] shadow-lg">
-              <Bell className="h-4 w-4 text-[#2E6F40]" aria-hidden="true" />
+            <div className="inline-flex items-center gap-2 rounded-2xl border border-[#2E6F40]/35 bg-[#FAF9F6] px-3.5 py-2 text-xs sm:text-sm font-bold text-[#1F2823] shadow-lg whitespace-nowrap">
+              <Bell className="h-4 w-4 text-[#2E6F40] shrink-0" aria-hidden="true" />
               <span>มีลูกค้าเข้ามาในร้าน</span>
             </div>
           </motion.div>
@@ -710,11 +932,11 @@ export const BrewingStation: React.FC<BrewingStationProps> = ({
 
       {/* Top Landscape HUD Bar */}
       <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-2 p-2 sm:p-3.5 pr-16 safe-px">
-        {/* Top-Left: Compact Level + Mode + Guest Directory Button + Customer Ordered Menu Card */}
-        <div className="pointer-events-auto flex flex-col items-start gap-1 max-w-[330px] sm:max-w-[360px]">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <div className="flex w-fit items-center gap-1.5 rounded-xl border border-[#1F2823]/12 bg-[#FAF9F6]/94 px-2 py-1 shadow-xs">
-              <div className="min-w-0">
+        {/* Top-Left: Compact Level + Mode + Close Shop Button + Customer Ordered Menu Card */}
+        <div className="pointer-events-auto flex flex-col items-start gap-1 max-w-[calc(100vw-74px)]">
+          <div className="flex flex-nowrap items-center gap-1.5 w-fit max-w-full overflow-x-auto no-scrollbar">
+            <div className="flex w-fit shrink-0 items-center gap-1.5 rounded-xl border border-[#1F2823]/12 bg-[#FAF9F6]/96 px-2 py-1 shadow-xs">
+              <div className="shrink-0">
                 <div className="flex items-baseline gap-1">
                   <span className="font-display text-[11px] sm:text-xs font-semibold text-[#1F2823] whitespace-nowrap">
                     Lv.{xpInfo.level}
@@ -728,7 +950,7 @@ export const BrewingStation: React.FC<BrewingStationProps> = ({
                       : 'MAX'}
                   </span>
                 </div>
-                <div className="mt-0.5 h-1 w-14 sm:w-20 overflow-hidden rounded-full bg-[#1F2823]/12">
+                <div className="mt-0.5 h-1 w-12 sm:w-16 overflow-hidden rounded-full bg-[#1F2823]/12">
                   <motion.div
                     className="h-full w-full origin-left rounded-full bg-[#2E6F40]"
                     animate={{scaleX: Math.max(0.02, xpInfo.progressRatio)}}
@@ -737,7 +959,7 @@ export const BrewingStation: React.FC<BrewingStationProps> = ({
                 </div>
               </div>
 
-              <div className="flex items-center gap-0.5 rounded-lg bg-[#EAE6DC] p-0.5">
+              <div className="flex shrink-0 items-center gap-0.5 rounded-lg bg-[#EAE6DC] p-0.5">
                 {(
                   [
                     {id: 'guest', label: 'รับรองแขก'},
@@ -752,12 +974,12 @@ export const BrewingStation: React.FC<BrewingStationProps> = ({
                       soundEngine.unlock();
                       soundEngine.playTap();
                       onModeChange(m.id);
-                      if (m.id === 'guest') {
+                      if (m.id === 'guest' && !isShopClosed) {
                         setCustomerPhase('ENTERING');
                         setCustomerSequenceKey((k) => k + 1);
                       }
                     }}
-                    className="relative min-h-[32px] sm:min-h-[34px] rounded-md px-2 text-[11px] font-medium whitespace-nowrap shrink-0"
+                    className="relative min-h-[30px] sm:min-h-[32px] rounded-md px-2 text-[10.5px] sm:text-[11px] font-medium whitespace-nowrap shrink-0"
                   >
                     {mode === m.id && (
                       <motion.span
@@ -777,18 +999,138 @@ export const BrewingStation: React.FC<BrewingStationProps> = ({
                 ))}
               </div>
             </div>
+
+            {/* Close / Reopen Shop Toggle Button */}
+            <motion.button
+              type="button"
+              whileTap={{scale: 0.94}}
+              onClick={isShopClosed ? handleReopenShop : handleCloseShop}
+              className={`inline-flex shrink-0 min-h-[38px] items-center gap-1 rounded-xl border px-2.5 text-[11px] font-semibold shadow-xs whitespace-nowrap transition-colors ${
+                isShopClosed
+                  ? 'border-[#2E6F40]/35 bg-[#2E6F40] text-white hover:bg-[#245732]'
+                  : 'border-[#8C4539]/25 bg-[#FAF9F6]/96 text-[#6B3128] hover:bg-[#F5EBE7]'
+              }`}
+            >
+              {isShopClosed ? (
+                <>
+                  <DoorOpen className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>เปิดร้าน</span>
+                </>
+              ) : (
+                <>
+                  <DoorClosed className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>ปิดร้าน</span>
+                </>
+              )}
+            </motion.button>
+
+            {/* Equipment Shop Button + Coin Counter */}
+            <motion.button
+              type="button"
+              whileTap={{scale: 0.94}}
+              onClick={handleOpenEquipmentShop}
+              aria-label="เปิดร้านอุปกรณ์ชงชา"
+              className="inline-flex shrink-0 min-h-[38px] items-center gap-1 rounded-xl border border-[#B98532]/32 bg-[#FAF2E2]/96 px-2.5 text-[11px] font-semibold text-[#7A5114] shadow-xs whitespace-nowrap hover:bg-[#F3E5C8]"
+            >
+              <ShoppingBag className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span className="hidden sm:inline">อุปกรณ์</span>
+              <span className="inline-flex items-center gap-0.5 font-mono-num text-[10.5px]">
+                <Coins className="h-3 w-3 shrink-0 text-[#B87D22]" aria-hidden="true" />
+                {coins}
+              </span>
+            </motion.button>
+
+            {/* Compact Radio Trigger Button (only shown after purchasing Radio) */}
+            {hasRadio && onOpenRadio && (
+              <motion.button
+                type="button"
+                whileTap={{scale: 0.94}}
+                onClick={() => {
+                  soundEngine.unlock();
+                  soundEngine.playTap();
+                  onOpenRadio();
+                }}
+                title="เปิดวิทยุประจำเรือนชา"
+                aria-label="เปิดวิทยุประจำเรือนชา"
+                className={`inline-flex shrink-0 min-h-[38px] items-center gap-1 rounded-xl border px-2.5 text-[11px] font-semibold shadow-xs whitespace-nowrap transition-colors ${
+                  radioAdState.activeAd
+                    ? 'border-[#C9822B]/70 bg-[#FFF4DC] text-[#6B3E0A] hover:bg-[#FCEAC2]'
+                    : settings.musicTrack !== 'none'
+                      ? 'border-[#C8A66A]/60 bg-[#FAF6EC]/96 text-[#2B241E] hover:bg-[#F2EADA]'
+                      : 'border-[#1F2823]/15 bg-[#FAF9F6]/96 text-[#5A655D] hover:bg-white'
+                }`}
+              >
+                <Radio
+                  className={`h-3.5 w-3.5 shrink-0 ${
+                    radioAdState.activeAd
+                      ? 'text-[#C9822B]'
+                      : settings.musicTrack !== 'none'
+                        ? 'text-[#2E6F40]'
+                        : 'text-[#6A736C]'
+                  }`}
+                  aria-hidden="true"
+                />
+                <span className="hidden sm:inline">
+                  {radioAdState.activeAd ? 'โฆษณา' : 'วิทยุ'}
+                </span>
+              </motion.button>
+            )}
+
+            {/* Compact Turntable Trigger Button (only shown after purchasing Record Player) */}
+            {hasRecordPlayer && onOpenTurntable && (
+              <motion.button
+                type="button"
+                whileTap={{scale: 0.94}}
+                onClick={() => {
+                  soundEngine.unlock();
+                  soundEngine.playTap();
+                  onOpenTurntable();
+                }}
+                title="เปิดเครื่องเล่นแผ่นเสียง"
+                aria-label="เปิดเครื่องเล่นแผ่นเสียง"
+                className={`inline-flex shrink-0 min-h-[38px] items-center gap-1 rounded-xl border px-2.5 text-[11px] font-semibold shadow-xs whitespace-nowrap transition-colors ${
+                  settings.musicTrack !== 'none' &&
+                  ownedVinylTrackIds.includes(settings.musicTrack)
+                    ? 'border-[#B8925A]/70 bg-[#FAF6EC]/96 text-[#231D18] hover:bg-[#F2EADA]'
+                    : 'border-[#1F2823]/15 bg-[#FAF9F6]/96 text-[#5A655D] hover:bg-white'
+                }`}
+              >
+                <Disc3
+                  className={`h-3.5 w-3.5 shrink-0 ${
+                    settings.musicTrack !== 'none' &&
+                    ownedVinylTrackIds.includes(settings.musicTrack)
+                      ? 'text-[#2E6F40]'
+                      : 'text-[#6A736C]'
+                  }`}
+                  aria-hidden="true"
+                />
+                <span className="hidden sm:inline">แผ่นเสียง</span>
+              </motion.button>
+            )}
+
+            {/* Outdoor / Village Zone Badge */}
+            {isOutdoors && (
+              <span className="inline-flex shrink-0 min-h-[34px] items-center gap-1 rounded-xl border border-[#2E6F40]/25 bg-[#EFF6EE]/96 px-2.5 text-[10.5px] font-semibold text-[#235831] shadow-xs whitespace-nowrap">
+                {isInVillage ? (
+                  <Store className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                ) : (
+                  <Trees className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                )}
+                <span>{isInVillage ? 'หมู่บ้านร้านค้า' : 'สวนด้านนอก'}</span>
+              </span>
+            )}
           </div>
 
-          {/* Customer Ordered Menu Card (compact, bounded, non-overflowing) */}
+          {/* Customer Ordered Menu Card (compact, bounded, solid bg for smooth Mali GPU performance) */}
           <AnimatePresence mode="wait">
-            {mode === 'guest' && customerPhase !== 'ENTERING' && (
+            {!isShopClosed && mode === 'guest' && customerPhase !== 'ENTERING' && (
               <motion.div
                 key={`${guestOrder.guest.id}-${guestOrder.requestText}-${brewResult?.guestReply ?? 'idle'}`}
                 initial={{opacity: 0, x: -16, scale: 0.96}}
                 animate={{opacity: 1, x: 0, scale: 1}}
                 exit={{opacity: 0, x: 12, scale: 0.96}}
                 transition={{type: 'spring', stiffness: 360, damping: 28}}
-                className="flex w-[260px] sm:w-[290px] max-w-[calc(100vw-110px)] flex-col gap-1.5 overflow-hidden rounded-xl border border-[#1F2823]/14 bg-[#FAF9F6]/96 p-2 shadow-sm backdrop-blur-xs"
+                className="flex w-[260px] sm:w-[290px] max-w-[calc(100vw-110px)] flex-col gap-1.5 overflow-hidden rounded-xl border border-[#1F2823]/14 bg-[#FAF9F6]/96 p-2 shadow-sm"
               >
                 <div className="flex items-start gap-2">
                   <div
@@ -849,21 +1191,26 @@ export const BrewingStation: React.FC<BrewingStationProps> = ({
                   </div>
                 </div>
 
-                {/* Bounded Single-Tea Ordered Menu Capsule (guaranteed never to print outside border) */}
-                <div className="rounded-lg border border-[#2E6F40]/18 bg-[#EFF6EE] p-1.5 text-[10px] leading-tight space-y-0.5 overflow-hidden">
-                  <div className="flex items-center justify-between gap-1">
-                    <span className="font-bold text-[#235831] truncate">
-                      สั่ง: {orderedMenuSummary.teaName}
-                    </span>
-                    <span className="text-[9.5px] font-semibold text-[#386644] shrink-0">
-                      {orderedMenuSummary.tempLabel}
-                    </span>
+                {/* Bounded Single-Tea Ordered Menu Capsule with compact tea photo (same frame size) */}
+                <div className="flex items-center gap-1.5 rounded-lg border border-[#2E6F40]/18 bg-[#EFF6EE] p-1.5 text-[10px] leading-tight overflow-hidden">
+                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-[#2E6F40]/15 bg-white/90 [&>svg]:h-6 [&>svg]:w-6">
+                    <TeaVesselIcon tea={orderedMenuSummary.orderedTea} />
                   </div>
-                  {orderedMenuSummary.toppingNames.length > 0 && (
-                    <div className="text-[9.5px] text-[#455D4A] break-words [word-break:break-word] line-clamp-2">
-                      เพิ่ม: {orderedMenuSummary.toppingNames.join(', ')}
+                  <div className="min-w-0 flex-1 space-y-0.5 overflow-hidden">
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="font-bold text-[#235831] truncate">
+                        สั่ง: {orderedMenuSummary.teaName}
+                      </span>
+                      <span className="text-[9.5px] font-semibold text-[#386644] shrink-0">
+                        {orderedMenuSummary.tempLabel}
+                      </span>
                     </div>
-                  )}
+                    {orderedMenuSummary.toppingNames.length > 0 && (
+                      <div className="text-[9.5px] text-[#455D4A] truncate">
+                        เพิ่ม: {orderedMenuSummary.toppingNames.join(', ')}
+                      </div>
+                    )}
+                  </div>
                 </div>
               </motion.div>
             )}
@@ -899,34 +1246,217 @@ export const BrewingStation: React.FC<BrewingStationProps> = ({
                   className="pointer-events-none absolute h-14 w-14 sm:h-16 sm:w-16 rounded-full border-2 border-white bg-[#2E6F40] shadow-md"
                 />
               </div>
-              <span className="rounded-lg bg-[#FAF9F6]/88 px-2 py-0.5 text-[10px] font-medium text-[#39423C] shadow-2xs">
-                เดินในร้าน (WASD)
+              <span className="inline-flex items-center gap-1 rounded-lg bg-[#FAF9F6]/92 px-2 py-0.5 text-[10px] font-medium text-[#39423C] shadow-2xs whitespace-nowrap">
+                {settings.walkMode === 'target-lock' && (
+                  <Crosshair className="h-2.5 w-2.5 text-[#2E6F40] shrink-0" aria-hidden="true" />
+                )}
+                <span>
+                  {settings.walkMode === 'target-lock'
+                    ? 'ล็อคเป้า 360° (WASD)'
+                    : isInVillage
+                      ? 'สำรวจหมู่บ้าน (WASD)'
+                      : isOutdoors
+                        ? 'สำรวจสวนด้านนอก (WASD)'
+                        : 'เดินในร้าน (WASD)'}
+                </span>
               </span>
             </motion.div>
 
-            {/* Bottom-Center Subtle Hint */}
-            {!isNearTeaTable && (
-              <motion.div
-                key="walk-hint"
-                initial={{opacity: 0, y: 8}}
-                animate={{opacity: 1, y: 0}}
-                exit={{opacity: 0, y: 8}}
-                className="pointer-events-none fixed inset-x-0 bottom-4 z-10 flex justify-center px-4 safe-pb"
-              >
-                <div className="inline-flex items-center gap-1.5 rounded-xl border border-[#1F2823]/12 bg-[#FAF9F6]/92 px-3.5 py-2 text-xs font-medium text-[#27312B] shadow-sm">
-                  <Footprints
-                    className="h-3.5 w-3.5 text-[#2E6F40]"
-                    aria-hidden="true"
-                  />
-                  <span>เดินไปที่โต๊ะชงชาเพื่อกดปุ่มทำชา</span>
-                </div>
-              </motion.div>
+            {/* Bottom-Center Contextual Action Button (Sit / Stand / Enter Village Shop / Hint) */}
+            {!closedOverlayOpen && (
+              <AnimatePresence mode="wait">
+                {seatState.activeSeatId ? (
+                  <motion.div
+                    key="action-stand"
+                    initial={{opacity: 0, y: 10, scale: 0.95}}
+                    animate={{opacity: 1, y: 0, scale: 1}}
+                    exit={{opacity: 0, y: 8, scale: 0.95}}
+                    className="fixed inset-x-0 bottom-4 z-20 flex justify-center px-4 safe-pb pointer-events-none"
+                  >
+                    <motion.button
+                      type="button"
+                      whileTap={{scale: 0.94}}
+                      onClick={handleToggleSit}
+                      className="pointer-events-auto inline-flex min-h-[46px] items-center gap-2 rounded-2xl border-2 border-[#E3D5BA] bg-[#2C3A32] px-5 py-2.5 text-sm font-bold text-[#FAF9F6] shadow-xl hover:bg-[#1F2A24] whitespace-nowrap"
+                    >
+                      <Footprints className="h-4 w-4 text-[#A7D397] shrink-0" aria-hidden="true" />
+                      <span>ลุกขึ้น</span>
+                    </motion.button>
+                  </motion.div>
+                ) : nearbyVillageShop ? (
+                  <motion.div
+                    key={`action-shop-${nearbyVillageShop}`}
+                    initial={{opacity: 0, y: 10, scale: 0.95}}
+                    animate={{opacity: 1, y: 0, scale: 1}}
+                    exit={{opacity: 0, y: 8, scale: 0.95}}
+                    className="fixed inset-x-0 bottom-4 z-20 flex justify-center px-4 safe-pb pointer-events-none"
+                  >
+                    <motion.button
+                      type="button"
+                      whileTap={{scale: 0.94}}
+                      onClick={() => handleVillageShopOpen(nearbyVillageShop)}
+                      className={`pointer-events-auto inline-flex min-h-[46px] items-center gap-2 rounded-2xl border-2 px-5 py-2.5 text-xs sm:text-sm font-bold text-white shadow-xl whitespace-nowrap ${
+                        nearbyVillageShop === 'vinyl'
+                          ? 'border-[#E6C582] bg-[#6B3A3A] hover:bg-[#572D2D]'
+                          : nearbyVillageShop === 'electronics'
+                            ? 'border-[#9EC5E0] bg-[#2D4D66] hover:bg-[#223B4F]'
+                            : 'border-[#C5DCBA] bg-[#2E6F40] hover:bg-[#245732]'
+                      }`}
+                    >
+                      {nearbyVillageShop === 'vinyl' ? (
+                        <Disc3 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      ) : nearbyVillageShop === 'electronics' ? (
+                        <Radio className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      ) : (
+                        <ShoppingBag className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      )}
+                      <span>
+                        {nearbyVillageShop === 'vinyl'
+                          ? 'เข้าร้านแผ่นเสียง & เครื่องเล่น'
+                          : nearbyVillageShop === 'electronics'
+                            ? 'เข้าร้านเครื่องใช้ไฟฟ้า (วิทยุ)'
+                            : 'เข้าร้านอุปกรณ์ทำชา'}
+                      </span>
+                    </motion.button>
+                  </motion.div>
+                ) : seatState.nearbySeat ? (
+                  <motion.div
+                    key={`action-seat-${seatState.nearbySeat.id}-${seatState.nearbySeat.occupied ? 'busy' : 'free'}`}
+                    initial={{opacity: 0, y: 10, scale: 0.95}}
+                    animate={{opacity: 1, y: 0, scale: 1}}
+                    exit={{opacity: 0, y: 8, scale: 0.95}}
+                    className="fixed inset-x-0 bottom-4 z-20 flex justify-center px-4 safe-pb pointer-events-none"
+                  >
+                    {seatState.nearbySeat.occupied ? (
+                      <div className="inline-flex min-h-[42px] items-center gap-2 rounded-2xl border border-[#8E7A61]/35 bg-[#F4EEE2]/96 px-4 py-2 text-xs sm:text-sm font-semibold text-[#6B5A46] shadow-md whitespace-nowrap">
+                        <Armchair className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        <span>มีลูกค้านั่งอยู่</span>
+                      </div>
+                    ) : (
+                      <motion.button
+                        type="button"
+                        whileTap={{scale: 0.94}}
+                        onClick={handleToggleSit}
+                        className="pointer-events-auto inline-flex min-h-[46px] items-center gap-2 rounded-2xl border-2 border-[#D4C3A3] bg-[#5C452D] px-5 py-2.5 text-xs sm:text-sm font-bold text-[#FAF9F6] shadow-xl hover:bg-[#493622] whitespace-nowrap"
+                      >
+                        <Armchair className="h-4 w-4 text-[#F3D8A8] shrink-0" aria-hidden="true" />
+                        <span>นั่งพัก · {seatState.nearbySeat.label}</span>
+                      </motion.button>
+                    )}
+                  </motion.div>
+                ) : !isNearTeaTable ? (
+                  <motion.div
+                    key={isInVillage ? 'walk-hint-village' : isOutdoors ? 'walk-hint-out' : 'walk-hint-in'}
+                    initial={{opacity: 0, y: 8}}
+                    animate={{opacity: 1, y: 0}}
+                    exit={{opacity: 0, y: 8}}
+                    className="pointer-events-none fixed inset-x-0 bottom-4 z-10 flex justify-center px-4 safe-pb"
+                  >
+                    <div className="inline-flex items-center gap-1.5 rounded-xl border border-[#1F2823]/12 bg-[#FAF9F6]/94 px-3.5 py-2 text-[11px] sm:text-xs font-medium text-[#27312B] shadow-sm whitespace-nowrap">
+                      {isInVillage ? (
+                        <Store className="h-3.5 w-3.5 text-[#2E6F40] shrink-0" aria-hidden="true" />
+                      ) : isOutdoors ? (
+                        <Trees className="h-3.5 w-3.5 text-[#2E6F40] shrink-0" aria-hidden="true" />
+                      ) : (
+                        <Footprints className="h-3.5 w-3.5 text-[#2E6F40] shrink-0" aria-hidden="true" />
+                      )}
+                      <span>
+                        {isInVillage
+                          ? 'เดินไปหน้าร้านเพื่อเข้าร้าน หรือกลับเข้าประตูสู่เรือนชา'
+                          : isOutdoors
+                            ? 'ออกประตูรั้วไปหมู่บ้านร้านค้า หรือเดินนั่งโต๊ะในสวนได้'
+                            : isShopClosed
+                              ? 'ร้านปิดอยู่ · นั่งพักหรือออกประตูไปสวนและหมู่บ้านได้'
+                              : 'เดินชงชาที่โต๊ะ นั่งเก้าอี้ว่าง หรือออกประตูไปสวนและหมู่บ้าน'}
+                      </span>
+                    </div>
+                  </motion.div>
+                ) : null}
+              </AnimatePresence>
             )}
           </>
         )}
       </AnimatePresence>
 
-      {/* STEP 1 (FIRST-PERSON AT TABLE): Floating Recipe Selector Card */}
+      {/* Cozy Closed Shop Summary Modal */}
+      <AnimatePresence>
+        {isShopClosed && closedOverlayOpen && (
+          <motion.div
+            key="closed-shop-modal"
+            initial={{opacity: 0}}
+            animate={{opacity: 1}}
+            exit={{opacity: 0}}
+            className="fixed inset-0 z-30 flex items-center justify-center bg-[#18201B]/45 p-4"
+          >
+            <motion.div
+              initial={{opacity: 0, scale: 0.94, y: 12}}
+              animate={{opacity: 1, scale: 1, y: 0}}
+              exit={{opacity: 0, scale: 0.94, y: 12}}
+              transition={{type: 'spring', stiffness: 360, damping: 28}}
+              className="w-full max-w-[340px] rounded-2xl border border-[#C89D54]/35 bg-[#FAF9F6] p-4 shadow-2xl text-[#1F2823]"
+            >
+              <div className="flex items-center gap-2.5 border-b border-[#1F2823]/10 pb-2.5">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#5E2B24] text-[#FAF5E8] shrink-0">
+                  <DoorClosed className="h-5 w-5" aria-hidden="true" />
+                </div>
+                <div className="min-w-0">
+                  <h2 className="font-display text-sm sm:text-base font-bold text-[#1F2823]">
+                    ปิดร้านแล้ว · พักผ่อนตามสบาย
+                  </h2>
+                  <p className="text-[11px] text-[#5A655D]">
+                    ป้ายหน้าร้านเปลี่ยนเป็นปิดร้านและหยุดรับลูกค้าชั่วคราว
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+                <div className="rounded-xl border border-[#1F2823]/10 bg-white px-2 py-2">
+                  <div className="font-mono-num text-base font-bold text-[#2E6F40]">
+                    {totalCups}
+                  </div>
+                  <div className="text-[10px] text-[#5A655D]">ถ้วยที่ชง</div>
+                </div>
+                <div className="rounded-xl border border-[#1F2823]/10 bg-white px-2 py-2">
+                  <div className="font-mono-num text-base font-bold text-[#B87424]">
+                    {warmthPoints}
+                  </div>
+                  <div className="text-[10px] text-[#5A655D]">ความอบอุ่น</div>
+                </div>
+                <div className="rounded-xl border border-[#1F2823]/10 bg-white px-2 py-2">
+                  <div className="font-mono-num text-base font-bold text-[#1F2823]">
+                    Lv.{xpInfo.level}
+                  </div>
+                  <div className="text-[10px] text-[#5A655D]">ระดับร้าน</div>
+                </div>
+              </div>
+
+              <div className="mt-3.5 flex flex-col gap-2">
+                <button
+                  type="button"
+                  onClick={handleReopenShop}
+                  className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl bg-[#2E6F40] px-4 text-sm font-bold text-white shadow-sm hover:bg-[#245732] active:scale-[0.98]"
+                >
+                  <DoorOpen className="h-4 w-4" aria-hidden="true" />
+                  <span>เปิดร้านอีกครั้ง</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundEngine.playTap();
+                    setClosedOverlayOpen(false);
+                  }}
+                  className="inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-xl border border-[#1F2823]/15 bg-white px-4 text-xs font-semibold text-[#1F2823] hover:bg-[#EFECE4] active:scale-[0.98]"
+                >
+                  <Trees className="h-3.5 w-3.5 text-[#2E6F40]" aria-hidden="true" />
+                  <span>เดินสำรวจร้าน / สวนด้านนอก</span>
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* STEP 1 (FIRST-PERSON AT TABLE): Compact Minimal Recipe Selector */}
       <AnimatePresence>
         {step === 'SELECT_TEA' && selectorOpen && (
           <TeaSelectorModal
@@ -939,10 +1469,41 @@ export const BrewingStation: React.FC<BrewingStationProps> = ({
               setCategoryFilter(cat);
             }}
             recommendedTeaIds={recommendedTeaIds}
+            ownedEquipmentIds={ownedEquipmentIds}
+            coins={coins}
+            onRequestBuyEquipment={handleRequestBuyEquipment}
+            onOpenShop={handleOpenEquipmentShop}
             onSelectAndStart={handleSelectAndStartTea}
             onClose={() => {
               soundEngine.playTap();
               setSelectorOpen(false);
+            }}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* Equipment Shop Modal (buy every tea-making tool old & new) */}
+      <AnimatePresence>
+        {shopOpen && (
+          <EquipmentShopModal
+            key="equipment-shop-modal"
+            coins={coins}
+            ownedEquipmentIds={ownedEquipmentIds}
+            highlightedEquipmentId={highlightedEquipmentId}
+            hasRadio={hasRadio}
+            hasRecordPlayer={hasRecordPlayer}
+            hasVinylPack={hasVinylPack}
+            onBuyEquipment={(item) => {
+              soundEngine.playServeChime();
+              onBuyEquipment?.(item);
+            }}
+            onBuyRadio={onBuyRadio}
+            onBuyRecordPlayer={onBuyRecordPlayer}
+            onBuyVinylPack={onBuyVinylPack}
+            onOpenVinylShop={onOpenVinylShop}
+            onClose={() => {
+              soundEngine.playTap();
+              setShopOpen(false);
             }}
           />
         )}

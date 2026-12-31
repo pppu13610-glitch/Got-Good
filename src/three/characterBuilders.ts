@@ -15,6 +15,7 @@ import {
   buildHairRibbonSkinnedMesh,
   buildLoftedSkinnedMesh,
   buildMultiMaterialLoftedSkinnedMesh,
+  buildPleatedSkirtSkinnedMesh,
   buildSculptedHeadSkinnedMesh,
   buildSculptedThumbSkinnedMesh,
   buildTaperedCurveSkinnedMesh,
@@ -59,7 +60,7 @@ function buildSeamlessArm(
   const elbowBone = side === -1 ? BONE.L_ELBOW : BONE.R_ELBOW;
   const wristBone = side === -1 ? BONE.L_WRIST : BONE.R_WRIST;
 
-  const sBulk = bulkySleeve ? 1.28 : 1.0;
+  const sBulk = bulkySleeve ? 1.11 : 1.0;
   const wristPos: [number, number, number] = [side * 0.268 * s, 0.798 * s, 0.036 * s];
 
   const wristBoundary: LoftRing = {
@@ -93,19 +94,19 @@ function buildSeamlessArm(
   if (sleeveEndsAtElbow) {
     const cuffBoundary: LoftRing = {
       center: [side * 0.240 * s, 0.928 * s, 0.020 * s],
-      rx: 0.039 * s,
-      rz: 0.039 * s,
+      rx: 0.037 * s,
+      rz: 0.037 * s,
       squareness: 0.18,
       weights: [elbowBone, 0.92, shoulderBone, 0.08],
       v: 1.0,
     };
     const sleeveRings: LoftRing[] = [
-      {center: [side * 0.095 * s, 1.235 * s, 0], rx: 0.052 * s, rz: 0.052 * s, squareness: 0.18, weights: [BONE.CHEST, 0.78, shoulderBone, 0.22], v: 0},
-      {center: [side * 0.148 * s, 1.228 * s, 0.003 * s], rx: 0.052 * s * sBulk, rz: 0.052 * s * sBulk, squareness: 0.18, weights: [BONE.CHEST, 0.26, shoulderBone, 0.74], v: 0.22},
-      {center: [side * 0.194 * s, 1.118 * s, 0.007 * s], rx: 0.047 * s * sBulk, rz: 0.047 * s * sBulk, squareness: 0.18, weights: [shoulderBone, 0.90, elbowBone, 0.10], v: 0.54},
-      {center: [side * 0.224 * s, 0.995 * s, 0.013 * s], rx: 0.044 * s * sBulk, rz: 0.044 * s * sBulk, squareness: 0.18, weights: [shoulderBone, 0.42, elbowBone, 0.58], v: 0.76},
+      {center: [side * 0.095 * s, 1.235 * s, 0], rx: 0.049 * s, rz: 0.049 * s, squareness: 0.18, weights: [BONE.CHEST, 0.78, shoulderBone, 0.22], v: 0},
+      {center: [side * 0.148 * s, 1.228 * s, 0.003 * s], rx: 0.049 * s * sBulk, rz: 0.049 * s * sBulk, squareness: 0.18, weights: [BONE.CHEST, 0.26, shoulderBone, 0.74], v: 0.22},
+      {center: [side * 0.194 * s, 1.118 * s, 0.007 * s], rx: 0.044 * s * sBulk, rz: 0.044 * s * sBulk, squareness: 0.18, weights: [shoulderBone, 0.90, elbowBone, 0.10], v: 0.54},
+      {center: [side * 0.224 * s, 0.995 * s, 0.013 * s], rx: 0.041 * s * sBulk, rz: 0.041 * s * sBulk, squareness: 0.18, weights: [shoulderBone, 0.42, elbowBone, 0.58], v: 0.76},
       // Tailored rolled sleeve cuff just above elbow crease
-      {center: [side * 0.236 * s, 0.946 * s, 0.018 * s], rx: 0.046 * s * sBulk, rz: 0.046 * s * sBulk, squareness: 0.18, weights: [elbowBone, 0.88, shoulderBone, 0.12], v: 0.91},
+      {center: [side * 0.236 * s, 0.946 * s, 0.018 * s], rx: 0.043 * s * sBulk, rz: 0.043 * s * sBulk, squareness: 0.18, weights: [elbowBone, 0.88, shoulderBone, 0.12], v: 0.91},
       cuffBoundary,
     ];
 
@@ -155,12 +156,12 @@ function buildSeamlessArm(
 
   // Full sleeve down to tailored cuff -> seamless hand + opposable thumb
   const sleeveRings: LoftRing[] = [
-    {center: [side * 0.095 * s, 1.235 * s, 0], rx: 0.052 * s, rz: 0.052 * s, squareness: 0.18, weights: [BONE.CHEST, 0.78, shoulderBone, 0.22], v: 0},
-    {center: [side * 0.148 * s, 1.228 * s, 0.003 * s], rx: 0.050 * s * sBulk, rz: 0.050 * s * sBulk, squareness: 0.18, weights: [BONE.CHEST, 0.26, shoulderBone, 0.74], v: 0.18},
-    {center: [side * 0.194 * s, 1.118 * s, 0.007 * s], rx: 0.045 * s * sBulk, rz: 0.045 * s * sBulk, squareness: 0.18, weights: [shoulderBone, 0.90, elbowBone, 0.10], v: 0.42},
-    {center: [side * 0.224 * s, 0.995 * s, 0.013 * s], rx: 0.042 * s * sBulk, rz: 0.042 * s * sBulk, squareness: 0.18, weights: [shoulderBone, 0.42, elbowBone, 0.58], v: 0.62},
-    {center: [side * 0.250 * s, 0.880 * s, 0.024 * s], rx: 0.039 * s * sBulk, rz: 0.039 * s * sBulk, squareness: 0.18, weights: [elbowBone, 0.76, wristBone, 0.24], v: 0.82},
-    {center: [side * 0.264 * s, 0.818 * s, 0.032 * s], rx: 0.036 * s * sBulk, rz: 0.034 * s * sBulk, squareness: 0.18, weights: [elbowBone, 0.35, wristBone, 0.65], v: 0.94},
+    {center: [side * 0.095 * s, 1.235 * s, 0], rx: 0.049 * s, rz: 0.049 * s, squareness: 0.18, weights: [BONE.CHEST, 0.78, shoulderBone, 0.22], v: 0},
+    {center: [side * 0.148 * s, 1.228 * s, 0.003 * s], rx: 0.046 * s * sBulk, rz: 0.046 * s * sBulk, squareness: 0.18, weights: [BONE.CHEST, 0.26, shoulderBone, 0.74], v: 0.18},
+    {center: [side * 0.194 * s, 1.118 * s, 0.007 * s], rx: 0.041 * s * sBulk, rz: 0.041 * s * sBulk, squareness: 0.18, weights: [shoulderBone, 0.90, elbowBone, 0.10], v: 0.42},
+    {center: [side * 0.224 * s, 0.995 * s, 0.013 * s], rx: 0.038 * s * sBulk, rz: 0.038 * s * sBulk, squareness: 0.18, weights: [shoulderBone, 0.42, elbowBone, 0.58], v: 0.62},
+    {center: [side * 0.250 * s, 0.880 * s, 0.024 * s], rx: 0.035 * s * sBulk, rz: 0.035 * s * sBulk, squareness: 0.18, weights: [elbowBone, 0.76, wristBone, 0.24], v: 0.82},
+    {center: [side * 0.264 * s, 0.818 * s, 0.032 * s], rx: 0.033 * s * sBulk, rz: 0.031 * s * sBulk, squareness: 0.18, weights: [elbowBone, 0.35, wristBone, 0.65], v: 0.94},
     wristBoundary,
   ];
 
@@ -277,20 +278,20 @@ function buildSeamlessLegAndShoe(
     ];
   }
 
-  // Full trousers continuously down to sculpted ankle cuff -> two-tone shoe + outsole
+  // Full slim-tailored trousers continuously down to sculpted ankle cuff -> two-tone shoe + outsole
   const trousersBoundary: LoftRing = {
     center: [x, 0.112 * s, 0.004 * s],
-    rx: 0.048 * s,
-    rz: 0.050 * s,
+    rx: 0.044 * s,
+    rz: 0.046 * s,
     squareness: 0.16,
     weights: [kneeBone, 0.28, ankleBone, 0.72],
     v: 1.0,
   };
   const legRings: LoftRing[] = [
-    {center: [x, 0.82 * s, 0], rx: 0.080 * s * thighWidth, rz: 0.082 * s * thighWidth, squareness: 0.18, weights: [BONE.HIPS, 0.70, hipBone, 0.30], v: 0},
-    {center: [x, 0.64 * s, 0.004 * s], rx: 0.072 * s * thighWidth, rz: 0.074 * s * thighWidth, squareness: 0.18, weights: [hipBone, 0.94, BONE.HIPS, 0.06], v: 0.28},
-    {center: [x, 0.46 * s, 0.008 * s], rx: 0.060 * s, rz: 0.062 * s, squareness: 0.18, weights: [hipBone, 0.55, kneeBone, 0.45], v: 0.55},
-    {center: [x, 0.29 * s, 0.004 * s], rx: 0.056 * s, rz: 0.059 * s, squareness: 0.16, backScale: 1.06, weights: [kneeBone, 0.92, hipBone, 0.08], v: 0.78},
+    {center: [x, 0.82 * s, 0], rx: 0.077 * s * thighWidth, rz: 0.079 * s * thighWidth, squareness: 0.18, weights: [BONE.HIPS, 0.70, hipBone, 0.30], v: 0},
+    {center: [x, 0.64 * s, 0.004 * s], rx: 0.068 * s * thighWidth, rz: 0.070 * s * thighWidth, squareness: 0.18, weights: [hipBone, 0.94, BONE.HIPS, 0.06], v: 0.28},
+    {center: [x, 0.46 * s, 0.008 * s], rx: 0.055 * s, rz: 0.057 * s, squareness: 0.18, weights: [hipBone, 0.55, kneeBone, 0.45], v: 0.55},
+    {center: [x, 0.29 * s, 0.004 * s], rx: 0.051 * s, rz: 0.054 * s, squareness: 0.16, backScale: 1.06, weights: [kneeBone, 0.92, hipBone, 0.08], v: 0.78},
     trousersBoundary,
   ];
   const shoeFromTrouser: LoftRing[] = [
@@ -494,43 +495,85 @@ export function buildCompleteTeaArtisanCharacter(
   ];
 
   const {skinMat, headMat} = createCharacterMats({skin: 0xf5d2ba, faceTex});
-  const shirtMat = new THREE.MeshStandardMaterial({
-    map: shirtPbr.map,
-    normalMap: shirtPbr.normalMap,
-    roughness: 0.84,
-    metalness: 0.02,
-  });
-  const apronMat = new THREE.MeshStandardMaterial({
-    map: apronTex,
-    roughness: 0.78,
-    metalness: 0.04,
-    side: THREE.DoubleSide,
-  });
+  const shirtMat = compactMode
+    ? new THREE.MeshStandardMaterial({
+        map: shirtPbr.map,
+        normalMap: shirtPbr.normalMap,
+        roughness: 0.84,
+        metalness: 0.02,
+      })
+    : new THREE.MeshPhysicalMaterial({
+        map: shirtPbr.map,
+        normalMap: shirtPbr.normalMap,
+        roughness: 0.82,
+        metalness: 0.01,
+        sheen: 0.32,
+        sheenRoughness: 0.72,
+        sheenColor: new THREE.Color(0xfff6e8),
+      });
+  const apronMat = compactMode
+    ? new THREE.MeshStandardMaterial({
+        map: apronTex,
+        roughness: 0.78,
+        metalness: 0.04,
+        side: THREE.DoubleSide,
+      })
+    : new THREE.MeshPhysicalMaterial({
+        map: apronTex,
+        roughness: 0.76,
+        metalness: 0.03,
+        sheen: 0.40,
+        sheenRoughness: 0.68,
+        sheenColor: new THREE.Color(0x76b084),
+        side: THREE.DoubleSide,
+      });
   const trouserMat = new THREE.MeshStandardMaterial({
     map: trouserTex,
     roughness: 0.80,
     metalness: 0.03,
   });
-  const hairMat = new THREE.MeshStandardMaterial({
-    map: hairTex,
-    roughness: 0.44,
-    metalness: 0.08,
-  });
-  const leatherMat = new THREE.MeshStandardMaterial({
-    map: leatherPbr.map,
-    normalMap: leatherPbr.normalMap,
-    roughness: 0.42,
-    metalness: 0.08,
-  });
+  const hairMat = compactMode
+    ? new THREE.MeshStandardMaterial({
+        map: hairTex,
+        roughness: 0.42,
+        metalness: 0.10,
+      })
+    : new THREE.MeshPhysicalMaterial({
+        map: hairTex,
+        roughness: 0.38,
+        metalness: 0.08,
+        clearcoat: 0.22,
+        clearcoatRoughness: 0.48,
+      });
+  const leatherMat = compactMode
+    ? new THREE.MeshStandardMaterial({
+        map: leatherPbr.map,
+        normalMap: leatherPbr.normalMap,
+        roughness: 0.38,
+        metalness: 0.08,
+      })
+    : new THREE.MeshPhysicalMaterial({
+        map: leatherPbr.map,
+        normalMap: leatherPbr.normalMap,
+        roughness: 0.34,
+        metalness: 0.08,
+        clearcoat: 0.35,
+        clearcoatRoughness: 0.32,
+      });
   const soleMat = new THREE.MeshStandardMaterial({
     color: 0x1d1b1c,
     roughness: 0.88,
     metalness: 0.02,
   });
   const brassMat = new THREE.MeshStandardMaterial({
-    color: 0xd5a84e,
-    roughness: 0.28,
-    metalness: 0.82,
+    color: 0xdfb154,
+    roughness: 0.22,
+    metalness: 0.88,
+  });
+  const creamTrimMat = new THREE.MeshStandardMaterial({
+    color: 0xf4ede0,
+    roughness: 0.76,
+    metalness: 0.02,
   });
 
   const castShadow = !compactMode;
@@ -560,25 +603,25 @@ export function buildCompleteTeaArtisanCharacter(
       castShadow,
     }),
     ...buildAnatomicalEarsSkinnedMesh(1.515 * s, 0.15 * s, skinMat, bones.skeleton, castShadow),
-    // Mandarin Stand-Collar Rim
+    // Mandarin Stand-Collar Rim (snug fit)
     buildLoftedSkinnedMesh(
       [
-        {center: [0, 1.320 * s, -0.002 * s], rx: 0.057 * s, rz: 0.057 * s, squareness: 0.1, weights: [BONE.CHEST, 0.35, BONE.NECK, 0.65], v: 0},
-        {center: [0, 1.362 * s, -0.002 * s], rx: 0.055 * s, rz: 0.055 * s, squareness: 0.1, weights: [BONE.NECK, 0.85, BONE.CHEST, 0.15], v: 1},
+        {center: [0, 1.320 * s, -0.002 * s], rx: 0.0545 * s, rz: 0.0545 * s, squareness: 0.1, weights: [BONE.CHEST, 0.35, BONE.NECK, 0.65], v: 0},
+        {center: [0, 1.362 * s, -0.002 * s], rx: 0.053 * s, rz: 0.053 * s, squareness: 0.1, weights: [BONE.NECK, 0.85, BONE.CHEST, 0.15], v: 1},
       ],
       seg,
       shirtMat,
       bones.skeleton,
     ),
-    // Tailored Sage-Forest Sommelier Vest (snug fit hugging the torso contour)
+    // Tailored Sage-Forest Sommelier Vest (form-fitting contour hugging torso)
     buildCoatShellSkinnedMesh(
       [
-        {y: 0.74 * s, zOffset: 0, rx: 0.164 * s, rz: 0.117 * s, squareness: 0.45, arcStart: -Math.PI * 0.28, arcEnd: Math.PI * 1.28, upperBone: BONE.HIPS, upperWeight: 0.94, v: 0},
-        {y: 0.83 * s, zOffset: 0, rx: 0.171 * s, rz: 0.121 * s, squareness: 0.45, arcStart: -Math.PI * 0.28, arcEnd: Math.PI * 1.28, upperBone: BONE.HIPS, upperWeight: 0.85, v: 0.22},
-        {y: 0.91 * s, zOffset: 0, rx: 0.139 * s, rz: 0.101 * s, squareness: 0.45, arcStart: -Math.PI * 0.28, arcEnd: Math.PI * 1.28, upperBone: BONE.SPINE, upperWeight: 1, v: 0.42},
-        {y: 1.06 * s, zOffset: 0.005 * s, rx: 0.157 * s, rz: 0.115 * s, squareness: 0.45, arcStart: -Math.PI * 0.28, arcEnd: Math.PI * 1.28, upperBone: BONE.CHEST, upperWeight: 1, v: 0.68},
-        {y: 1.18 * s, zOffset: 0.006 * s, rx: 0.181 * s, rz: 0.121 * s, squareness: 0.45, arcStart: -Math.PI * 0.26, arcEnd: Math.PI * 1.26, upperBone: BONE.CHEST, upperWeight: 1, v: 0.88},
-        {y: 1.27 * s, zOffset: -0.001 * s, rx: 0.146 * s, rz: 0.097 * s, squareness: 0.45, arcStart: -Math.PI * 0.20, arcEnd: Math.PI * 1.20, upperBone: BONE.CHEST, upperWeight: 1, v: 1.0},
+        {y: 0.74 * s, zOffset: 0, rx: 0.160 * s, rz: 0.114 * s, squareness: 0.45, arcStart: -Math.PI * 0.28, arcEnd: Math.PI * 1.28, upperBone: BONE.HIPS, upperWeight: 0.94, v: 0},
+        {y: 0.83 * s, zOffset: 0, rx: 0.168 * s, rz: 0.118 * s, squareness: 0.45, arcStart: -Math.PI * 0.28, arcEnd: Math.PI * 1.28, upperBone: BONE.HIPS, upperWeight: 0.85, v: 0.22},
+        {y: 0.91 * s, zOffset: 0, rx: 0.136 * s, rz: 0.098 * s, squareness: 0.45, arcStart: -Math.PI * 0.28, arcEnd: Math.PI * 1.28, upperBone: BONE.SPINE, upperWeight: 1, v: 0.42},
+        {y: 1.06 * s, zOffset: 0.005 * s, rx: 0.154 * s, rz: 0.112 * s, squareness: 0.45, arcStart: -Math.PI * 0.28, arcEnd: Math.PI * 1.28, upperBone: BONE.CHEST, upperWeight: 1, v: 0.68},
+        {y: 1.18 * s, zOffset: 0.006 * s, rx: 0.178 * s, rz: 0.118 * s, squareness: 0.45, arcStart: -Math.PI * 0.26, arcEnd: Math.PI * 1.26, upperBone: BONE.CHEST, upperWeight: 1, v: 0.88},
+        {y: 1.27 * s, zOffset: -0.001 * s, rx: 0.144 * s, rz: 0.094 * s, squareness: 0.45, arcStart: -Math.PI * 0.20, arcEnd: Math.PI * 1.20, upperBone: BONE.CHEST, upperWeight: 1, v: 1.0},
       ],
       seg,
       apronMat,
@@ -588,8 +631,8 @@ export function buildCompleteTeaArtisanCharacter(
     // Snug Leather Artisan Waist Belt
     buildLoftedSkinnedMesh(
       [
-        {center: [0, 0.875 * s, 0], rx: 0.154 * s, rz: 0.112 * s, squareness: 0.45, weights: [BONE.HIPS, 0.72, BONE.SPINE, 0.28], v: 0},
-        {center: [0, 0.912 * s, 0], rx: 0.143 * s, rz: 0.105 * s, squareness: 0.45, weights: [BONE.HIPS, 0.55, BONE.SPINE, 0.45], v: 1},
+        {center: [0, 0.875 * s, 0], rx: 0.150 * s, rz: 0.108 * s, squareness: 0.45, weights: [BONE.HIPS, 0.72, BONE.SPINE, 0.28], v: 0},
+        {center: [0, 0.912 * s, 0], rx: 0.139 * s, rz: 0.100 * s, squareness: 0.45, weights: [BONE.HIPS, 0.55, BONE.SPINE, 0.45], v: 1},
       ],
       seg,
       leatherMat,
@@ -660,48 +703,184 @@ export function buildCompleteTeaArtisanCharacter(
       hairMat,
       bones.skeleton,
     ),
-    // Layered nape taper
+    // Layered nape taper + extra side-back volume locks
     buildHairRibbonSkinnedMesh(
       [
         [0, 1.54 * s, -0.115],
-        [0, 1.44 * s, -0.135],
+        [0, 1.44 * s, -0.138],
         [0, 1.36 * s, -0.095],
       ],
-      [0.118, 0.096, 0.048],
-      [0.024, 0.020, 0.010],
+      [0.122, 0.100, 0.050],
+      [0.026, 0.022, 0.011],
       hairMat,
+      bones.skeleton,
+    ),
+    buildHairRibbonSkinnedMesh(
+      [
+        [-0.072, 1.56 * s, -0.095],
+        [-0.092, 1.46 * s, -0.115],
+        [-0.068, 1.38 * s, -0.085],
+      ],
+      [0.054, 0.044, 0.018],
+      [0.020, 0.016, 0.008],
+      hairMat,
+      bones.skeleton,
+    ),
+    buildHairRibbonSkinnedMesh(
+      [
+        [0.072, 1.56 * s, -0.095],
+        [0.092, 1.46 * s, -0.115],
+        [0.068, 1.38 * s, -0.085],
+      ],
+      [0.054, 0.044, 0.018],
+      [0.020, 0.016, 0.008],
+      hairMat,
+      bones.skeleton,
+    ),
+    // Subtle lifted crown accent strand (gives lively 3D silhouette from all angles)
+    buildHairRibbonSkinnedMesh(
+      [
+        [-0.015, 1.678 * s, 0.022],
+        [0.012, 1.712 * s, 0.004],
+        [0.058, 1.690 * s, -0.018],
+      ],
+      [0.026, 0.018, 0.005],
+      [0.012, 0.009, 0.003],
+      hairMat,
+      bones.skeleton,
+    ),
+    // Rolled Shirt Elbow Cuffs (tailored snug)
+    buildLoftedSkinnedMesh(
+      [
+        {center: [-0.236 * s, 0.942 * s, 0.018 * s], rx: 0.046 * s, rz: 0.046 * s, weights: [BONE.L_ELBOW, 0.88, BONE.L_SHOULDER, 0.12], v: 0},
+        {center: [-0.241 * s, 0.916 * s, 0.021 * s], rx: 0.044 * s, rz: 0.044 * s, weights: [BONE.L_ELBOW, 0.92, BONE.L_SHOULDER, 0.08], v: 1},
+      ],
+      Math.max(10, seg - 4),
+      creamTrimMat,
+      bones.skeleton,
+    ),
+    buildLoftedSkinnedMesh(
+      [
+        {center: [0.236 * s, 0.942 * s, 0.018 * s], rx: 0.046 * s, rz: 0.046 * s, weights: [BONE.R_ELBOW, 0.88, BONE.R_SHOULDER, 0.12], v: 0},
+        {center: [0.241 * s, 0.916 * s, 0.021 * s], rx: 0.044 * s, rz: 0.044 * s, weights: [BONE.R_ELBOW, 0.92, BONE.R_SHOULDER, 0.08], v: 1},
+      ],
+      Math.max(10, seg - 4),
+      creamTrimMat,
+      bones.skeleton,
+    ),
+    // Sculpted Front Vest Lapels (left & right piping borders)
+    buildTaperedCurveSkinnedMesh(
+      [
+        [-0.078 * s, 1.245 * s, 0.092 * s],
+        [-0.074 * s, 1.125 * s, 0.120 * s],
+        [-0.068 * s, 0.955 * s, 0.108 * s],
+      ],
+      [0.011 * s, 0.012 * s, 0.009 * s],
+      0.85,
+      1.20,
+      6,
+      BONE.CHEST,
+      creamTrimMat,
+      bones.skeleton,
+    ),
+    buildTaperedCurveSkinnedMesh(
+      [
+        [0.078 * s, 1.245 * s, 0.092 * s],
+        [0.074 * s, 1.125 * s, 0.120 * s],
+        [0.068 * s, 0.955 * s, 0.108 * s],
+      ],
+      [0.011 * s, 0.012 * s, 0.009 * s],
+      0.85,
+      1.20,
+      6,
+      BONE.CHEST,
+      creamTrimMat,
       bones.skeleton,
     ),
   ];
 
   for (const m of meshes) group.add(m);
 
-  // Flush Brushed Brass Belt Buckle & Side Vest Pocket + Shirt Collar Clasps
+  // Flush Brushed Brass Belt Buckle + Belt Keepers
   const beltBuckle = new THREE.Mesh(
-    new THREE.BoxGeometry(0.046 * s, 0.034 * s, 0.012 * s),
+    new THREE.BoxGeometry(0.050 * s, 0.036 * s, 0.014 * s),
     brassMat,
   );
-  beltBuckle.position.set(0, 0.090 * s, 0.107 * s);
-  bones.hips.add(beltBuckle);
+  beltBuckle.position.set(0, 0.092 * s, 0.105 * s);
+  const beltInner = new THREE.Mesh(
+    new THREE.BoxGeometry(0.032 * s, 0.020 * s, 0.016 * s),
+    leatherMat,
+  );
+  beltInner.position.set(0, 0.092 * s, 0.105 * s);
+  bones.hips.add(beltBuckle, beltInner);
 
+  for (const kx of [-0.095 * s, 0.095 * s]) {
+    const keeper = new THREE.Mesh(
+      new THREE.BoxGeometry(0.014 * s, 0.044 * s, 0.018 * s),
+      leatherMat,
+    );
+    keeper.position.set(kx, 0.094 * s, 0.089 * s);
+    keeper.rotation.y = kx > 0 ? 0.45 : -0.45;
+    bones.hips.add(keeper);
+  }
+
+  // Tailored Apron Side Pocket with Flap & Brass Rivet
   const apronPocket = new THREE.Mesh(
-    new THREE.BoxGeometry(0.068 * s, 0.074 * s, 0.010 * s),
+    new THREE.BoxGeometry(0.072 * s, 0.078 * s, 0.011 * s),
     apronMat,
   );
-  apronPocket.position.set(0.088 * s, -0.020 * s, 0.106 * s);
+  apronPocket.position.set(0.088 * s, -0.022 * s, 0.105 * s);
   apronPocket.rotation.y = 0.34;
-  bones.hips.add(apronPocket);
+  const pocketFlap = new THREE.Mesh(
+    new THREE.BoxGeometry(0.076 * s, 0.020 * s, 0.015 * s),
+    apronMat,
+  );
+  pocketFlap.position.set(0.089 * s, 0.016 * s, 0.107 * s);
+  pocketFlap.rotation.y = 0.34;
+  const pocketRivet = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.005 * s, 0.005 * s, 0.008 * s, 8),
+    brassMat,
+  );
+  pocketRivet.rotation.x = Math.PI * 0.5;
+  pocketRivet.position.set(0.091 * s, 0.016 * s, 0.115 * s);
+  bones.hips.add(apronPocket, pocketFlap, pocketRivet);
 
-  const collarBtnGeo = new THREE.CylinderGeometry(0.008 * s, 0.008 * s, 0.007 * s, 10);
+  // Back Artisan Apron Tie Ribbon Tails
+  const backBowGeo = new THREE.BoxGeometry(0.088 * s, 0.028 * s, 0.016 * s);
+  const backKnot = new THREE.Mesh(backBowGeo, leatherMat);
+  backKnot.position.set(0, 0.092 * s, -0.107 * s);
+  bones.hips.add(backKnot);
+  for (const side of [-1, 1] as const) {
+    const tail = new THREE.Mesh(
+      new THREE.BoxGeometry(0.020 * s, 0.115 * s, 0.008 * s),
+      leatherMat,
+    );
+    tail.position.set(side * 0.024 * s, 0.032 * s, -0.113 * s);
+    tail.rotation.z = side * 0.24;
+    bones.hips.add(tail);
+  }
+
+  // Brushed Brass Shirt Buttons & Gold Tea-Leaf Lapel Pin on Left Chest
+  const collarBtnGeo = new THREE.CylinderGeometry(0.009 * s, 0.009 * s, 0.008 * s, 12);
   collarBtnGeo.rotateX(Math.PI * 0.5);
   for (const [by, bz] of [
-    [0.085 * s, 0.113 * s],
-    [0.015 * s, 0.118 * s],
+    [0.092 * s, 0.110 * s],
+    [0.020 * s, 0.116 * s],
+    [-0.048 * s, 0.113 * s],
   ]) {
     const btn = new THREE.Mesh(collarBtnGeo, brassMat);
     btn.position.set(0, by, bz);
     bones.chest.add(btn);
   }
+
+  const leafPin = new THREE.Mesh(
+    new THREE.SphereGeometry(0.013 * s, 8, 8),
+    brassMat,
+  );
+  leafPin.scale.set(0.65, 1.35, 0.45);
+  leafPin.rotation.z = -0.52;
+  leafPin.position.set(-0.088 * s, 0.056 * s, 0.116 * s);
+  bones.chest.add(leafPin);
 
   return {group, bones, textures};
 }
@@ -853,14 +1032,23 @@ export function buildSeamlessHumanGuest(
     roughness: 0.80,
     side: THREE.DoubleSide,
   });
-  const hairMat = new THREE.MeshStandardMaterial({
-    map: hairTex,
-    roughness: 0.46,
-    metalness: 0.06,
-  });
+  const hairMat = compactMode
+    ? new THREE.MeshStandardMaterial({
+        map: hairTex,
+        roughness: 0.44,
+        metalness: 0.08,
+      })
+    : new THREE.MeshPhysicalMaterial({
+        map: hairTex,
+        roughness: 0.40,
+        metalness: 0.06,
+        clearcoat: 0.18,
+        clearcoatRoughness: 0.50,
+      });
   const shoeMat = new THREE.MeshStandardMaterial({
     color: config.shoeColor,
-    roughness: 0.48,
+    roughness: 0.40,
+    metalness: 0.06,
   });
   const soleMat = new THREE.MeshStandardMaterial({
     color: 0x221d1b,
@@ -932,22 +1120,27 @@ export function buildSeamlessHumanGuest(
 
   if (!usesTrousers) {
     meshes.push(
-      buildCoatShellSkinnedMesh(
-        [
-          {y: isElder ? 0.44 * s : 0.54 * s, rx: (0.172 * wScale + 0.010) * s, rz: (0.122 * wScale + 0.008) * s, squareness: 0.40, arcStart: 0, arcEnd: Math.PI * 2, upperBone: BONE.HIPS, upperWeight: 0.45, v: 0},
-          {y: 0.65 * s, rx: (0.165 * wScale + 0.009) * s, rz: (0.116 * wScale + 0.008) * s, squareness: 0.40, arcStart: 0, arcEnd: Math.PI * 2, upperBone: BONE.HIPS, upperWeight: 0.72, v: 0.48},
-          {y: 0.78 * s, rx: (0.156 * wScale + 0.008) * s, rz: (0.110 * wScale + 0.007) * s, squareness: 0.42, arcStart: 0, arcEnd: Math.PI * 2, upperBone: BONE.HIPS, upperWeight: 0.92, v: 1},
-        ],
-        seg,
+      buildPleatedSkirtSkinnedMesh(
+        {
+          topY: 0.79 * s,
+          bottomY: isElder ? 0.43 * s : 0.53 * s,
+          topRx: (0.156 * wScale + 0.004) * s,
+          topRz: (0.110 * wScale + 0.004) * s,
+          bottomRx: (0.170 * wScale + 0.007) * s,
+          bottomRz: (0.122 * wScale + 0.006) * s,
+          pleatCount: isElder ? 10 : 14,
+          pleatDepth: isElder ? 0.005 * s : 0.007 * s,
+          radialSeg: compactMode ? 20 : 28,
+          castShadow,
+        },
         bottomMat,
         bones.skeleton,
-        castShadow,
       ),
     );
   }
 
   if (usesOuterShell) {
-    const gap = 0.007 * s;
+    const gap = 0.0035 * s;
     const frontArcGap =
       config.clothingStyle === 'hoodie-jacket'
         ? 0.20
@@ -957,10 +1150,10 @@ export function buildSeamlessHumanGuest(
     meshes.push(
       buildCoatShellSkinnedMesh(
         [
-          {y: 0.76 * s, zOffset: 0, rx: 0.158 * s * wScale + gap, rz: 0.111 * s * wScale + gap, squareness: 0.43, arcStart: -Math.PI * frontArcGap, arcEnd: Math.PI * (1 + frontArcGap), upperBone: BONE.HIPS, upperWeight: 0.80, v: 0},
-          {y: 0.91 * s, zOffset: 0, rx: 0.132 * s * wScale + gap, rz: 0.094 * s * wScale + gap, squareness: 0.43, arcStart: -Math.PI * (frontArcGap + 0.02), arcEnd: Math.PI * (1 + frontArcGap + 0.02), upperBone: BONE.SPINE, upperWeight: 1, v: 0.34},
-          {y: 1.06 * s, zOffset: 0.005 * s, rx: 0.150 * s * wScale + gap, rz: 0.108 * s * wScale + gap, squareness: 0.43, arcStart: -Math.PI * (frontArcGap + 0.02), arcEnd: Math.PI * (1 + frontArcGap + 0.02), upperBone: BONE.CHEST, upperWeight: 1, v: 0.68},
-          {y: 1.22 * s, zOffset: 0.005 * s, rx: 0.168 * s * wScale + gap, rz: 0.110 * s * wScale + gap, squareness: 0.43, arcStart: -Math.PI * (frontArcGap - 0.02), arcEnd: Math.PI * (1 + frontArcGap - 0.02), upperBone: BONE.CHEST, upperWeight: 1, v: 1},
+          {y: 0.76 * s, zOffset: 0, rx: 0.158 * s * wScale + gap, rz: 0.111 * s * wScale + gap, squareness: 0.44, arcStart: -Math.PI * frontArcGap, arcEnd: Math.PI * (1 + frontArcGap), upperBone: BONE.HIPS, upperWeight: 0.80, v: 0},
+          {y: 0.91 * s, zOffset: 0, rx: 0.132 * s * wScale + gap, rz: 0.094 * s * wScale + gap, squareness: 0.44, arcStart: -Math.PI * (frontArcGap + 0.02), arcEnd: Math.PI * (1 + frontArcGap + 0.02), upperBone: BONE.SPINE, upperWeight: 1, v: 0.34},
+          {y: 1.06 * s, zOffset: 0.005 * s, rx: 0.150 * s * wScale + gap, rz: 0.108 * s * wScale + gap, squareness: 0.44, arcStart: -Math.PI * (frontArcGap + 0.02), arcEnd: Math.PI * (1 + frontArcGap + 0.02), upperBone: BONE.CHEST, upperWeight: 1, v: 0.68},
+          {y: 1.22 * s, zOffset: 0.005 * s, rx: 0.168 * s * wScale + gap, rz: 0.110 * s * wScale + gap, squareness: 0.44, arcStart: -Math.PI * (frontArcGap - 0.02), arcEnd: Math.PI * (1 + frontArcGap - 0.02), upperBone: BONE.CHEST, upperWeight: 1, v: 1},
         ],
         seg,
         coatMat,
@@ -972,8 +1165,8 @@ export function buildSeamlessHumanGuest(
       meshes.push(
         buildCoatShellSkinnedMesh(
           [
-            {y: 1.28 * s, zOffset: -0.022 * s, rx: 0.112 * s * wScale, rz: 0.082 * s * wScale, squareness: 0.35, arcStart: Math.PI * 0.08, arcEnd: Math.PI * 0.92, upperBone: BONE.CHEST, upperWeight: 0.85, v: 0},
-            {y: 1.35 * s, zOffset: -0.042 * s, rx: 0.104 * s * wScale, rz: 0.078 * s * wScale, squareness: 0.30, arcStart: Math.PI * 0.12, arcEnd: Math.PI * 0.88, upperBone: BONE.NECK, upperWeight: 0.65, v: 1},
+            {y: 1.28 * s, zOffset: -0.022 * s, rx: 0.104 * s * wScale, rz: 0.076 * s * wScale, squareness: 0.35, arcStart: Math.PI * 0.08, arcEnd: Math.PI * 0.92, upperBone: BONE.CHEST, upperWeight: 0.85, v: 0},
+            {y: 1.35 * s, zOffset: -0.038 * s, rx: 0.096 * s * wScale, rz: 0.072 * s * wScale, squareness: 0.30, arcStart: Math.PI * 0.12, arcEnd: Math.PI * 0.88, upperBone: BONE.NECK, upperWeight: 0.65, v: 1},
           ],
           seg,
           coatMat,
@@ -986,8 +1179,8 @@ export function buildSeamlessHumanGuest(
     meshes.push(
       buildLoftedSkinnedMesh(
         [
-          {center: [0, 1.315 * s, -0.002 * s], rx: 0.058 * s, rz: 0.057 * s, squareness: 0.1, weights: [BONE.CHEST, 0.35, BONE.NECK, 0.65], v: 0},
-          {center: [0, 1.36 * s, -0.002 * s], rx: 0.056 * s, rz: 0.055 * s, squareness: 0.1, weights: [BONE.NECK, 0.85, BONE.CHEST, 0.15], v: 1},
+          {center: [0, 1.315 * s, -0.002 * s], rx: 0.055 * s, rz: 0.0545 * s, squareness: 0.1, weights: [BONE.CHEST, 0.35, BONE.NECK, 0.65], v: 0},
+          {center: [0, 1.36 * s, -0.002 * s], rx: 0.0535 * s, rz: 0.053 * s, squareness: 0.1, weights: [BONE.NECK, 0.85, BONE.CHEST, 0.15], v: 1},
         ],
         seg,
         coatMat,
@@ -1453,132 +1646,241 @@ export function buildSeamlessHumanGuest(
 
   for (const m of meshes) group.add(m);
 
+  // Subtle sculpted waist belt & brass buckle for polished guest silhouettes
+  const beltMat = new THREE.MeshStandardMaterial({
+    color: config.shoeColor,
+    roughness: 0.44,
+    metalness: 0.08,
+  });
+  const guestBrassMat = new THREE.MeshStandardMaterial({
+    color: 0xdbb058,
+    roughness: 0.25,
+    metalness: 0.85,
+  });
+  if (usesTrousers || config.clothingStyle === 'trench') {
+    const beltBand = buildLoftedSkinnedMesh(
+      [
+        {center: [0, 0.878 * s, 0], rx: (0.150 * wScale + 0.004) * s, rz: (0.107 * wScale + 0.004) * s, squareness: 0.44, weights: [BONE.HIPS, 0.72, BONE.SPINE, 0.28], v: 0},
+        {center: [0, 0.910 * s, 0], rx: (0.139 * wScale + 0.004) * s, rz: (0.100 * wScale + 0.004) * s, squareness: 0.44, weights: [BONE.HIPS, 0.55, BONE.SPINE, 0.45], v: 1},
+      ],
+      Math.max(12, seg),
+      beltMat,
+      bones.skeleton,
+    );
+    group.add(beltBand);
+    const gBuckle = new THREE.Mesh(
+      new THREE.BoxGeometry(0.036 * s, 0.026 * s, 0.011 * s),
+      guestBrassMat,
+    );
+    gBuckle.position.set(0, 0.092 * s, (0.105 * wScale + 0.004) * s);
+    bones.hips.add(gBuckle);
+  }
+
+  // Cute hair scrunchie / bow accents on tied hairstyles
+  const accentBowMat = new THREE.MeshStandardMaterial({
+    color: config.clothingAccentHex ?? config.coatHex,
+    roughness: 0.58,
+  });
+  if (config.hairstyle === 'high-ponytail') {
+    const scrunchie = new THREE.Mesh(
+      new THREE.TorusGeometry(0.044 * s, 0.014 * s, 8, 14),
+      accentBowMat,
+    );
+    scrunchie.position.set(0, 0.235 * s, -0.142 * s);
+    scrunchie.rotation.x = 0.28;
+    bones.head.add(scrunchie);
+  } else if (config.hairstyle === 'twin-braids') {
+    for (const side of [-1, 1] as const) {
+      const tie = new THREE.Mesh(
+        new THREE.SphereGeometry(0.022 * s, 8, 8),
+        accentBowMat,
+      );
+      tie.scale.set(1.2, 0.7, 0.8);
+      tie.position.set(side * 0.090 * s, -0.148 * s, 0.112 * s);
+      bones.head.add(tie);
+    }
+  } else if (config.hairstyle === 'low-messy-bun') {
+    const comb = new THREE.Mesh(
+      new THREE.BoxGeometry(0.072 * s, 0.012 * s, 0.014 * s),
+      guestBrassMat,
+    );
+    comb.position.set(0, 0.125 * s, -0.155 * s);
+    bones.head.add(comb);
+  }
+
   if (config.hasPearlEarrings || config.earringColor !== undefined || config.preset === 'som-o') {
     const earMat =
       config.earringColor !== undefined
-        ? new THREE.MeshStandardMaterial({color: config.earringColor, metalness: 0.72, roughness: 0.25})
+        ? new THREE.MeshStandardMaterial({color: config.earringColor, metalness: 0.78, roughness: 0.22})
         : config.preset === 'som-o'
-          ? new THREE.MeshStandardMaterial({color: 0xe6b85c, metalness: 0.72, roughness: 0.25})
+          ? new THREE.MeshStandardMaterial({color: 0xe6b85c, metalness: 0.78, roughness: 0.22})
           : pearlMat;
-    const studGeo = new THREE.SphereGeometry(0.011 * s, 8, 8);
+    const studGeo = new THREE.SphereGeometry(0.010 * s, 10, 10);
+    const dropGeo = new THREE.SphereGeometry(0.008 * s, 8, 8);
     for (const side of [-1, 1] as const) {
       const stud = new THREE.Mesh(studGeo, earMat);
-      stud.position.set(side * 0.148 * s, 0.090 * s, 0.002 * s);
-      bones.head.add(stud);
+      stud.position.set(side * 0.148 * s, 0.092 * s, 0.002 * s);
+      const drop = new THREE.Mesh(dropGeo, earMat);
+      drop.position.set(side * 0.148 * s, 0.072 * s, 0.002 * s);
+      bones.head.add(stud, drop);
     }
   }
 
   if (config.hasHairClip) {
     const clipMat = new THREE.MeshStandardMaterial({
       color: config.hairClipColor ?? 0xe8bd5c,
-      metalness: 0.65,
-      roughness: 0.25,
+      metalness: 0.68,
+      roughness: 0.24,
     });
-    const clip = new THREE.Mesh(new THREE.BoxGeometry(0.026 * s, 0.010 * s, 0.012 * s), clipMat);
-    clip.position.set(-0.095 * s, 0.205 * s, 0.092 * s);
-    clip.rotation.z = 0.28;
-    clip.rotation.y = -0.52;
-    bones.head.add(clip);
+    const clipGroup = new THREE.Group();
+    const bar1 = new THREE.Mesh(new THREE.BoxGeometry(0.032 * s, 0.006 * s, 0.010 * s), clipMat);
+    const bar2 = new THREE.Mesh(new THREE.BoxGeometry(0.028 * s, 0.005 * s, 0.010 * s), clipMat);
+    bar2.position.set(0.002 * s, -0.009 * s, 0);
+    clipGroup.add(bar1, bar2);
+    clipGroup.position.set(-0.095 * s, 0.205 * s, 0.094 * s);
+    clipGroup.rotation.z = 0.28;
+    clipGroup.rotation.y = -0.52;
+    bones.head.add(clipGroup);
   }
 
   if (config.hasMustache) {
-    const stache = new THREE.Mesh(
-      new THREE.BoxGeometry(0.056 * s, 0.011 * s, 0.012 * s),
-      hairMat,
-    );
-    stache.position.set(0, 0.088 * s, 0.145 * s);
-    bones.head.add(stache);
+    const wingGeo = new THREE.SphereGeometry(0.024 * s, 8, 8);
+    for (const side of [-1, 1] as const) {
+      const wing = new THREE.Mesh(wingGeo, hairMat);
+      wing.scale.set(1.25, 0.38, 0.48);
+      wing.position.set(side * 0.018 * s, 0.088 * s, 0.145 * s);
+      wing.rotation.z = -side * 0.24;
+      bones.head.add(wing);
+    }
   }
 
   if (config.hasGlasses) {
     const rimMat = new THREE.MeshStandardMaterial({
       color: config.glassStyle === 'rect' ? 0x26282e : 0x3b3d42,
-      metalness: 0.78,
-      roughness: 0.24,
+      metalness: 0.82,
+      roughness: 0.22,
     });
+    const lensTintMat = new THREE.MeshStandardMaterial({
+      color: 0xe6f2ff,
+      transparent: true,
+      opacity: 0.18,
+      roughness: 0.08,
+      metalness: 0.15,
+      depthWrite: false,
+    });
+    const armGeo = new THREE.BoxGeometry(0.004 * s, 0.004 * s, 0.135 * s);
+    for (const side of [-1, 1] as const) {
+      const arm = new THREE.Mesh(armGeo, rimMat);
+      arm.position.set(side * 0.072 * s, 0.138 * s, 0.072 * s);
+      arm.rotation.y = side * 0.18;
+      bones.head.add(arm);
+    }
+
     if (config.glassStyle === 'rect') {
       const frameGeo = new THREE.BoxGeometry(0.050 * s, 0.032 * s, 0.005 * s);
       const lGlass = new THREE.Mesh(frameGeo, rimMat);
-      lGlass.position.set(-0.046 * s, 0.132 * s, 0.140 * s);
-      // Hollow look using thin rim frame pieces on top/bottom/sides
       lGlass.scale.set(1, 0.16, 1);
-      lGlass.position.y = 0.145 * s;
+      lGlass.position.set(-0.046 * s, 0.145 * s, 0.142 * s);
       const lBottom = new THREE.Mesh(frameGeo, rimMat);
       lBottom.scale.set(1, 0.14, 1);
-      lBottom.position.set(-0.046 * s, 0.118 * s, 0.140 * s);
+      lBottom.position.set(-0.046 * s, 0.118 * s, 0.142 * s);
       const rTop = lGlass.clone();
       rTop.position.x = 0.046 * s;
       const rBottom = lBottom.clone();
       rBottom.position.x = 0.046 * s;
       const sidePostGeo = new THREE.BoxGeometry(0.005 * s, 0.030 * s, 0.005 * s);
       const p1 = new THREE.Mesh(sidePostGeo, rimMat);
-      p1.position.set(-0.070 * s, 0.132 * s, 0.140 * s);
+      p1.position.set(-0.070 * s, 0.132 * s, 0.142 * s);
       const p2 = new THREE.Mesh(sidePostGeo, rimMat);
-      p2.position.set(-0.022 * s, 0.132 * s, 0.140 * s);
+      p2.position.set(-0.022 * s, 0.132 * s, 0.142 * s);
       const p3 = new THREE.Mesh(sidePostGeo, rimMat);
-      p3.position.set(0.022 * s, 0.132 * s, 0.140 * s);
+      p3.position.set(0.022 * s, 0.132 * s, 0.142 * s);
       const p4 = new THREE.Mesh(sidePostGeo, rimMat);
-      p4.position.set(0.070 * s, 0.132 * s, 0.140 * s);
+      p4.position.set(0.070 * s, 0.132 * s, 0.142 * s);
       const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.040 * s, 0.005 * s, 0.005 * s), rimMat);
-      bridge.position.set(0, 0.141 * s, 0.140 * s);
-      bones.head.add(lGlass, lBottom, rTop, rBottom, p1, p2, p3, p4, bridge);
+      bridge.position.set(0, 0.141 * s, 0.142 * s);
+      const lensPlane = new THREE.PlaneGeometry(0.046 * s, 0.026 * s);
+      const lTint = new THREE.Mesh(lensPlane, lensTintMat);
+      lTint.position.set(-0.046 * s, 0.132 * s, 0.141 * s);
+      const rTint = new THREE.Mesh(lensPlane, lensTintMat);
+      rTint.position.set(0.046 * s, 0.132 * s, 0.141 * s);
+      bones.head.add(lGlass, lBottom, rTop, rBottom, p1, p2, p3, p4, bridge, lTint, rTint);
     } else {
-      const lensGeo = new THREE.TorusGeometry(0.03 * s, 0.0038 * s, 6, 14);
+      const lensGeo = new THREE.TorusGeometry(0.030 * s, 0.0038 * s, 8, 18);
       const lGlass = new THREE.Mesh(lensGeo, rimMat);
-      lGlass.position.set(-0.046 * s, 0.132 * s, 0.138 * s);
+      lGlass.position.set(-0.046 * s, 0.132 * s, 0.141 * s);
       const rGlass = new THREE.Mesh(lensGeo, rimMat);
-      rGlass.position.set(0.046 * s, 0.132 * s, 0.138 * s);
+      rGlass.position.set(0.046 * s, 0.132 * s, 0.141 * s);
       const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.034 * s, 0.0045 * s, 0.0045 * s), rimMat);
-      bridge.position.set(0, 0.136 * s, 0.140 * s);
-      bones.head.add(lGlass, rGlass, bridge);
+      bridge.position.set(0, 0.136 * s, 0.142 * s);
+      const discGeo = new THREE.CircleGeometry(0.028 * s, 16);
+      const lTint = new THREE.Mesh(discGeo, lensTintMat);
+      lTint.position.set(-0.046 * s, 0.132 * s, 0.140 * s);
+      const rTint = new THREE.Mesh(discGeo, lensTintMat);
+      rTint.position.set(0.046 * s, 0.132 * s, 0.140 * s);
+      bones.head.add(lGlass, rGlass, bridge, lTint, rTint);
     }
   }
 
   if (config.hasHeadphones) {
     const bandMat = new THREE.MeshStandardMaterial({
       color: 0x262529,
-      roughness: 0.42,
-      metalness: 0.25,
+      roughness: 0.38,
+      metalness: 0.32,
     });
     const padMat = new THREE.MeshStandardMaterial({
       color: 0x8b5b34,
-      roughness: 0.65,
+      roughness: 0.62,
     });
     const neckBand = new THREE.Mesh(
-      new THREE.TorusGeometry(0.078 * s, 0.010 * s, 8, 16, Math.PI * 1.25),
+      new THREE.TorusGeometry(0.078 * s, 0.010 * s, 8, 18, Math.PI * 1.25),
       bandMat,
     );
     neckBand.rotation.x = Math.PI * 0.42;
     neckBand.rotation.z = -Math.PI * 0.12;
     neckBand.position.set(0, 0.18 * s, 0.018 * s);
-    const cupGeo = new THREE.CylinderGeometry(0.028 * s, 0.028 * s, 0.022 * s, 10);
+    const cupGeo = new THREE.CylinderGeometry(0.030 * s, 0.030 * s, 0.022 * s, 12);
     cupGeo.rotateZ(Math.PI * 0.5);
-    const lCup = new THREE.Mesh(cupGeo, padMat);
-    lCup.position.set(-0.068 * s, 0.155 * s, 0.088 * s);
-    const rCup = new THREE.Mesh(cupGeo, padMat);
-    rCup.position.set(0.068 * s, 0.155 * s, 0.088 * s);
-    bones.chest.add(neckBand, lCup, rCup);
+    const accentRingGeo = new THREE.TorusGeometry(0.022 * s, 0.004 * s, 6, 12);
+    accentRingGeo.rotateY(Math.PI * 0.5);
+    for (const side of [-1, 1] as const) {
+      const cup = new THREE.Mesh(cupGeo, padMat);
+      cup.position.set(side * 0.068 * s, 0.155 * s, 0.088 * s);
+      const ring = new THREE.Mesh(accentRingGeo, guestBrassMat);
+      ring.position.set(side * 0.080 * s, 0.155 * s, 0.088 * s);
+      bones.chest.add(cup, ring);
+    }
+    bones.chest.add(neckBand);
   }
 
   if (config.hasCamera) {
     const camBodyMat = new THREE.MeshStandardMaterial({
       color: 0x24262b,
-      roughness: 0.45,
-      metalness: 0.35,
+      roughness: 0.42,
+      metalness: 0.38,
     });
     const camMetalMat = new THREE.MeshStandardMaterial({
-      color: 0xd0d4dc,
-      roughness: 0.28,
-      metalness: 0.85,
+      color: 0xd8dce4,
+      roughness: 0.24,
+      metalness: 0.88,
+    });
+    const camGlassMat = new THREE.MeshStandardMaterial({
+      color: 0x16243b,
+      roughness: 0.12,
+      metalness: 0.65,
     });
     const camGroup = new THREE.Group();
     const camBody = new THREE.Mesh(new THREE.BoxGeometry(0.095 * s, 0.056 * s, 0.036 * s), camBodyMat);
     const camTop = new THREE.Mesh(new THREE.BoxGeometry(0.095 * s, 0.014 * s, 0.036 * s), camMetalMat);
     camTop.position.y = 0.034 * s;
-    const camLens = new THREE.Mesh(new THREE.CylinderGeometry(0.022 * s, 0.024 * s, 0.028 * s, 12), camMetalMat);
+    const viewfinder = new THREE.Mesh(new THREE.BoxGeometry(0.028 * s, 0.014 * s, 0.024 * s), camMetalMat);
+    viewfinder.position.set(0, 0.044 * s, -0.002 * s);
+    const camLens = new THREE.Mesh(new THREE.CylinderGeometry(0.022 * s, 0.024 * s, 0.028 * s, 14), camMetalMat);
     camLens.rotation.x = Math.PI * 0.5;
     camLens.position.set(0, -0.002 * s, 0.028 * s);
-    camGroup.add(camBody, camTop, camLens);
+    const camGlass = new THREE.Mesh(new THREE.CircleGeometry(0.017 * s, 12), camGlassMat);
+    camGlass.position.set(0, -0.002 * s, 0.043 * s);
+    camGroup.add(camBody, camTop, viewfinder, camLens, camGlass);
     camGroup.position.set(-0.015 * s, -0.055 * s, 0.045 * s);
     bones.rightWrist.add(camGroup);
   }
@@ -1588,18 +1890,40 @@ export function buildSeamlessHumanGuest(
       color: config.bagColor,
       roughness: 0.72,
     });
-    const book = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.024, 0.145), bookMat);
-    book.position.set(-0.015, -0.05, 0.05);
-    bones.rightWrist.add(book);
+    const pagesMat = new THREE.MeshStandardMaterial({
+      color: 0xf7f2e4,
+      roughness: 0.90,
+    });
+    const bookGrp = new THREE.Group();
+    const cover = new THREE.Mesh(new THREE.BoxGeometry(0.112, 0.024, 0.148), bookMat);
+    const pages = new THREE.Mesh(new THREE.BoxGeometry(0.104, 0.018, 0.140), pagesMat);
+    pages.position.x = 0.005;
+    const ribbonMark = new THREE.Mesh(new THREE.BoxGeometry(0.010, 0.004, 0.030), guestBrassMat);
+    ribbonMark.position.set(0.020, 0.002, 0.082);
+    bookGrp.add(cover, pages, ribbonMark);
+    bookGrp.position.set(-0.015, -0.05, 0.05);
+    bones.rightWrist.add(bookGrp);
   } else if (config.hasHandbag && config.bagColor !== undefined) {
     const bagMat = new THREE.MeshStandardMaterial({
       color: config.bagColor,
-      roughness: 0.76,
+      roughness: 0.52,
+      metalness: 0.06,
     });
-    const bagBody = new THREE.Mesh(new THREE.SphereGeometry(0.074, seg, seg), bagMat);
-    bagBody.scale.set(0.62, 1.04, 1.0);
-    bagBody.position.set(0.025, -0.10, 0.02);
-    bones.rightWrist.add(bagBody);
+    const bagGrp = new THREE.Group();
+    const bagBody = new THREE.Mesh(new THREE.BoxGeometry(0.058 * s, 0.105 * s, 0.128 * s), bagMat);
+    const bagFlap = new THREE.Mesh(new THREE.BoxGeometry(0.064 * s, 0.042 * s, 0.130 * s), bagMat);
+    bagFlap.position.set(0, 0.034 * s, 0);
+    const bagClasp = new THREE.Mesh(new THREE.BoxGeometry(0.010 * s, 0.022 * s, 0.022 * s), guestBrassMat);
+    bagClasp.position.set(0.032 * s, 0.016 * s, 0);
+    const handle = new THREE.Mesh(
+      new THREE.TorusGeometry(0.042 * s, 0.007 * s, 6, 14, Math.PI),
+      bagMat,
+    );
+    handle.position.set(0, 0.052 * s, 0);
+    handle.rotation.y = Math.PI * 0.5;
+    bagGrp.add(bagBody, bagFlap, bagClasp, handle);
+    bagGrp.position.set(0.028 * s, -0.105 * s, 0.022 * s);
+    bones.rightWrist.add(bagGrp);
   }
 
   return {group, bones, textures};
@@ -1740,11 +2064,11 @@ export function buildLegacyShopkeeperGuest(
         castShadow,
       }),
       ...buildAnatomicalEarsSkinnedMesh(1.515 * s, 0.15 * s, skinMat, bones.skeleton, castShadow),
-      // Stand collar + Teal Kimono lapel
+      // Stand collar + Teal Kimono lapel (snug fit)
       buildLoftedSkinnedMesh(
         [
-          {center: [0, 1.318 * s, -0.002 * s], rx: 0.058 * s, rz: 0.058 * s, squareness: 0.1, weights: [BONE.CHEST, 0.35, BONE.NECK, 0.65], v: 0},
-          {center: [0, 1.362 * s, -0.002 * s], rx: 0.056 * s, rz: 0.056 * s, squareness: 0.1, weights: [BONE.NECK, 0.85, BONE.CHEST, 0.15], v: 1},
+          {center: [0, 1.318 * s, -0.002 * s], rx: 0.055 * s, rz: 0.055 * s, squareness: 0.1, weights: [BONE.CHEST, 0.35, BONE.NECK, 0.65], v: 0},
+          {center: [0, 1.362 * s, -0.002 * s], rx: 0.0535 * s, rz: 0.0535 * s, squareness: 0.1, weights: [BONE.NECK, 0.85, BONE.CHEST, 0.15], v: 1},
         ],
         seg,
         tealTrimMat,
@@ -1753,8 +2077,8 @@ export function buildLegacyShopkeeperGuest(
       // Snug Cream Obi Sash
       buildLoftedSkinnedMesh(
         [
-          {center: [0, 0.855 * s, 0], rx: 0.158 * s, rz: 0.114 * s, squareness: 0.45, weights: [BONE.HIPS, 0.72, BONE.SPINE, 0.28], v: 0},
-          {center: [0, 0.935 * s, 0], rx: 0.144 * s, rz: 0.104 * s, squareness: 0.45, weights: [BONE.HIPS, 0.45, BONE.SPINE, 0.55], v: 1},
+          {center: [0, 0.855 * s, 0], rx: 0.152 * s, rz: 0.109 * s, squareness: 0.45, weights: [BONE.HIPS, 0.72, BONE.SPINE, 0.28], v: 0},
+          {center: [0, 0.935 * s, 0], rx: 0.138 * s, rz: 0.099 * s, squareness: 0.45, weights: [BONE.HIPS, 0.45, BONE.SPINE, 0.55], v: 1},
         ],
         seg,
         obiMat,
@@ -1817,13 +2141,56 @@ export function buildLegacyShopkeeperGuest(
 
     for (const m of meshes) group.add(m);
 
-    // Back Obi Bow Knot
-    const obiKnot = new THREE.Mesh(
-      new THREE.BoxGeometry(0.11 * s, 0.065 * s, 0.045 * s),
+    // Back Obi Bow Knot (sculpted pillow loops, center wrap & trailing sashes)
+    const obiKnotGroup = new THREE.Group();
+    const obiBody = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.036 * s, 0.036 * s, 0.115 * s, 10),
       obiMat,
     );
-    obiKnot.position.set(0, -0.045 * s, -0.118 * s);
-    bones.spine.add(obiKnot);
+    obiBody.rotation.z = Math.PI * 0.5;
+    obiBody.scale.set(0.88, 1, 0.62);
+    const obiWrap = new THREE.Mesh(
+      new THREE.BoxGeometry(0.026 * s, 0.070 * s, 0.052 * s),
+      tealTrimMat,
+    );
+    const obiTailL = new THREE.Mesh(
+      new THREE.BoxGeometry(0.028 * s, 0.095 * s, 0.012 * s),
+      obiMat,
+    );
+    obiTailL.position.set(-0.022 * s, -0.068 * s, -0.008 * s);
+    obiTailL.rotation.z = 0.16;
+    const obiTailR = obiTailL.clone();
+    obiTailR.position.x = 0.022 * s;
+    obiTailR.rotation.z = -0.16;
+    obiKnotGroup.add(obiBody, obiWrap, obiTailL, obiTailR);
+    obiKnotGroup.position.set(0, -0.045 * s, -0.112 * s);
+    bones.spine.add(obiKnotGroup);
+
+    // Front Obi-jime Silk Cord & Carved Jade Clasp
+    const obiCord = new THREE.Mesh(
+      new THREE.TorusGeometry(0.115 * s, 0.0055 * s, 6, 20, Math.PI * 0.78),
+      tealTrimMat,
+    );
+    obiCord.rotation.x = Math.PI * 0.5;
+    obiCord.rotation.z = Math.PI * 0.11;
+    obiCord.scale.set(1.03, 0.87, 1);
+    obiCord.position.set(0, -0.045 * s, 0.002 * s);
+    const jadeClasp = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.013 * s, 0.013 * s, 0.009 * s, 10),
+      jadeMat,
+    );
+    jadeClasp.rotation.x = Math.PI * 0.5;
+    jadeClasp.scale.set(1.25, 1, 0.85);
+    jadeClasp.position.set(0, -0.045 * s, 0.106 * s);
+    bones.spine.add(obiCord, jadeClasp);
+
+    // Jade Bead Tip on Hairpin
+    const pinBead = new THREE.Mesh(
+      new THREE.SphereGeometry(0.011 * s, 10, 10),
+      jadeMat,
+    );
+    pinBead.position.set(0.090 * s, 0.300 * s, -0.034 * s);
+    bones.head.add(pinBead);
 
     return {group, bones, textures};
   }
@@ -1926,23 +2293,28 @@ export function buildLegacyShopkeeperGuest(
         kneeHighStartY: 0.56,
         castShadow,
       }),
-      // Kimono Wrap Skirt
-      buildCoatShellSkinnedMesh(
-        [
-          {y: 0.48 * s, rx: (0.174 * wScale + 0.010) * s, rz: (0.122 * wScale + 0.008) * s, squareness: 0.40, arcStart: 0, arcEnd: Math.PI * 2, upperBone: BONE.HIPS, upperWeight: 0.42, v: 0},
-          {y: 0.64 * s, rx: (0.165 * wScale + 0.009) * s, rz: (0.116 * wScale + 0.008) * s, squareness: 0.42, arcStart: 0, arcEnd: Math.PI * 2, upperBone: BONE.HIPS, upperWeight: 0.72, v: 0.48},
-          {y: 0.78 * s, rx: (0.156 * wScale + 0.008) * s, rz: (0.110 * wScale + 0.007) * s, squareness: 0.44, arcStart: 0, arcEnd: Math.PI * 2, upperBone: BONE.HIPS, upperWeight: 0.92, v: 1},
-        ],
-        seg,
+      // Tailored Pleated Sakura Kimono Wrap Skirt
+      buildPleatedSkirtSkinnedMesh(
+        {
+          topY: 0.79 * s,
+          bottomY: 0.46 * s,
+          topRx: (0.156 * wScale + 0.004) * s,
+          topRz: (0.110 * wScale + 0.004) * s,
+          bottomRx: (0.170 * wScale + 0.007) * s,
+          bottomRz: (0.120 * wScale + 0.006) * s,
+          pleatCount: 14,
+          pleatDepth: 0.007 * s,
+          radialSeg: compactMode ? 20 : 28,
+          castShadow,
+        },
         kimonoMat,
         bones.skeleton,
-        castShadow,
       ),
-      // Lavender Obi Sash
+      // Snug Lavender Obi Sash
       buildLoftedSkinnedMesh(
         [
-          {center: [0, 0.855 * s, 0], rx: 0.145 * s, rz: 0.105 * s, squareness: 0.45, weights: [BONE.HIPS, 0.72, BONE.SPINE, 0.28], v: 0},
-          {center: [0, 0.935 * s, 0], rx: 0.128 * s, rz: 0.094 * s, squareness: 0.45, weights: [BONE.HIPS, 0.45, BONE.SPINE, 0.55], v: 1},
+          {center: [0, 0.855 * s, 0], rx: 0.139 * s, rz: 0.101 * s, squareness: 0.45, weights: [BONE.HIPS, 0.72, BONE.SPINE, 0.28], v: 0},
+          {center: [0, 0.935 * s, 0], rx: 0.122 * s, rz: 0.090 * s, squareness: 0.45, weights: [BONE.HIPS, 0.45, BONE.SPINE, 0.55], v: 1},
         ],
         seg,
         obiMat,
@@ -2029,9 +2401,9 @@ export function buildLegacyShopkeeperGuest(
 
     for (const m of meshes) group.add(m);
 
-    // Fluffy Fur Collar Wrap around shoulders
+    // Fluffy Fur Collar Wrap snug around shoulders
     const furCollar = new THREE.Mesh(
-      new THREE.TorusGeometry(0.118 * s, 0.028 * s, 8, 16),
+      new THREE.TorusGeometry(0.106 * s, 0.023 * s, 8, 16),
       furMat,
     );
     furCollar.rotation.x = Math.PI * 0.46;
@@ -2057,38 +2429,108 @@ export function buildLegacyShopkeeperGuest(
       bones.head.add(earGroup);
     }
 
-    const sideMask = new THREE.Mesh(
-      new THREE.SphereGeometry(0.048 * s, 10, 10),
+    // Sculpted Porcelain Fox Side Mask with delicate painted markings
+    const sideMaskGroup = new THREE.Group();
+    const maskBase = new THREE.Mesh(
+      new THREE.SphereGeometry(0.048 * s, 12, 12),
       furMat,
     );
-    sideMask.scale.set(0.85, 1.05, 0.45);
-    sideMask.position.set(0.132 * s, 0.195 * s, 0.055 * s);
-    sideMask.rotation.y = Math.PI * 0.36;
-    sideMask.rotation.z = -0.22;
-    bones.head.add(sideMask);
+    maskBase.scale.set(0.86, 1.08, 0.42);
+    const maskMarkMat = new THREE.MeshStandardMaterial({
+      color: 0xb94d7a,
+      roughness: 0.52,
+    });
+    const maskEyeL = new THREE.Mesh(
+      new THREE.BoxGeometry(0.018 * s, 0.006 * s, 0.006 * s),
+      maskMarkMat,
+    );
+    maskEyeL.position.set(-0.016 * s, 0.008 * s, 0.018 * s);
+    maskEyeL.rotation.z = 0.28;
+    const maskEyeR = maskEyeL.clone();
+    maskEyeR.position.x = 0.016 * s;
+    maskEyeR.rotation.z = -0.28;
+    const maskForehead = new THREE.Mesh(
+      new THREE.ConeGeometry(0.008 * s, 0.016 * s, 4),
+      maskMarkMat,
+    );
+    maskForehead.position.set(0, 0.025 * s, 0.018 * s);
+    const maskEarL = new THREE.Mesh(
+      new THREE.ConeGeometry(0.014 * s, 0.032 * s, 6),
+      furMat,
+    );
+    maskEarL.position.set(-0.024 * s, 0.052 * s, 0.002 * s);
+    maskEarL.rotation.z = 0.24;
+    const maskEarR = maskEarL.clone();
+    maskEarR.position.x = 0.024 * s;
+    maskEarR.rotation.z = -0.24;
+    sideMaskGroup.add(maskBase, maskEyeL, maskEyeR, maskForehead, maskEarL, maskEarR);
+    sideMaskGroup.position.set(0.132 * s, 0.195 * s, 0.055 * s);
+    sideMaskGroup.rotation.y = Math.PI * 0.36;
+    sideMaskGroup.rotation.z = -0.22;
+    bones.head.add(sideMaskGroup);
 
-    // Floating Pastel Spirit Orb hovering beside Kindred
+    // Back Lavender Silk Obi Bow
+    const kObiBow = new THREE.Group();
+    const kLoopL = new THREE.Mesh(
+      new THREE.SphereGeometry(0.038 * s, 10, 8),
+      obiMat,
+    );
+    kLoopL.scale.set(1.3, 0.85, 0.55);
+    kLoopL.position.x = -0.042 * s;
+    const kLoopR = kLoopL.clone();
+    kLoopR.position.x = 0.042 * s;
+    const kKnot = new THREE.Mesh(
+      new THREE.BoxGeometry(0.026 * s, 0.042 * s, 0.038 * s),
+      obiMat,
+    );
+    kObiBow.add(kLoopL, kLoopR, kKnot);
+    kObiBow.position.set(0, -0.04 * s, -0.100 * s);
+    bones.spine.add(kObiBow);
+
+    // Floating Pastel Spirit Orb with delicate orbiting halo rings
     const spiritOrbGroup = new THREE.Group();
     spiritOrbGroup.position.set(0.38 * s, 1.38 * s, -0.06 * s);
     const orbCore = new THREE.Mesh(
-      new THREE.SphereGeometry(0.055 * s, 12, 12),
+      new THREE.SphereGeometry(0.052 * s, 14, 14),
       new THREE.MeshStandardMaterial({
         color: 0xd9c2ff,
         emissive: 0x8b6be6,
-        emissiveIntensity: 0.65,
-        roughness: 0.25,
+        emissiveIntensity: 0.72,
+        roughness: 0.22,
       }),
     );
     const orbHalo = new THREE.Mesh(
-      new THREE.SphereGeometry(0.082 * s, 12, 12),
+      new THREE.SphereGeometry(0.080 * s, 12, 12),
       new THREE.MeshStandardMaterial({
         color: 0xf5dcff,
         transparent: true,
-        opacity: 0.35,
-        roughness: 0.2,
+        opacity: 0.32,
+        roughness: 0.18,
       }),
     );
-    spiritOrbGroup.add(orbCore, orbHalo);
+    const haloRingMat = new THREE.MeshStandardMaterial({
+      color: 0xf2d99b,
+      emissive: 0xc2994a,
+      emissiveIntensity: 0.35,
+      roughness: 0.25,
+      metalness: 0.72,
+    });
+    const orbRingA = new THREE.Mesh(
+      new THREE.TorusGeometry(0.102 * s, 0.0055 * s, 8, 28),
+      haloRingMat,
+    );
+    orbRingA.rotation.set(Math.PI * 0.34, 0.3, 0);
+    const orbRingB = new THREE.Mesh(
+      new THREE.TorusGeometry(0.088 * s, 0.004 * s, 6, 24),
+      new THREE.MeshStandardMaterial({
+        color: 0xe3b8ff,
+        emissive: 0x9b6be6,
+        emissiveIntensity: 0.45,
+        roughness: 0.25,
+      }),
+    );
+    orbRingB.rotation.set(-Math.PI * 0.28, 0.8, 0.4);
+    spiritOrbGroup.add(orbCore, orbHalo, orbRingA, orbRingB);
     group.add(spiritOrbGroup);
 
     return {group, bones, spiritOrbGroup, textures};
@@ -2211,34 +2653,40 @@ export function buildLegacyShopkeeperGuest(
         kneeHighStartY: 0.62,
         castShadow,
       }),
-      // Snug Short White Pleat Skirt/Shorts Over Hip
-      buildCoatShellSkinnedMesh(
-        [
-          {y: 0.64 * s, rx: (0.168 * wScale + 0.009) * s, rz: (0.118 * wScale + 0.008) * s, squareness: 0.42, arcStart: 0, arcEnd: Math.PI * 2, upperBone: BONE.HIPS, upperWeight: 0.72, v: 0},
-          {y: 0.78 * s, rx: (0.156 * wScale + 0.008) * s, rz: (0.110 * wScale + 0.007) * s, squareness: 0.44, arcStart: 0, arcEnd: Math.PI * 2, upperBone: BONE.HIPS, upperWeight: 0.94, v: 1},
-        ],
-        seg,
+      // Fitted Pleated Short White Skirt Over Hip
+      buildPleatedSkirtSkinnedMesh(
+        {
+          topY: 0.79 * s,
+          bottomY: 0.62 * s,
+          topRx: (0.156 * wScale + 0.004) * s,
+          topRz: (0.110 * wScale + 0.004) * s,
+          bottomRx: (0.168 * wScale + 0.007) * s,
+          bottomRz: (0.119 * wScale + 0.006) * s,
+          pleatCount: 16,
+          pleatDepth: 0.0065 * s,
+          radialSeg: compactMode ? 20 : 28,
+          castShadow,
+        },
         shortsMat,
         bones.skeleton,
-        castShadow,
       ),
-      // Snug Cropped Black-and-Pink Jacket Shell
+      // Form-Fitting Cropped Black-and-Pink Jacket Shell
       buildCoatShellSkinnedMesh(
         [
-          {y: 0.90 * s, zOffset: 0, rx: (0.132 * wScale + 0.007) * s, rz: (0.094 * wScale + 0.007) * s, squareness: 0.43, arcStart: -Math.PI * 0.20, arcEnd: Math.PI * 1.20, upperBone: BONE.SPINE, upperWeight: 1, v: 0},
-          {y: 1.06 * s, zOffset: 0.005 * s, rx: (0.150 * wScale + 0.007) * s, rz: (0.108 * wScale + 0.007) * s, squareness: 0.43, arcStart: -Math.PI * 0.22, arcEnd: Math.PI * 1.22, upperBone: BONE.CHEST, upperWeight: 1, v: 0.5},
-          {y: 1.22 * s, zOffset: 0.005 * s, rx: (0.168 * wScale + 0.007) * s, rz: (0.110 * wScale + 0.007) * s, squareness: 0.43, arcStart: -Math.PI * 0.18, arcEnd: Math.PI * 1.18, upperBone: BONE.CHEST, upperWeight: 1, v: 1},
+          {y: 0.90 * s, zOffset: 0, rx: (0.132 * wScale + 0.0035) * s, rz: (0.094 * wScale + 0.0035) * s, squareness: 0.44, arcStart: -Math.PI * 0.20, arcEnd: Math.PI * 1.20, upperBone: BONE.SPINE, upperWeight: 1, v: 0},
+          {y: 1.06 * s, zOffset: 0.005 * s, rx: (0.150 * wScale + 0.0035) * s, rz: (0.108 * wScale + 0.0035) * s, squareness: 0.44, arcStart: -Math.PI * 0.22, arcEnd: Math.PI * 1.22, upperBone: BONE.CHEST, upperWeight: 1, v: 0.5},
+          {y: 1.22 * s, zOffset: 0.005 * s, rx: (0.168 * wScale + 0.0035) * s, rz: (0.110 * wScale + 0.0035) * s, squareness: 0.44, arcStart: -Math.PI * 0.18, arcEnd: Math.PI * 1.18, upperBone: BONE.CHEST, upperWeight: 1, v: 1},
         ],
         seg,
         jacketMat,
         bones.skeleton,
         castShadow,
       ),
-      // Pink Waist Belt
+      // Snug Pink Waist Belt
       buildLoftedSkinnedMesh(
         [
-          {center: [0, 0.79 * s, 0], rx: 0.162 * wScale * s, rz: 0.116 * wScale * s, squareness: 0.44, weights: [BONE.HIPS, 0.85, BONE.SPINE, 0.15], v: 0},
-          {center: [0, 0.825 * s, 0], rx: 0.158 * wScale * s, rz: 0.113 * wScale * s, squareness: 0.44, weights: [BONE.HIPS, 0.80, BONE.SPINE, 0.20], v: 1},
+          {center: [0, 0.79 * s, 0], rx: 0.158 * wScale * s, rz: 0.113 * wScale * s, squareness: 0.44, weights: [BONE.HIPS, 0.85, BONE.SPINE, 0.15], v: 0},
+          {center: [0, 0.825 * s, 0], rx: 0.154 * wScale * s, rz: 0.110 * wScale * s, squareness: 0.44, weights: [BONE.HIPS, 0.80, BONE.SPINE, 0.20], v: 1},
         ],
         seg,
         pinkMat,
@@ -2320,6 +2768,23 @@ export function buildLegacyShopkeeperGuest(
         bones.skeleton,
         castShadow,
       ),
+      // Curved Fluffy Wolf Tail
+      buildTaperedCurveSkinnedMesh(
+        [
+          [0, 0.78 * s, -0.095 * s],
+          [0, 0.72 * s, -0.195 * s],
+          [0, 0.62 * s, -0.255 * s],
+          [0, 0.50 * s, -0.285 * s],
+        ],
+        [0.036 * s, 0.062 * s, 0.056 * s, 0.018 * s],
+        0.95,
+        1.08,
+        10,
+        BONE.HIPS,
+        hairMat,
+        bones.skeleton,
+        castShadow,
+      ),
     ];
 
     for (const m of meshes) group.add(m);
@@ -2341,24 +2806,48 @@ export function buildLegacyShopkeeperGuest(
       earGrp.rotation.z = -side * 0.34;
       earGrp.rotation.x = 0.14;
       bones.head.add(earGrp);
+
+      // Twin-tail Pink Ribbon Scrunchies
+      const bowGroup = new THREE.Group();
+      const bowL = new THREE.Mesh(
+        new THREE.SphereGeometry(0.022 * s, 8, 6),
+        pinkMat,
+      );
+      bowL.scale.set(1.2, 0.78, 0.6);
+      bowL.position.x = -0.020 * s;
+      const bowR = bowL.clone();
+      bowR.position.x = 0.020 * s;
+      const bowCenter = new THREE.Mesh(
+        new THREE.SphereGeometry(0.011 * s, 8, 6),
+        furMat,
+      );
+      bowGroup.add(bowL, bowR, bowCenter);
+      bowGroup.position.set(side * 0.132 * s, 0.20 * s, -0.038 * s);
+      bowGroup.rotation.y = side * 0.52;
+      bones.head.add(bowGroup);
     }
 
-    // Fluffy Fur Collar & Wolf Tail
+    // Gold Choker Bell Pendant at Neck
+    const goldBellMat = new THREE.MeshStandardMaterial({
+      color: 0xe6be5c,
+      roughness: 0.26,
+      metalness: 0.85,
+    });
+    const chokerBell = new THREE.Mesh(
+      new THREE.SphereGeometry(0.013 * s, 10, 10),
+      goldBellMat,
+    );
+    chokerBell.position.set(0, 0.042 * s, 0.056 * s);
+    bones.neck.add(chokerBell);
+
+    // Snug Fluffy Fur Collar
     const collarFur = new THREE.Mesh(
-      new THREE.TorusGeometry(0.098 * s, 0.020 * s, 8, 14),
+      new THREE.TorusGeometry(0.090 * s, 0.017 * s, 8, 16),
       furMat,
     );
     collarFur.rotation.x = Math.PI * 0.46;
     collarFur.position.set(0, 0.15 * s, 0.006 * s);
     bones.chest.add(collarFur);
-
-    const wolfTail = new THREE.Mesh(
-      new THREE.ConeGeometry(0.058 * s, 0.28 * s, 10),
-      hairMat,
-    );
-    wolfTail.position.set(0, -0.05 * s, -0.175 * s);
-    wolfTail.rotation.x = -Math.PI * 0.36;
-    bones.hips.add(wolfTail);
 
     return {group, bones, textures};
   }
@@ -2458,7 +2947,7 @@ export function buildLegacyShopkeeperGuest(
       metalness: 0.35,
     });
 
-    const gap = 0.007 * s;
+    const gap = 0.0035 * s;
     const meshes: THREE.SkinnedMesh[] = [
       ...buildSeamlessTorso(s, seg, bones.skeleton, trouserMat, shirtMat, skinMat, {
         hasHead: true,
@@ -2542,13 +3031,60 @@ export function buildLegacyShopkeeperGuest(
     for (const m of meshes) group.add(m);
 
     // 4 Sculpted Vest Buttons down front
-    const btnGeo = new THREE.CylinderGeometry(0.008 * s, 0.008 * s, 0.007 * s, 8);
+    const btnGeo = new THREE.CylinderGeometry(0.008 * s, 0.008 * s, 0.007 * s, 10);
     btnGeo.rotateX(Math.PI * 0.5);
     for (const by of [0.015 * s, -0.045 * s, -0.105 * s, -0.165 * s]) {
       const btn = new THREE.Mesh(btnGeo, buttonMat);
-      btn.position.set(0, by, 0.118 * s);
+      btn.position.set(0, by, 0.114 * s);
       bones.chest.add(btn);
     }
+
+    // Tailored Waistcoat V-Lapel Piping & Gold Pocket-Watch Chain
+    const lapelMat = new THREE.MeshStandardMaterial({
+      color: 0x3b404c,
+      roughness: 0.65,
+    });
+    for (const side of [-1, 1] as const) {
+      const lapel = new THREE.Mesh(
+        new THREE.BoxGeometry(0.015 * s, 0.18 * s, 0.011 * s),
+        lapelMat,
+      );
+      lapel.position.set(side * 0.036 * s, 0.105 * s, 0.107 * s);
+      lapel.rotation.z = side * 0.28;
+      bones.chest.add(lapel);
+    }
+    const brassMat = new THREE.MeshStandardMaterial({
+      color: 0xd4ad5a,
+      roughness: 0.28,
+      metalness: 0.85,
+    });
+    const watchChain = new THREE.Mesh(
+      new THREE.TorusGeometry(0.044 * s, 0.003 * s, 6, 18, Math.PI * 0.82),
+      brassMat,
+    );
+    watchChain.position.set(0.042 * s, -0.095 * s, 0.108 * s);
+    watchChain.rotation.z = Math.PI * 1.09;
+    bones.chest.add(watchChain);
+
+    // Tailored Leather Belt & Brass Buckle
+    const beltMat = new THREE.MeshStandardMaterial({
+      color: 0x2a1d17,
+      roughness: 0.42,
+      metalness: 0.12,
+    });
+    const dBelt = new THREE.Mesh(
+      new THREE.TorusGeometry(0.128 * s, 0.013 * s, 8, 22),
+      beltMat,
+    );
+    dBelt.rotation.x = Math.PI * 0.5;
+    dBelt.scale.set(1.14, 0.80, 1);
+    dBelt.position.set(0, -0.01 * s, 0);
+    const dBuckle = new THREE.Mesh(
+      new THREE.BoxGeometry(0.034 * s, 0.025 * s, 0.013 * s),
+      brassMat,
+    );
+    dBuckle.position.set(0, -0.01 * s, 0.112 * s);
+    bones.hips.add(dBelt, dBuckle);
 
     return {group, bones, textures};
   }
@@ -2648,7 +3184,7 @@ export function buildLegacyShopkeeperGuest(
     roughness: 0.88,
   });
 
-  const gap = 0.008 * s;
+  const gap = 0.0035 * s;
   const meshes: THREE.SkinnedMesh[] = [
     ...buildSeamlessTorso(s, seg, bones.skeleton, trouserMat, shirtMat, skinMat, {
       hasHead: true,
@@ -2670,10 +3206,10 @@ export function buildLegacyShopkeeperGuest(
     ...buildSeamlessLegAndShoe(1, s, seg, bones.skeleton, trouserMat, trouserMat, bootMat, soleMat, {
       castShadow,
     }),
-    // Snug Dark Trench Coat Shell + High Stand Collar
+    // Tailored Dark Trench Coat Shell + High Stand Collar
     buildCoatShellSkinnedMesh(
       [
-        {y: 0.62 * s, zOffset: 0, rx: 0.168 * s + gap, rz: 0.118 * s + gap, squareness: 0.44, arcStart: -Math.PI * 0.25, arcEnd: Math.PI * 1.25, upperBone: BONE.HIPS, upperWeight: 0.68, v: 0},
+        {y: 0.62 * s, zOffset: 0, rx: 0.160 * s + gap, rz: 0.112 * s + gap, squareness: 0.44, arcStart: -Math.PI * 0.25, arcEnd: Math.PI * 1.25, upperBone: BONE.HIPS, upperWeight: 0.68, v: 0},
         {y: 0.77 * s, zOffset: 0, rx: 0.158 * s + gap, rz: 0.112 * s + gap, squareness: 0.44, arcStart: -Math.PI * 0.26, arcEnd: Math.PI * 1.26, upperBone: BONE.HIPS, upperWeight: 0.85, v: 0.25},
         {y: 0.91 * s, zOffset: 0, rx: 0.132 * s + gap, rz: 0.094 * s + gap, squareness: 0.44, arcStart: -Math.PI * 0.28, arcEnd: Math.PI * 1.28, upperBone: BONE.SPINE, upperWeight: 1, v: 0.50},
         {y: 1.06 * s, zOffset: 0.005 * s, rx: 0.150 * s + gap, rz: 0.108 * s + gap, squareness: 0.44, arcStart: -Math.PI * 0.28, arcEnd: Math.PI * 1.28, upperBone: BONE.CHEST, upperWeight: 1, v: 0.75},
@@ -2684,11 +3220,11 @@ export function buildLegacyShopkeeperGuest(
       bones.skeleton,
       castShadow,
     ),
-    // High Tactical Coat Collar
+    // Fitted High Tactical Coat Collar
     buildCoatShellSkinnedMesh(
       [
-        {y: 1.29 * s, zOffset: -0.004 * s, rx: 0.068 * s, rz: 0.066 * s, squareness: 0.18, arcStart: -Math.PI * 0.18, arcEnd: Math.PI * 1.18, upperBone: BONE.NECK, upperWeight: 0.65, v: 0},
-        {y: 1.38 * s, zOffset: -0.005 * s, rx: 0.072 * s, rz: 0.070 * s, squareness: 0.18, arcStart: -Math.PI * 0.16, arcEnd: Math.PI * 1.16, upperBone: BONE.NECK, upperWeight: 0.88, v: 1},
+        {y: 1.29 * s, zOffset: -0.004 * s, rx: 0.062 * s, rz: 0.060 * s, squareness: 0.18, arcStart: -Math.PI * 0.18, arcEnd: Math.PI * 1.18, upperBone: BONE.NECK, upperWeight: 0.65, v: 0},
+        {y: 1.38 * s, zOffset: -0.005 * s, rx: 0.066 * s, rz: 0.064 * s, squareness: 0.18, arcStart: -Math.PI * 0.16, arcEnd: Math.PI * 1.16, upperBone: BONE.NECK, upperWeight: 0.88, v: 1},
       ],
       seg,
       trenchMat,
@@ -2743,33 +3279,69 @@ export function buildLegacyShopkeeperGuest(
 
   for (const m of meshes) group.add(m);
 
-  // Purple Necktie & Tactical Diagonal Chest Strap
+  // Purple Necktie, Silver Tie Bar, Epaulets & Tactical Diagonal Chest Strap
   const tieKnot = new THREE.Mesh(
     new THREE.BoxGeometry(0.030 * s, 0.028 * s, 0.018 * s),
     tieMat,
   );
   tieKnot.position.set(0, 0.145 * s, 0.100 * s);
   const tieBlade = new THREE.Mesh(
-    new THREE.BoxGeometry(0.032 * s, 0.195 * s, 0.012 * s),
+    new THREE.BoxGeometry(0.032 * s, 0.195 * s, 0.011 * s),
     tieMat,
   );
-  tieBlade.position.set(0, 0.038 * s, 0.115 * s);
-  bones.chest.add(tieKnot, tieBlade);
-
-  const strap = new THREE.Mesh(
-    new THREE.BoxGeometry(0.030 * s, 0.36 * s, 0.014 * s),
-    gloveMat,
-  );
-  strap.position.set(0, 0.01 * s, 0.119 * s);
-  strap.rotation.z = 0.62;
-  const strapBuckle = new THREE.Mesh(
-    new THREE.BoxGeometry(0.038 * s, 0.028 * s, 0.018 * s),
+  tieBlade.position.set(0, 0.038 * s, 0.111 * s);
+  const tieBar = new THREE.Mesh(
+    new THREE.BoxGeometry(0.038 * s, 0.006 * s, 0.015 * s),
     metalMat,
   );
-  strapBuckle.position.set(0.035 * s, 0.04 * s, 0.122 * s);
+  tieBar.position.set(0, 0.070 * s, 0.113 * s);
+  bones.chest.add(tieKnot, tieBlade, tieBar);
+
+  // Trench Coat Shoulder Epaulets with Silver Buttons
+  for (const side of [-1, 1] as const) {
+    const epaulet = new THREE.Mesh(
+      new THREE.BoxGeometry(0.052 * s, 0.011 * s, 0.032 * s),
+      trenchMat,
+    );
+    epaulet.position.set(side * 0.132 * s, 0.163 * s, 0);
+    epaulet.rotation.z = -side * 0.18;
+    const epBtn = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.005 * s, 0.005 * s, 0.006 * s, 8),
+      metalMat,
+    );
+    epBtn.position.set(side * 0.108 * s, 0.170 * s, 0);
+    bones.chest.add(epaulet, epBtn);
+  }
+
+  const strap = new THREE.Mesh(
+    new THREE.BoxGeometry(0.028 * s, 0.36 * s, 0.013 * s),
+    gloveMat,
+  );
+  strap.position.set(0, 0.01 * s, 0.115 * s);
+  strap.rotation.z = 0.62;
+  const strapBuckle = new THREE.Mesh(
+    new THREE.BoxGeometry(0.036 * s, 0.026 * s, 0.016 * s),
+    metalMat,
+  );
+  strapBuckle.position.set(0.035 * s, 0.04 * s, 0.118 * s);
   bones.chest.add(strap, strapBuckle);
 
-  // Sleek Black Sunglasses + Tactical Earpiece on Head
+  // Tactical Waist Belt & Silver Buckle
+  const cBelt = new THREE.Mesh(
+    new THREE.TorusGeometry(0.130 * s, 0.014 * s, 8, 22),
+    gloveMat,
+  );
+  cBelt.rotation.x = Math.PI * 0.5;
+  cBelt.scale.set(1.14, 0.81, 1);
+  cBelt.position.set(0, -0.01 * s, 0);
+  const cBuckle = new THREE.Mesh(
+    new THREE.BoxGeometry(0.036 * s, 0.026 * s, 0.014 * s),
+    metalMat,
+  );
+  cBuckle.position.set(0, -0.01 * s, 0.114 * s);
+  bones.hips.add(cBelt, cBuckle);
+
+  // Sleek Beveled Black Sunglasses + Temple Arms + Tactical Earpiece Boom
   const lShade = new THREE.Mesh(
     new THREE.BoxGeometry(0.056 * s, 0.032 * s, 0.010 * s),
     shadeMat,
@@ -2777,17 +3349,40 @@ export function buildLegacyShopkeeperGuest(
   lShade.position.set(-0.046 * s, 0.132 * s, 0.144 * s);
   const rShade = lShade.clone();
   rShade.position.x = 0.046 * s;
+  const lShadeRim = new THREE.Mesh(
+    new THREE.BoxGeometry(0.062 * s, 0.006 * s, 0.012 * s),
+    metalMat,
+  );
+  lShadeRim.position.set(-0.046 * s, 0.149 * s, 0.144 * s);
+  const rShadeRim = lShadeRim.clone();
+  rShadeRim.position.x = 0.046 * s;
   const shadeBridge = new THREE.Mesh(
     new THREE.BoxGeometry(0.040 * s, 0.008 * s, 0.008 * s),
-    shadeMat,
+    metalMat,
   );
   shadeBridge.position.set(0, 0.140 * s, 0.144 * s);
+  for (const side of [-1, 1] as const) {
+    const arm = new THREE.Mesh(
+      new THREE.BoxGeometry(0.005 * s, 0.006 * s, 0.138 * s),
+      shadeMat,
+    );
+    arm.position.set(side * 0.078 * s, 0.140 * s, 0.078 * s);
+    arm.rotation.y = side * 0.24;
+    bones.head.add(arm);
+  }
   const earpiece = new THREE.Mesh(
     new THREE.BoxGeometry(0.014 * s, 0.026 * s, 0.016 * s),
     shadeMat,
   );
   earpiece.position.set(0.145 * s, 0.115 * s, 0.008 * s);
-  bones.head.add(lShade, rShade, shadeBridge, earpiece);
+  const micBoom = new THREE.Mesh(
+    new THREE.BoxGeometry(0.004 * s, 0.004 * s, 0.088 * s),
+    metalMat,
+  );
+  micBoom.position.set(0.132 * s, 0.082 * s, 0.050 * s);
+  micBoom.rotation.x = 0.35;
+  micBoom.rotation.y = -0.30;
+  bones.head.add(lShade, rShade, lShadeRim, rShadeRim, shadeBridge, earpiece, micBoom);
 
   return {group, bones, textures};
 }
@@ -2819,15 +3414,24 @@ export function animateSeamlessHumanoid(
     reducedMotion,
   } = options;
   const damp = Math.min(1, delta * 10);
+  const walkDamp = Math.min(1, delta * 14);
 
   if (isSeated) {
+    bones.hips.position.x = THREE.MathUtils.lerp(bones.hips.position.x, 0, damp);
     bones.hips.position.y = THREE.MathUtils.lerp(
       bones.hips.position.y,
       bones.restHipsY - 0.25,
       damp,
     );
     bones.hips.rotation.y = THREE.MathUtils.lerp(bones.hips.rotation.y, 0, damp);
+    bones.hips.rotation.z = THREE.MathUtils.lerp(bones.hips.rotation.z, 0, damp);
+    bones.spine.rotation.set(
+      THREE.MathUtils.lerp(bones.spine.rotation.x, 0, damp),
+      THREE.MathUtils.lerp(bones.spine.rotation.y, 0, damp),
+      THREE.MathUtils.lerp(bones.spine.rotation.z, 0, damp),
+    );
     bones.chest.rotation.y = THREE.MathUtils.lerp(bones.chest.rotation.y, 0, damp);
+    bones.chest.rotation.z = THREE.MathUtils.lerp(bones.chest.rotation.z, 0, damp);
     bones.chest.rotation.x = reducedMotion ? 0 : Math.sin(elapsed * 1.5) * 0.018;
 
     bones.leftHip.rotation.x = THREE.MathUtils.lerp(
@@ -2850,16 +3454,20 @@ export function animateSeamlessHumanoid(
       Math.PI * 0.46,
       damp,
     );
+    bones.leftAnkle.rotation.x = THREE.MathUtils.lerp(bones.leftAnkle.rotation.x, 0, damp);
+    bones.rightAnkle.rotation.x = THREE.MathUtils.lerp(bones.rightAnkle.rotation.x, 0, damp);
     bones.leftShoulder.rotation.x = THREE.MathUtils.lerp(
       bones.leftShoulder.rotation.x,
       -0.36,
       damp,
     );
+    bones.leftShoulder.rotation.z = THREE.MathUtils.lerp(bones.leftShoulder.rotation.z, 0, damp);
     bones.rightShoulder.rotation.x = THREE.MathUtils.lerp(
       bones.rightShoulder.rotation.x,
       -0.36,
       damp,
     );
+    bones.rightShoulder.rotation.z = THREE.MathUtils.lerp(bones.rightShoulder.rotation.z, 0, damp);
     bones.leftElbow.rotation.x = THREE.MathUtils.lerp(
       bones.leftElbow.rotation.x,
       -0.45,
@@ -2870,46 +3478,150 @@ export function animateSeamlessHumanoid(
       -0.45,
       damp,
     );
+    bones.leftWrist.rotation.x = THREE.MathUtils.lerp(bones.leftWrist.rotation.x, 0, damp);
+    bones.rightWrist.rotation.x = THREE.MathUtils.lerp(bones.rightWrist.rotation.x, 0, damp);
+    bones.head.rotation.x = THREE.MathUtils.lerp(bones.head.rotation.x, 0, damp);
+    bones.head.rotation.z = THREE.MathUtils.lerp(bones.head.rotation.z, 0, damp);
     bones.head.rotation.y = reducedMotion ? 0 : Math.sin(elapsed * 0.65) * 0.08;
     return;
   }
 
   if (isMoving && !reducedMotion) {
-    const swing = Math.sin(walkPhase) * 0.56 * walkSpeed;
-    bones.hips.position.y =
-      bones.restHipsY + Math.abs(Math.sin(walkPhase)) * 0.022 * walkSpeed;
-    bones.hips.rotation.y = Math.sin(walkPhase) * 0.055 * walkSpeed;
-    bones.chest.rotation.y = -Math.sin(walkPhase) * 0.06 * walkSpeed;
-    bones.chest.rotation.x = 0.03 * walkSpeed;
+    const spd = THREE.MathUtils.clamp(walkSpeed, 0, 1.15);
+    const pL = walkPhase;
+    const pR = walkPhase + Math.PI;
+    const sL = Math.sin(pL);
+    const cL = Math.cos(pL);
+    const sR = Math.sin(pR);
+    const cR = Math.cos(pR);
 
-    bones.leftHip.rotation.x = -swing;
-    bones.rightHip.rotation.x = swing;
-    bones.leftKnee.rotation.x = Math.max(0.06, swing * 0.78);
-    bones.rightKnee.rotation.x = Math.max(0.06, -swing * 0.78);
+    // Subtle pendulum phase lag on upper-body arm swing
+    const sLArm = Math.sin(pL - 0.22);
+    const sRArm = Math.sin(pR - 0.22);
 
-    bones.leftShoulder.rotation.x = swing * 0.46;
-    bones.rightShoulder.rotation.x = -swing * 0.46;
-    bones.leftElbow.rotation.x = -0.22 - Math.max(0, -swing * 0.25);
-    bones.rightElbow.rotation.x = -0.22 - Math.max(0, swing * 0.25);
-    bones.head.rotation.y = Math.sin(elapsed * 0.9) * 0.04;
+    // Biomechanical double-frequency vertical arc + lateral weight transfer over stance leg
+    const targetHipY =
+      bones.restHipsY + (-0.016 + 0.022 * Math.cos(walkPhase * 2)) * spd;
+    const targetHipX = 0.022 * cL * spd;
+
+    bones.hips.position.x = THREE.MathUtils.lerp(bones.hips.position.x, targetHipX, walkDamp);
+    bones.hips.position.y = THREE.MathUtils.lerp(bones.hips.position.y, targetHipY, walkDamp);
+    bones.hips.rotation.y = THREE.MathUtils.lerp(bones.hips.rotation.y, 0.072 * sL * spd, walkDamp);
+    bones.hips.rotation.z = THREE.MathUtils.lerp(bones.hips.rotation.z, 0.046 * cL * spd, walkDamp);
+
+    // Natural spine & chest counter-twist and counter-tilt + slight forward momentum lean
+    bones.spine.rotation.x = THREE.MathUtils.lerp(bones.spine.rotation.x, 0.022 * spd, walkDamp);
+    bones.spine.rotation.y = THREE.MathUtils.lerp(bones.spine.rotation.y, -0.040 * sL * spd, walkDamp);
+    bones.spine.rotation.z = THREE.MathUtils.lerp(bones.spine.rotation.z, -0.026 * cL * spd, walkDamp);
+
+    bones.chest.rotation.x = THREE.MathUtils.lerp(
+      bones.chest.rotation.x,
+      0.036 * spd + Math.sin(walkPhase * 2) * 0.010 * spd,
+      walkDamp,
+    );
+    bones.chest.rotation.y = THREE.MathUtils.lerp(bones.chest.rotation.y, -0.056 * sL * spd, walkDamp);
+    bones.chest.rotation.z = THREE.MathUtils.lerp(bones.chest.rotation.z, -0.022 * cL * spd, walkDamp);
+
+    // Legs: asymmetric stride reach, true swing-phase knee lift, soft landing absorption
+    const leftHipTarget = -spd * (0.43 * sL + 0.04 * cL);
+    const rightHipTarget = -spd * (0.43 * sR + 0.04 * cR);
+
+    const leftKneeSwing = 0.68 * Math.pow(Math.max(0, cL), 0.85);
+    const leftKneeLand = 0.14 * Math.pow(Math.max(0, Math.sin(pL - 0.55)), 2);
+    const leftKneePush = 0.24 * Math.pow(Math.max(0, -sL), 1.4);
+    const leftKneeTarget = 0.04 + (leftKneeSwing + leftKneeLand + leftKneePush) * spd;
+
+    const rightKneeSwing = 0.68 * Math.pow(Math.max(0, cR), 0.85);
+    const rightKneeLand = 0.14 * Math.pow(Math.max(0, Math.sin(pR - 0.55)), 2);
+    const rightKneePush = 0.24 * Math.pow(Math.max(0, -sR), 1.4);
+    const rightKneeTarget = 0.04 + (rightKneeSwing + rightKneeLand + rightKneePush) * spd;
+
+    // Ankle heel-toe articulation (dorsiflex on heel strike & swing, plantarflex on push-off)
+    const leftAnkleTarget =
+      (-0.18 * Math.pow(Math.max(0, sL), 1.1) +
+        0.34 * Math.pow(Math.max(0, -sL), 1.2) -
+        0.10 * Math.max(0, cL)) *
+      spd;
+    const rightAnkleTarget =
+      (-0.18 * Math.pow(Math.max(0, sR), 1.1) +
+        0.34 * Math.pow(Math.max(0, -sR), 1.2) -
+        0.10 * Math.max(0, cR)) *
+      spd;
+
+    bones.leftHip.rotation.x = THREE.MathUtils.lerp(bones.leftHip.rotation.x, leftHipTarget, walkDamp);
+    bones.rightHip.rotation.x = THREE.MathUtils.lerp(bones.rightHip.rotation.x, rightHipTarget, walkDamp);
+    bones.leftKnee.rotation.x = THREE.MathUtils.lerp(bones.leftKnee.rotation.x, leftKneeTarget, walkDamp);
+    bones.rightKnee.rotation.x = THREE.MathUtils.lerp(bones.rightKnee.rotation.x, rightKneeTarget, walkDamp);
+    bones.leftAnkle.rotation.x = THREE.MathUtils.lerp(bones.leftAnkle.rotation.x, leftAnkleTarget, walkDamp);
+    bones.rightAnkle.rotation.x = THREE.MathUtils.lerp(bones.rightAnkle.rotation.x, rightAnkleTarget, walkDamp);
+
+    // Relaxed natural arm swing opposing legs with dynamic elbow bend on forward swing
+    const leftShoulderX = 0.40 * sLArm * spd;
+    const rightShoulderX = 0.40 * sRArm * spd;
+    const leftElbowX = -0.18 - Math.max(0, -sLArm) * 0.36 * spd;
+    const rightElbowX = -0.18 - Math.max(0, -sRArm) * 0.36 * spd;
+
+    bones.leftShoulder.rotation.x = THREE.MathUtils.lerp(bones.leftShoulder.rotation.x, leftShoulderX, walkDamp);
+    bones.rightShoulder.rotation.x = THREE.MathUtils.lerp(bones.rightShoulder.rotation.x, rightShoulderX, walkDamp);
+    bones.leftShoulder.rotation.z = THREE.MathUtils.lerp(
+      bones.leftShoulder.rotation.z,
+      -0.03 - 0.02 * Math.max(0, -sLArm) * spd,
+      walkDamp,
+    );
+    bones.rightShoulder.rotation.z = THREE.MathUtils.lerp(
+      bones.rightShoulder.rotation.z,
+      0.03 + 0.02 * Math.max(0, -sRArm) * spd,
+      walkDamp,
+    );
+    bones.leftElbow.rotation.x = THREE.MathUtils.lerp(bones.leftElbow.rotation.x, leftElbowX, walkDamp);
+    bones.rightElbow.rotation.x = THREE.MathUtils.lerp(bones.rightElbow.rotation.x, rightElbowX, walkDamp);
+    bones.leftWrist.rotation.x = THREE.MathUtils.lerp(bones.leftWrist.rotation.x, 0.08 * sLArm * spd, walkDamp);
+    bones.rightWrist.rotation.x = THREE.MathUtils.lerp(bones.rightWrist.rotation.x, 0.08 * sRArm * spd, walkDamp);
+
+    // Stabilized head counter-rotation so gaze looks forward smoothly
+    bones.head.rotation.x = THREE.MathUtils.lerp(
+      bones.head.rotation.x,
+      -0.03 * spd - Math.sin(walkPhase * 2) * 0.014 * spd,
+      walkDamp,
+    );
+    bones.head.rotation.y = THREE.MathUtils.lerp(
+      bones.head.rotation.y,
+      0.032 * sL * spd + Math.sin(elapsed * 0.85) * 0.03,
+      walkDamp,
+    );
+    bones.head.rotation.z = THREE.MathUtils.lerp(
+      bones.head.rotation.z,
+      0.014 * cL * spd,
+      walkDamp,
+    );
     return;
   }
 
   // Idle / Brewing Stand Pose
   const breathe = reducedMotion ? 0 : Math.sin(elapsed * 1.9) * 0.018;
+  bones.hips.position.x = THREE.MathUtils.lerp(bones.hips.position.x, 0, damp);
   bones.hips.position.y = THREE.MathUtils.lerp(
     bones.hips.position.y,
     bones.restHipsY,
     damp,
   );
   bones.hips.rotation.y = THREE.MathUtils.lerp(bones.hips.rotation.y, 0, damp);
+  bones.hips.rotation.z = THREE.MathUtils.lerp(bones.hips.rotation.z, 0, damp);
+  bones.spine.rotation.set(
+    THREE.MathUtils.lerp(bones.spine.rotation.x, 0, damp),
+    THREE.MathUtils.lerp(bones.spine.rotation.y, 0, damp),
+    THREE.MathUtils.lerp(bones.spine.rotation.z, 0, damp),
+  );
   bones.chest.rotation.y = THREE.MathUtils.lerp(bones.chest.rotation.y, 0, damp);
-  bones.chest.rotation.x = breathe;
+  bones.chest.rotation.z = THREE.MathUtils.lerp(bones.chest.rotation.z, 0, damp);
+  bones.chest.rotation.x = THREE.MathUtils.lerp(bones.chest.rotation.x, breathe, damp);
 
   bones.leftHip.rotation.x = THREE.MathUtils.lerp(bones.leftHip.rotation.x, 0, damp);
   bones.rightHip.rotation.x = THREE.MathUtils.lerp(bones.rightHip.rotation.x, 0, damp);
   bones.leftKnee.rotation.x = THREE.MathUtils.lerp(bones.leftKnee.rotation.x, 0.04, damp);
   bones.rightKnee.rotation.x = THREE.MathUtils.lerp(bones.rightKnee.rotation.x, 0.04, damp);
+  bones.leftAnkle.rotation.x = THREE.MathUtils.lerp(bones.leftAnkle.rotation.x, 0, damp);
+  bones.rightAnkle.rotation.x = THREE.MathUtils.lerp(bones.rightAnkle.rotation.x, 0, damp);
 
   let targetRightShoulder = -0.06 + breathe;
   let targetLeftShoulder = -0.06 - breathe;
@@ -2932,11 +3644,13 @@ export function animateSeamlessHumanoid(
     targetRightShoulder,
     damp,
   );
+  bones.rightShoulder.rotation.z = THREE.MathUtils.lerp(bones.rightShoulder.rotation.z, 0.02, damp);
   bones.leftShoulder.rotation.x = THREE.MathUtils.lerp(
     bones.leftShoulder.rotation.x,
     targetLeftShoulder,
     damp,
   );
+  bones.leftShoulder.rotation.z = THREE.MathUtils.lerp(bones.leftShoulder.rotation.z, -0.02, damp);
   bones.rightElbow.rotation.x = THREE.MathUtils.lerp(
     bones.rightElbow.rotation.x,
     targetRightElbow,
@@ -2947,5 +3661,9 @@ export function animateSeamlessHumanoid(
     targetLeftElbow,
     damp,
   );
+  bones.leftWrist.rotation.x = THREE.MathUtils.lerp(bones.leftWrist.rotation.x, 0, damp);
+  bones.rightWrist.rotation.x = THREE.MathUtils.lerp(bones.rightWrist.rotation.x, 0, damp);
+  bones.head.rotation.x = THREE.MathUtils.lerp(bones.head.rotation.x, 0, damp);
+  bones.head.rotation.z = THREE.MathUtils.lerp(bones.head.rotation.z, 0, damp);
   bones.head.rotation.y = reducedMotion ? 0 : Math.sin(elapsed * 0.7) * 0.06;
 }

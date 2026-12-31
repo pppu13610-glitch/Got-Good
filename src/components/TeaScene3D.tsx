@@ -3,39 +3,57 @@ import * as THREE from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {Coffee} from 'lucide-react';
 import {getUnlockedTeas} from '../data/progression';
-import {getLiquidColor} from '../data/teas';
+import {
+  canBrewTeaWithEquipment,
+  getLiquidColor,
+} from '../data/teas';
 import {
   createCeramicSpeckleTexture,
   createContactShadowTexture,
+  createKitchenTileTexture,
+  createShopSignTexture,
   createSteamPuffTexture,
   createTeaMenuBoardTexture,
   createWoodGrainTexture,
   createWovenMatTexture,
+  ShopSignCanvasHandle,
   TeaMenuBoardCanvasHandle,
 } from '../three/proceduralTextures';
+import {setCharacterTexturesLiteMode} from '../three/characterTextures';
 import {
   createChasenGroup,
+  createCounterEquipmentDisplaySystem,
   createEquipmentRig,
   createKettleGroup,
   createShopAtmosphereAndAppliancesSystem,
   createShopMenuBoardSystem,
+  createShopRadioSystem,
+  createShopTurntableSystem,
   createTeaTableEnvironment,
   createTeaVesselSystem,
+  TEA_SET_ORIGIN_Z,
+  TEA_SET_SCALE,
+  TRAY_SURFACE_Y,
 } from '../three/teaModels';
 import {
   createShopCharactersSystem,
+  SeatInfo,
   ShopCharactersHandles,
+  VillageShopId,
 } from '../three/shopCharacters';
 import {
   BrewStep,
   CustomerPhase,
+  EquipmentId,
   GameMode,
   GameSettings,
+  MusicTrackId,
   PlayerMoveInput,
   TeaType,
   ToppingId,
 } from '../types/tea';
 import {probeDeviceOptimization} from '../utils/deviceOptimizer';
+import {CHILL_MUSIC_TRACKS} from '../utils/soundEngine';
 
 interface TeaScene3DProps {
   tea: TeaType;
@@ -50,14 +68,30 @@ interface TeaScene3DProps {
   toppings: ToppingId[];
   isPouring: boolean;
   settings: GameSettings;
+  isShopClosed?: boolean;
+  ownedEquipmentIds?: EquipmentId[];
+  hasRadio?: boolean;
+  hasRecordPlayer?: boolean;
+  ownedVinylTrackIds?: MusicTrackId[];
   playerMoveRef: React.MutableRefObject<PlayerMoveInput>;
+  sitActionRef?: React.MutableRefObject<((seatId?: string) => boolean) | null>;
   onProximityChange: (near: boolean) => void;
+  onOutdoorChange?: (outdoors: boolean) => void;
+  onVillageChange?: (inVillage: boolean) => void;
+  onSeatStateChange?: (state: {
+    activeSeatId: string | null;
+    nearbySeat: SeatInfo | null;
+  }) => void;
+  onNearVillageShopChange?: (shopId: VillageShopId | null) => void;
+  onVillageShopClick?: (shopId: VillageShopId) => void;
   onBrewAtTableClick: () => void;
   onCustomerEnteredDoor: () => void;
   onCustomerPhaseChange: (phase: CustomerPhase) => void;
   onKettleClick?: () => void;
   onVesselClick?: () => void;
   onMenuBoardClick?: () => void;
+  onRadioClick?: () => void;
+  onTurntableClick?: () => void;
 }
 
 interface SceneSyncState {
@@ -71,6 +105,11 @@ interface SceneSyncState {
   steepSeconds: number;
   toppings: ToppingId[];
   isPouring: boolean;
+  isShopClosed: boolean;
+  ownedEquipmentIds: EquipmentId[];
+  hasRadio: boolean;
+  hasRecordPlayer: boolean;
+  ownedVinylTrackIds: MusicTrackId[];
   settings: GameSettings;
 }
 
@@ -81,7 +120,7 @@ const _camGoalPos = new THREE.Vector3();
 const _camGoalTarget = new THREE.Vector3();
 const _camCurrentTarget = new THREE.Vector3(0.45, 0.25, 2.72);
 const _pointerNdc = new THREE.Vector2();
-const _TABLE_ANCHOR = new THREE.Vector3(-0.1, 0.72, 0.18);
+const _TABLE_ANCHOR = new THREE.Vector3(0.0, 0.36, TEA_SET_ORIGIN_Z);
 const _tableProj = new THREE.Vector3();
 const _bambooObj = new THREE.Object3D();
 const _rainObj = new THREE.Object3D();
@@ -191,14 +230,27 @@ export const TeaScene3D: React.FC<TeaScene3DProps> = React.memo(({
   toppings,
   isPouring,
   settings,
+  isShopClosed = false,
+  ownedEquipmentIds = [],
+  hasRadio = false,
+  hasRecordPlayer = false,
+  ownedVinylTrackIds = [],
   playerMoveRef,
+  sitActionRef,
   onProximityChange,
+  onOutdoorChange,
+  onVillageChange,
+  onSeatStateChange,
+  onNearVillageShopChange,
+  onVillageShopClick,
   onBrewAtTableClick,
   onCustomerEnteredDoor,
   onCustomerPhaseChange,
   onKettleClick,
   onVesselClick,
   onMenuBoardClick,
+  onRadioClick,
+  onTurntableClick,
 }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const tableBtnRef = useRef<HTMLButtonElement | null>(null);
@@ -206,6 +258,7 @@ export const TeaScene3D: React.FC<TeaScene3DProps> = React.memo(({
   const keyLightRef = useRef<THREE.DirectionalLight | null>(null);
   const charactersRef = useRef<ShopCharactersHandles | null>(null);
   const menuBoardRef = useRef<TeaMenuBoardCanvasHandle | null>(null);
+  const shopSignRef = useRef<ShopSignCanvasHandle | null>(null);
   const isSoftwareGlRef = useRef<boolean>(false);
   const shadowDirtyRef = useRef<boolean>(true);
   const dynamicScaleRef = useRef<number>(1);
@@ -229,6 +282,11 @@ export const TeaScene3D: React.FC<TeaScene3DProps> = React.memo(({
     steepSeconds,
     toppings,
     isPouring,
+    isShopClosed,
+    ownedEquipmentIds,
+    hasRadio,
+    hasRecordPlayer,
+    ownedVinylTrackIds,
     settings,
   });
 
@@ -236,7 +294,14 @@ export const TeaScene3D: React.FC<TeaScene3DProps> = React.memo(({
     onKettleClick,
     onVesselClick,
     onMenuBoardClick,
+    onRadioClick,
+    onTurntableClick,
+    onVillageShopClick,
     onProximityChange,
+    onOutdoorChange,
+    onVillageChange,
+    onSeatStateChange,
+    onNearVillageShopChange,
     onCustomerEnteredDoor,
     onCustomerPhaseChange,
   });
@@ -253,6 +318,11 @@ export const TeaScene3D: React.FC<TeaScene3DProps> = React.memo(({
       steepSeconds,
       toppings,
       isPouring,
+      isShopClosed,
+      ownedEquipmentIds,
+      hasRadio,
+      hasRecordPlayer,
+      ownedVinylTrackIds,
       settings,
     };
   }, [
@@ -266,6 +336,11 @@ export const TeaScene3D: React.FC<TeaScene3DProps> = React.memo(({
     steepSeconds,
     toppings,
     isPouring,
+    isShopClosed,
+    ownedEquipmentIds,
+    hasRadio,
+    hasRecordPlayer,
+    ownedVinylTrackIds,
     settings,
   ]);
 
@@ -274,7 +349,14 @@ export const TeaScene3D: React.FC<TeaScene3DProps> = React.memo(({
       onKettleClick,
       onVesselClick,
       onMenuBoardClick,
+      onRadioClick,
+      onTurntableClick,
+      onVillageShopClick,
       onProximityChange,
+      onOutdoorChange,
+      onVillageChange,
+      onSeatStateChange,
+      onNearVillageShopChange,
       onCustomerEnteredDoor,
       onCustomerPhaseChange,
     };
@@ -282,33 +364,48 @@ export const TeaScene3D: React.FC<TeaScene3DProps> = React.memo(({
     onKettleClick,
     onVesselClick,
     onMenuBoardClick,
+    onRadioClick,
+    onTurntableClick,
+    onVillageShopClick,
     onProximityChange,
+    onOutdoorChange,
+    onVillageChange,
+    onSeatStateChange,
+    onNearVillageShopChange,
     onCustomerEnteredDoor,
     onCustomerPhaseChange,
   ]);
 
-  // Spawn walking guest whenever guestId/customerSequenceKey updates in guest mode
+  // Spawn walking guest whenever guestId/customerSequenceKey updates in guest mode (when shop is open)
   useEffect(() => {
-    if (mode === 'guest' && charactersRef.current) {
+    if (mode === 'guest' && !isShopClosed && charactersRef.current) {
       charactersRef.current.startCustomerWalkIn(guestId);
     }
-  }, [customerSequenceKey, guestId, mode]);
+  }, [customerSequenceKey, guestId, mode, isShopClosed]);
+
+  // Update hanging wooden Open/Closed signboard texture when shop open/closed changes
+  useEffect(() => {
+    shopSignRef.current?.redraw(isShopClosed);
+  }, [isShopClosed]);
 
   // Hot-swap active 3D player character rig without tearing down WebGL context
   useEffect(() => {
     charactersRef.current?.setPlayerCharacter(settings.playerCharacter);
   }, [settings.playerCharacter]);
 
-  // Redraw 3D shop menu boards whenever unlocked teas or active guest order changes
+  // Redraw 3D shop menu boards strictly from ready-to-brew teas (unlocked + owned equipment or starter tea)
   useEffect(() => {
     if (!menuBoardRef.current) return;
+    const readyTeas = getUnlockedTeas(playerLevel).filter((t) =>
+      canBrewTeaWithEquipment(t, ownedEquipmentIds),
+    );
     menuBoardRef.current.redraw(
-      getUnlockedTeas(playerLevel),
+      readyTeas,
       playerLevel,
       mode === 'guest' ? orderedTeaId : null,
     );
     shadowDirtyRef.current = true;
-  }, [playerLevel, mode, orderedTeaId]);
+  }, [playerLevel, ownedEquipmentIds, mode, orderedTeaId]);
 
   useEffect(() => {
     shadowDirtyRef.current = true;
@@ -552,13 +649,24 @@ export const TeaScene3D: React.FC<TeaScene3DProps> = React.memo(({
     );
     const shadowTex = createContactShadowTexture(ultraCompactAssets);
     const steamTex = createSteamPuffTexture(ultraCompactAssets);
+    const kitchenTileTex = createKitchenTileTexture(
+      compactAssets,
+      ultraCompactAssets,
+    );
+    const shopSignCanvas = createShopSignTexture();
+    shopSignCanvas.redraw(syncRef.current.isShopClosed);
+    shopSignRef.current = shopSignCanvas;
+
     const menuBoardCanvas = createTeaMenuBoardTexture(
       maxAniso,
       compactAssets,
       ultraCompactAssets,
     );
+    const initialReadyTeas = getUnlockedTeas(syncRef.current.playerLevel).filter(
+      (t) => canBrewTeaWithEquipment(t, syncRef.current.ownedEquipmentIds),
+    );
     menuBoardCanvas.redraw(
-      getUnlockedTeas(syncRef.current.playerLevel),
+      initialReadyTeas,
       syncRef.current.playerLevel,
       syncRef.current.mode === 'guest' ? syncRef.current.orderedTeaId : null,
     );
@@ -571,6 +679,8 @@ export const TeaScene3D: React.FC<TeaScene3DProps> = React.memo(({
       matTex,
       ceramicTex,
       shadowTex,
+      kitchenTileTex,
+      shopSignCanvas.texture,
       compactAssets,
       ultraCompactAssets,
     );
@@ -582,6 +692,24 @@ export const TeaScene3D: React.FC<TeaScene3DProps> = React.memo(({
     const lanternShadeMat = envGroup.userData.lanternShadeMat as
       | THREE.MeshStandardMaterial
       | undefined;
+    const kitchenGlowMat = envGroup.userData.kitchenGlowMat as
+      | THREE.MeshStandardMaterial
+      | undefined;
+    const stoveGlowMat = envGroup.userData.stoveGlowMat as
+      | THREE.MeshStandardMaterial
+      | undefined;
+    const gardenLanternMat = envGroup.userData.gardenLanternMat as
+      | THREE.MeshStandardMaterial
+      | undefined;
+    const villageWindowGlowMat = envGroup.userData.villageWindowGlowMat as
+      | THREE.MeshStandardMaterial
+      | undefined;
+    const villageShopProxies = (envGroup.userData.villageShopProxies ?? []) as THREE.Mesh[];
+    const envExtraTextures = (envGroup.userData.extraTextures ?? []) as THREE.CanvasTexture[];
+    const southWallGroup = envGroup.userData.southWallGroup as
+      | THREE.Group
+      | undefined;
+
 
     const atmosphere = createShopAtmosphereAndAppliancesSystem(
       shadowTex,
@@ -598,6 +726,32 @@ export const TeaScene3D: React.FC<TeaScene3DProps> = React.memo(({
     );
     scene.add(shopMenuBoard.root);
 
+    const shopRadio = createShopRadioSystem(
+      walnutTex,
+      shadowTex,
+      compactAssets,
+    );
+    scene.add(shopRadio.root);
+
+    const shopTurntable = createShopTurntableSystem(
+      walnutTex,
+      shadowTex,
+      compactAssets,
+    );
+    scene.add(shopTurntable.root);
+
+    const counterEquipmentDisplay = createCounterEquipmentDisplaySystem(
+      ceramicTex,
+      walnutTex,
+      shadowTex,
+      disableExtraGlassPass,
+      compactAssets,
+    );
+    scene.add(counterEquipmentDisplay.root);
+
+    // Disable dynamic mipmaps on ARM Mali-G57 / Mali-G71 / 2GB RAM to prevent missing mip-tile bugs while rotating
+    setCharacterTexturesLiteMode(compactAssets);
+
     const shopCharacters = createShopCharactersSystem(
       walnutTex,
       ceramicTex,
@@ -606,11 +760,20 @@ export const TeaScene3D: React.FC<TeaScene3DProps> = React.memo(({
     );
     shopCharacters.setPlayerCharacter(initSettings.playerCharacter);
     charactersRef.current = shopCharacters;
+    if (sitActionRef) {
+      sitActionRef.current = (seatId?: string) => shopCharacters.toggleSit(seatId);
+    }
     scene.add(shopCharacters.root);
 
-    if (syncRef.current.mode === 'guest') {
+    if (syncRef.current.mode === 'guest' && !syncRef.current.isShopClosed) {
       shopCharacters.startCustomerWalkIn(syncRef.current.guestId);
     }
+
+    // Unified hand-sized tea set group so vessel, kettle, stream, toppings, chasen, & steam stay 100% aligned
+    const teaSetGroup = new THREE.Group();
+    teaSetGroup.position.set(0, TRAY_SURFACE_Y, TEA_SET_ORIGIN_Z);
+    teaSetGroup.scale.setScalar(TEA_SET_SCALE);
+    scene.add(teaSetGroup);
 
     const vessel = createTeaVesselSystem(
       ceramicTex,
@@ -620,13 +783,13 @@ export const TeaScene3D: React.FC<TeaScene3DProps> = React.memo(({
       compactAssets,
       ultraCompactAssets,
     );
-    scene.add(vessel.root);
+    teaSetGroup.add(vessel.root);
 
     const kettle = createKettleGroup(walnutTex, shadowTex, compactAssets);
-    scene.add(kettle.root);
+    teaSetGroup.add(kettle.root);
 
     const chasen = createChasenGroup(ceramicTex, walnutTex, shadowTex, compactAssets);
-    scene.add(chasen.root);
+    teaSetGroup.add(chasen.root);
 
     const equipmentRig = createEquipmentRig(
       ceramicTex,
@@ -635,7 +798,7 @@ export const TeaScene3D: React.FC<TeaScene3DProps> = React.memo(({
       disableExtraGlassPass,
       compactAssets,
     );
-    scene.add(equipmentRig.root);
+    teaSetGroup.add(equipmentRig.root);
 
     const steamCount = isUltraLowRam ? 0 : liteGpuMode ? 3 : 6;
     const steamSprites: {
@@ -655,7 +818,7 @@ export const TeaScene3D: React.FC<TeaScene3DProps> = React.memo(({
       sprite.position.set(-0.22, 0.9, 0.08);
       sprite.scale.set(0.32, 0.32, 1);
       sprite.frustumCulled = false;
-      scene.add(sprite);
+      teaSetGroup.add(sprite);
       steamSprites.push({
         sprite,
         phase: i / steamCount,
@@ -683,6 +846,9 @@ export const TeaScene3D: React.FC<TeaScene3DProps> = React.memo(({
       kettle.clickProxy,
       vessel.clickProxy,
       ...shopMenuBoard.clickProxies,
+      shopRadio.clickProxy,
+      shopTurntable.clickProxy,
+      ...villageShopProxies,
     ];
 
     const onPointerDown = (e: PointerEvent) => {
@@ -714,6 +880,30 @@ export const TeaScene3D: React.FC<TeaScene3DProps> = React.memo(({
           callbacksRef.current.onMenuBoardClick?.();
           return;
         }
+        if (id === 'radio') {
+          if (syncRef.current.hasRadio) {
+            callbacksRef.current.onRadioClick?.();
+          }
+          return;
+        }
+        if (id === 'turntable') {
+          if (syncRef.current.hasRecordPlayer) {
+            callbacksRef.current.onTurntableClick?.();
+          }
+          return;
+        }
+        if (id === 'village-vinyl') {
+          callbacksRef.current.onVillageShopClick?.('vinyl');
+          return;
+        }
+        if (id === 'village-electronics') {
+          callbacksRef.current.onVillageShopClick?.('electronics');
+          return;
+        }
+        if (id === 'village-tea-equipment') {
+          callbacksRef.current.onVillageShopClick?.('tea-equipment');
+          return;
+        }
         if (syncRef.current.step === 'EXPLORE_SHOP') return;
         if (id === 'kettle') {
           callbacksRef.current.onKettleClick?.();
@@ -732,6 +922,8 @@ export const TeaScene3D: React.FC<TeaScene3DProps> = React.memo(({
 
         if (syncRef.current.step === 'EXPLORE_SHOP') {
           thirdPersonYaw -= dx * 0.0065;
+          if (thirdPersonYaw > Math.PI) thirdPersonYaw -= Math.PI * 2;
+          if (thirdPersonYaw < -Math.PI) thirdPersonYaw += Math.PI * 2;
           thirdPersonHeightOffset = THREE.MathUtils.clamp(
             thirdPersonHeightOffset + dy * 0.0045,
             1.35,
@@ -767,6 +959,10 @@ export const TeaScene3D: React.FC<TeaScene3DProps> = React.memo(({
       if (hits.length > 0) {
         const id = hits[0].object.userData.interactId;
         if (id === 'menu-board') canInteract = true;
+        if (id === 'radio' && syncRef.current.hasRadio) canInteract = true;
+        if (id === 'turntable' && syncRef.current.hasRecordPlayer) {
+          canInteract = true;
+        }
         if (id === 'kettle' && curStep === 'POUR_WATER') canInteract = true;
         if (id === 'vessel' && curStep === 'STEEP_TEA') canInteract = true;
       }
@@ -809,11 +1005,26 @@ export const TeaScene3D: React.FC<TeaScene3DProps> = React.memo(({
     let lastDrawMs = 0;
     let slowFrameStreak = 0;
     let shadowTickCounter = 0;
+    let bambooTickCounter = 0;
+    let isTabHidden = false;
     let lastAppliedTeaId = '';
     let lastLiquidCacheKey = '';
     let lastNearState = false;
+    let lastOutdoorState = false;
+    let lastVillageState = false;
+    let lastSeatKey = '';
+    let lastNearbyShopId: VillageShopId | null = null;
     let lastCustomerPhase: CustomerPhase = 'ENTERING';
     let lastStep: BrewStep = syncRef.current.step;
+
+    const onVisibilityChange = () => {
+      isTabHidden = document.hidden;
+      if (!isTabHidden) {
+        clock.getDelta();
+        lastDrawMs = 0;
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
 
     function afterDraw(cb: () => void) {
       const gl = renderer.getContext() as WebGL2RenderingContext;
@@ -841,6 +1052,10 @@ export const TeaScene3D: React.FC<TeaScene3DProps> = React.memo(({
 
     function tick() {
       if (isDisposed) return;
+      if (isTabHidden) {
+        frameId = window.setTimeout(tick, 260);
+        return;
+      }
 
       const state = syncRef.current;
       const nowMs = performance.now();
@@ -869,8 +1084,8 @@ export const TeaScene3D: React.FC<TeaScene3DProps> = React.memo(({
           : realmeNote50Boost && state.settings.targetFps >= 90
             ? 14.5
             : 28;
-        const streakLimit = galaxyA10Boost ? 10 : realmeNote50Boost ? 12 : 18;
-        const scaleFloor = galaxyA10Boost ? 0.62 : 0.74;
+        const streakLimit = galaxyA10Boost ? 14 : realmeNote50Boost ? 16 : 20;
+        const scaleFloor = galaxyA10Boost ? 0.62 : 0.76;
 
         if (frameSpanMs > slowThresholdMs) {
           slowFrameStreak += 1;
@@ -880,7 +1095,7 @@ export const TeaScene3D: React.FC<TeaScene3DProps> = React.memo(({
           ) {
             dynamicScaleRef.current = Math.max(
               scaleFloor,
-              dynamicScaleRef.current - 0.1,
+              dynamicScaleRef.current - 0.06,
             );
             slowFrameStreak = 0;
             const cw = Math.max(mountRef.current?.clientWidth ?? 280, 280);
@@ -916,11 +1131,21 @@ export const TeaScene3D: React.FC<TeaScene3DProps> = React.memo(({
       const isThirdPerson = state.step === 'EXPLORE_SHOP';
       shopCharacters.setFirstPersonHidden(!isThirdPerson);
 
+      const activeWalkMode = state.settings.walkMode ?? 'free';
+      const isCameraLockedThirdPerson =
+        isThirdPerson && activeWalkMode === 'target-lock';
+
       if (isThirdPerson) {
         const moveInput = playerMoveRef.current;
-        shopCharacters.movePlayer(moveInput.x, moveInput.y, thirdPersonYaw, delta);
+        shopCharacters.movePlayer(
+          moveInput.x,
+          moveInput.y,
+          thirdPersonYaw,
+          delta,
+          activeWalkMode,
+        );
       } else {
-        shopCharacters.movePlayer(0, 0, thirdPersonYaw, delta);
+        shopCharacters.movePlayer(0, 0, thirdPersonYaw, delta, 'free');
       }
 
       const charTick = shopCharacters.animate(
@@ -931,6 +1156,7 @@ export const TeaScene3D: React.FC<TeaScene3DProps> = React.memo(({
         state.mode,
         state.guestId,
         reducedMotion,
+        state.isShopClosed,
       );
 
       if (charTick.customerCrossedDoorNow) {
@@ -944,40 +1170,87 @@ export const TeaScene3D: React.FC<TeaScene3DProps> = React.memo(({
         lastNearState = charTick.isNearTeaTable;
         callbacksRef.current.onProximityChange(charTick.isNearTeaTable);
       }
+      if (charTick.isOutdoors !== lastOutdoorState) {
+        lastOutdoorState = charTick.isOutdoors;
+        callbacksRef.current.onOutdoorChange?.(charTick.isOutdoors);
+      }
+      if (charTick.isInVillage !== lastVillageState) {
+        lastVillageState = charTick.isInVillage;
+        callbacksRef.current.onVillageChange?.(charTick.isInVillage);
+      }
+      const nextSeatKey = `${charTick.activeSeatId ?? ''}|${charTick.nearbySeat?.id ?? ''}|${charTick.nearbySeat?.occupied ? 1 : 0}`;
+      if (nextSeatKey !== lastSeatKey) {
+        lastSeatKey = nextSeatKey;
+        callbacksRef.current.onSeatStateChange?.({
+          activeSeatId: charTick.activeSeatId,
+          nearbySeat: charTick.nearbySeat,
+        });
+      }
+      if (charTick.nearbyShopId !== lastNearbyShopId) {
+        lastNearbyShopId = charTick.nearbyShopId;
+        callbacksRef.current.onNearVillageShopChange?.(charTick.nearbyShopId);
+      }
 
-      // Camera Rig: Strictly Third-Person in Shop OR First-Person while Brewing at Table
-      const camLambda = isSoftwareGl ? 14 : 9.5;
+      // Camera Rig: Third-Person (Indoor + Bamboo Garden + Village District) OR intimate First-Person over Hand-Sized Tea Set
+      const camLambda = isCameraLockedThirdPerson
+        ? isSoftwareGl
+          ? 16
+          : 13
+        : isSoftwareGl
+          ? 14
+          : 9.5;
       if (isThirdPerson) {
         const p = charTick.playerPos;
-        const followDist = 2.55;
+        const followDist = isCameraLockedThirdPerson
+          ? charTick.isInVillage
+            ? 3.1
+            : charTick.isOutdoors
+              ? 2.55
+              : 2.25
+          : charTick.isInVillage
+            ? 3.4
+            : charTick.isOutdoors
+              ? 2.9
+              : 2.55;
+        const sinY = Math.sin(thirdPersonYaw);
+        const cosY = Math.cos(thirdPersonYaw);
         const desiredCamX = THREE.MathUtils.clamp(
-          p.x + Math.sin(thirdPersonYaw) * followDist,
-          -4.95,
-          4.95,
+          p.x + sinY * followDist,
+          -11.8,
+          33.2,
         );
         const desiredCamY = THREE.MathUtils.clamp(
-          p.y + thirdPersonHeightOffset,
+          p.y + (isCameraLockedThirdPerson ? thirdPersonHeightOffset - 0.12 : thirdPersonHeightOffset),
           0.65,
-          2.65,
+          3.15,
         );
         const desiredCamZ = THREE.MathUtils.clamp(
-          p.z + Math.cos(thirdPersonYaw) * followDist,
-          -2.75,
-          4.55,
+          p.z + cosY * followDist,
+          -11.8,
+          11.2,
         );
         _camGoalPos.set(desiredCamX, desiredCamY, desiredCamZ);
-        _camGoalTarget.set(p.x, p.y + 1.02, p.z);
+        if (isCameraLockedThirdPerson) {
+          // Look ahead along the camera/player heading so every 360° turn aims forward cleanly
+          _camGoalTarget.set(
+            p.x - sinY * 1.9,
+            p.y + 1.08,
+            p.z - cosY * 1.9,
+          );
+        } else {
+          _camGoalTarget.set(p.x, p.y + 1.02, p.z);
+        }
       } else {
-        // First-Person View at the Tea Counter (Tea Master's standing eye level looking across tray & guest)
+        // Intimate First-Person View framed cleanly around the hand-sized tea tray & guest
         _camGoalPos.set(
-          0.06 + firstPersonLookYaw * 0.18,
-          1.26 + firstPersonLookPitch * 0.14,
-          1.62,
+          0.04 + firstPersonLookYaw * 0.12,
+          0.56 + firstPersonLookPitch * 0.10,
+          1.05,
         );
         _camGoalTarget.set(
-          -0.14 + firstPersonLookYaw * 0.85,
-          0.26 + firstPersonLookPitch * 0.48,
-          -0.24,
+          0.02 + firstPersonLookYaw * 0.36,
+          0.14 + firstPersonLookPitch * 0.24,
+          0.06,
         );
       }
 
@@ -1019,6 +1292,11 @@ export const TeaScene3D: React.FC<TeaScene3DProps> = React.memo(({
         delta,
       );
       camera.lookAt(_camCurrentTarget);
+
+      // Show enclosed south wall both outdoors and indoors, hiding only when indoor camera sits behind it
+      if (southWallGroup) {
+        southWallGroup.visible = charTick.isOutdoors || camera.position.z < 4.55;
+      }
 
       // Update floating On-Table Brew Button screen position without React re-renders
       const btnEl = tableBtnRef.current;
@@ -1110,6 +1388,14 @@ export const TeaScene3D: React.FC<TeaScene3DProps> = React.memo(({
           state.tea.equipmentId === 'herbal-infuser';
         equipmentRig.coldDripSet.visible =
           state.tea.equipmentId === 'cold-drip';
+        equipmentRig.bambooKettleSet.visible =
+          state.tea.equipmentId === 'bamboo-kettle';
+        equipmentRig.kyusuPotSet.visible =
+          state.tea.equipmentId === 'kyusu-pot';
+        equipmentRig.siphonBrewerSet.visible =
+          state.tea.equipmentId === 'siphon-brewer';
+        equipmentRig.samovarUrnSet.visible =
+          state.tea.equipmentId === 'samovar-urn';
 
         _targetLeafColor.set(state.tea.deepColor);
         vessel.leafMaterial.color.copy(_targetLeafColor);
@@ -1258,12 +1544,25 @@ export const TeaScene3D: React.FC<TeaScene3DProps> = React.memo(({
       }
       if (scene.fog instanceof THREE.FogExp2) {
         scene.fog.color.lerp(_bgTargetColor, lightDamp);
+        const targetFog = charTick.isInVillage
+          ? isNight
+            ? 0.036
+            : isRaining
+              ? 0.034
+              : 0.024
+          : isNight
+            ? 0.056
+            : isRaining
+              ? 0.054
+              : 0.042;
         scene.fog.density = THREE.MathUtils.lerp(
           scene.fog.density,
-          isNight ? 0.056 : isRaining ? 0.054 : 0.046,
+          targetFog,
           lightDamp,
         );
       }
+
+      const closedDim = state.isShopClosed ? 0.72 : 1.0;
 
       hemiLight.color.lerp(isNight ? _hemiSkyNight : _hemiSkyMorning, lightDamp);
       hemiLight.groundColor.lerp(
@@ -1272,35 +1571,127 @@ export const TeaScene3D: React.FC<TeaScene3DProps> = React.memo(({
       );
       hemiLight.intensity = THREE.MathUtils.lerp(
         hemiLight.intensity,
-        isNight ? 0.74 : isRaining ? 0.84 : 0.94,
+        (isNight ? 0.74 : isRaining ? 0.84 : 0.94) * closedDim,
         lightDamp,
       );
 
       keyLight.color.lerp(isNight ? _keyNightColor : _keyMorningColor, lightDamp);
       keyLight.intensity = THREE.MathUtils.lerp(
         keyLight.intensity,
-        isNight ? 0.62 : isRaining ? 1.15 : 1.62,
+        (isNight ? 0.62 : isRaining ? 1.15 : 1.62) * closedDim,
         lightDamp,
       );
 
       rimLight.color.lerp(isNight ? _rimNightColor : _rimMorningColor, lightDamp);
       rimLight.intensity = THREE.MathUtils.lerp(
         rimLight.intensity,
-        isNight ? 0.42 : 0.65,
+        (isNight ? 0.42 : 0.65) * closedDim,
         lightDamp,
       );
 
       lanternWarmLight.intensity = THREE.MathUtils.lerp(
         lanternWarmLight.intensity,
-        isNight ? 2.65 : 0.55,
+        state.isShopClosed ? 0.45 : isNight ? 2.65 : 0.55,
         lightDamp,
       );
       if (lanternShadeMat) {
         lanternShadeMat.emissiveIntensity = THREE.MathUtils.lerp(
           lanternShadeMat.emissiveIntensity,
-          isNight ? 1.45 : 0.45,
+          state.isShopClosed ? 0.18 : isNight ? 1.45 : 0.45,
           lightDamp,
         );
+      }
+      if (kitchenGlowMat) {
+        kitchenGlowMat.emissiveIntensity = THREE.MathUtils.lerp(
+          kitchenGlowMat.emissiveIntensity,
+          state.isShopClosed ? 0.08 : isNight ? 1.15 : 0.42,
+          lightDamp,
+        );
+      }
+      if (stoveGlowMat) {
+        stoveGlowMat.emissiveIntensity = THREE.MathUtils.lerp(
+          stoveGlowMat.emissiveIntensity,
+          state.isShopClosed ? 0.05 : isNight ? 0.85 : 0.42,
+          lightDamp,
+        );
+      }
+      if (gardenLanternMat) {
+        gardenLanternMat.emissiveIntensity = THREE.MathUtils.lerp(
+          gardenLanternMat.emissiveIntensity,
+          isNight ? 1.65 : state.isShopClosed ? 0.85 : 0.35,
+          lightDamp,
+        );
+      }
+      if (villageWindowGlowMat) {
+        villageWindowGlowMat.emissiveIntensity = THREE.MathUtils.lerp(
+          villageWindowGlowMat.emissiveIntensity,
+          isNight ? 1.35 : state.isShopClosed ? 0.65 : 0.32,
+          lightDamp,
+        );
+      }
+      // Show each owned brewing equipment persistently along the rear counter rim
+      const ownedEqIds = state.ownedEquipmentIds;
+      for (const eqId of Object.keys(counterEquipmentDisplay.items)) {
+        const slot = counterEquipmentDisplay.items[eqId];
+        const shouldShow = ownedEqIds.includes(eqId as EquipmentId);
+        if (slot.visible !== shouldShow) {
+          slot.visible = shouldShow;
+        }
+      }
+
+      // Show & animate 3D Retro Radio and 3D Turntable only once purchased
+      shopRadio.root.visible = state.hasRadio;
+      shopTurntable.root.visible = state.hasRecordPlayer;
+      const radioPlayableTracks = CHILL_MUSIC_TRACKS.filter(
+        (t) => t.id !== 'none',
+      );
+      const radioTrackIdx = radioPlayableTracks.findIndex(
+        (t) => t.id === state.settings.musicTrack,
+      );
+      const canPlayViaRadio = state.hasRadio && radioTrackIdx >= 0;
+      const canPlayViaTurntable =
+        state.hasRecordPlayer &&
+        radioTrackIdx >= 0 &&
+        state.ownedVinylTrackIds.includes(state.settings.musicTrack);
+      const isRadioPlaying = canPlayViaRadio && !state.settings.isMuted;
+      const isTurntablePlaying =
+        canPlayViaTurntable && !state.settings.isMuted;
+
+      shopRadio.dialMat.emissiveIntensity = THREE.MathUtils.lerp(
+        shopRadio.dialMat.emissiveIntensity,
+        isRadioPlaying ? (isNight ? 1.15 : 0.72) : 0.04,
+        lightDamp,
+      );
+      shopRadio.powerLedMat.emissiveIntensity = THREE.MathUtils.lerp(
+        shopRadio.powerLedMat.emissiveIntensity,
+        isRadioPlaying ? 1.35 : 0,
+        lightDamp,
+      );
+      const needleTargetX =
+        radioTrackIdx >= 0
+          ? 0.05 +
+            (radioTrackIdx / Math.max(1, radioPlayableTracks.length - 1)) * 0.11
+          : 0.05;
+      shopRadio.needleMesh.position.x = THREE.MathUtils.lerp(
+        shopRadio.needleMesh.position.x,
+        needleTargetX,
+        Math.min(1, delta * 9),
+      );
+
+      // Turntable platter spin & tonearm drop animation
+      shopTurntable.ledMat.emissiveIntensity = THREE.MathUtils.lerp(
+        shopTurntable.ledMat.emissiveIntensity,
+        isTurntablePlaying ? 1.35 : 0,
+        lightDamp,
+      );
+      const targetArmYaw = isTurntablePlaying ? 0.36 : 0;
+      shopTurntable.tonearmGroup.rotation.y = THREE.MathUtils.lerp(
+        shopTurntable.tonearmGroup.rotation.y,
+        targetArmYaw,
+        Math.min(1, delta * 5),
+      );
+      if (isTurntablePlaying && !reducedMotion) {
+        shopTurntable.platterGroup.rotation.y -= delta * 2.2;
       }
       const baseEnvIntensity = galaxyA10Boost
         ? 0.72
@@ -1309,20 +1700,23 @@ export const TeaScene3D: React.FC<TeaScene3DProps> = React.memo(({
           : 1.0;
       scene.environmentIntensity = THREE.MathUtils.lerp(
         scene.environmentIntensity,
-        isNight ? baseEnvIntensity * 0.52 : baseEnvIntensity,
+        (isNight ? baseEnvIntensity * 0.52 : baseEnvIntensity) *
+          (state.isShopClosed ? 0.8 : 1.0),
         lightDamp,
       );
       renderer.toneMappingExposure = THREE.MathUtils.lerp(
         renderer.toneMappingExposure,
-        isNight ? 0.98 : isRaining ? 1.0 : 1.08,
+        (isNight ? 0.98 : isRaining ? 1.0 : 1.08) *
+          (state.isShopClosed ? 0.9 : 1.0),
         lightDamp,
       );
 
-      // Animate Courtyard Bamboo Sway (stronger under strong-wind)
+      // Animate Courtyard Bamboo Sway (paced to ~30Hz on lite Mali-G57/G71 GPUs)
       const windAmp = isStrongWind ? 0.085 : isRaining ? 0.026 : 0.018;
       const windFreq = isStrongWind ? 3.2 : 1.35;
       const windLeanBias = isStrongWind ? 0.072 : 0.012;
-      if (!reducedMotion) {
+      bambooTickCounter = (bambooTickCounter + 1) % (liteGpuMode ? 2 : 1);
+      if (!reducedMotion && bambooTickCounter === 0) {
         for (let i = 0; i < atmosphere.bambooBases.length; i++) {
           const b = atmosphere.bambooBases[i];
           const gust =
@@ -1503,6 +1897,7 @@ export const TeaScene3D: React.FC<TeaScene3DProps> = React.memo(({
       cancelAnimationFrame(frameId);
       clearTimeout(frameId);
       resizeObserver.disconnect();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       renderer.domElement.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('pointerup', onPointerUp);
       window.removeEventListener('pointermove', onPointerMove);
@@ -1539,9 +1934,13 @@ export const TeaScene3D: React.FC<TeaScene3DProps> = React.memo(({
       });
 
       steamSprites.forEach((s) => s.sprite.material.dispose());
+      envExtraTextures.forEach((t) => t.dispose());
       shopCharacters.dispose();
       menuBoardCanvas.texture.dispose();
       menuBoardRef.current = null;
+      shopSignCanvas.texture.dispose();
+      shopSignRef.current = null;
+      kitchenTileTex.dispose();
       cedarTex.dispose();
       walnutTex.dispose();
       matTex.dispose();
@@ -1555,6 +1954,9 @@ export const TeaScene3D: React.FC<TeaScene3DProps> = React.memo(({
       rendererRef.current = null;
       keyLightRef.current = null;
       charactersRef.current = null;
+      if (sitActionRef) {
+        sitActionRef.current = null;
+      }
     };
   }, [
     settings.antialiasEnabled,

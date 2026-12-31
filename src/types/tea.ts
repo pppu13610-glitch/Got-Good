@@ -26,7 +26,11 @@ export type EquipmentId =
   | 'clay-teapot'
   | 'strainer-kettle'
   | 'herbal-infuser'
-  | 'cold-drip';
+  | 'cold-drip'
+  | 'bamboo-kettle'
+  | 'kyusu-pot'
+  | 'siphon-brewer'
+  | 'samovar-urn';
 
 export interface EquipmentInfo {
   id: EquipmentId;
@@ -34,6 +38,10 @@ export interface EquipmentInfo {
   actionLabel: string;
   finishSteepLabel: string;
   description: string;
+  price: number;
+  isNew?: boolean;
+  bonusCoins?: number;
+  accentColor?: string;
 }
 
 export type AmbienceMode = 'rain' | 'breeze' | 'strong-wind' | 'fan';
@@ -166,6 +174,12 @@ export interface TeaHouseSaveData {
   xp: number;
   level: number;
   warmthPoints: number;
+  coins: number;
+  ownedEquipmentIds: EquipmentId[];
+  hasRadio: boolean;
+  hasRecordPlayer: boolean;
+  hasVinylPack: boolean;
+  ownedVinylTrackIds: MusicTrackId[];
   totalCups: number;
   teaCounts: Record<string, number>;
   visitedGuestIds: string[];
@@ -180,8 +194,16 @@ export type MusicTrackId =
   | 'just-the-two-of-us'
   | 'here-with-me'
   | 'rainy-teahouse'
-  | 'twilight-lantern'
-  | 'smoke-in-the-glass';
+  | 'frutiger-aero'
+  | 'smoke-in-the-glass'
+  | 'aquatic-ambience'
+  | 'what-you-wont-do-for-love'
+  | 'lost-soul-down'
+  | 'shut-up-my-moms-calling'
+  | 'last-christmas'
+  | 'christmas-kids'
+  | 'casin'
+  | 'ballin';
 export type PlayerCharacterId = 'tea-artisan';
 export type OptimizationProfile =
   | 'auto'
@@ -189,6 +211,8 @@ export type OptimizationProfile =
   | 'galaxy-a10'
   | 'low-ram-2gb'
   | 'standard';
+
+export type WalkMode = 'free' | 'target-lock';
 
 export interface GameSettings {
   masterVolume: number;
@@ -201,6 +225,7 @@ export interface GameSettings {
   ambience: AmbienceMode;
   ambienceSoundEnabled: boolean;
   timeOfDay: TimeOfDay;
+  walkMode: WalkMode;
   graphicsQuality: GraphicsQuality;
   resolutionScale: ResolutionScale;
   shadowsEnabled: boolean;

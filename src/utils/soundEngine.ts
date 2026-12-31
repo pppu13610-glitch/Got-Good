@@ -8,14 +8,94 @@ export interface ChillTrackMeta {
   audioSrc?: string;
 }
 
+export interface RadioAdMeta {
+  id:
+    | 'coolish-where-our-blue-is'
+    | 'bennett-ce-2555'
+    | 'jet2-holiday'
+    | 'family-mart-miku';
+  title: string;
+  subtitle: string;
+  durationLabel: string;
+  audioSrc: string;
+}
+
+export interface RadioAdState {
+  activeAd: RadioAdMeta | null;
+  songsSinceLastAd: number;
+  radioAdsEnabled: boolean;
+}
+
+export const RADIO_ADS: RadioAdMeta[] = [
+  {
+    id: 'coolish-where-our-blue-is',
+    title: 'Lotte Coolish · Where Our Blue Is',
+    subtitle: 'โฆษณาวิทยุ · Hoshimachi Suisei & Hatsune Miku',
+    durationLabel: '1:30',
+    audioSrc:
+      '/assets/aistudio/2.3K_views___124_reactions_Hoshimachi_Suisei___Hatsune_Miku_Where_Our_Blue_Is_cover_presented_by_Lotte_Coolish_Promotional_Video_Jun_Sazegawa_4f681228.mp3',
+  },
+  {
+    id: 'bennett-ce-2555',
+    title: 'สบู่เบนเนท C&E',
+    subtitle: 'โฆษณาวิทยุ · Bennett C&E (2555)',
+    durationLabel: '0:15',
+    audioSrc:
+      '/assets/aistudio/Y2Mate.is_-___Bennett_CE__2555_______e5d2acbe.mp3',
+  },
+  {
+    id: 'jet2-holiday',
+    title: 'Nothing Beats a Jet2holiday',
+    subtitle: 'โฆษณาวิทยุ · Jet2holidays TV Advert',
+    durationLabel: '0:29',
+    audioSrc:
+      '/assets/aistudio/Y2Mate.is_-_Nothing_Beats_a_Jet2holiday___Sale___Family___TV_advert_d5b0aa1c.mp3',
+  },
+  {
+    id: 'family-mart-miku',
+    title: 'FamilyMart · Miku Loves Famima',
+    subtitle: 'โฆษณาวิทยุ · FamilyMart (เบื้องหลังการถ่ายทำ)',
+    durationLabel: '1:42',
+    audioSrc:
+      '/assets/aistudio/Y2Mate.is_-_Pub_Family_Mart___problme_de_tournage_d5421f21.mp3',
+  },
+];
+
 export const JUST_THE_TWO_OF_US_AUDIO_URL =
   '/assets/aistudio/Grover_Washington__Jr_-_Just_the_Two_of_Us__Edit___________Bill_Withers__c940e5a8.m4a';
 
 export const HERE_WITH_ME_AUDIO_URL =
   '/assets/aistudio/d4vd_-_Here_With_Me_44ecd027.m4a';
 
+export const FRUTIGER_AERO_AUDIO_URL =
+  '/assets/aistudio/amirthetrash_-_frutiger_aero_7acb80a5.m4a';
+
 export const SMOKE_IN_THE_GLASS_AUDIO_URL =
   '/assets/aistudio/_____-_Smoke_in_the_Glass_402718f9.m4a';
+
+export const AQUATIC_AMBIENCE_AUDIO_URL =
+  '/assets/aistudio/Scizzie_-_aquatic_ambience__slowed___reverb___2__8979cc0d.m4a';
+
+export const WHAT_YOU_WONT_DO_FOR_LOVE_AUDIO_URL =
+  '/assets/aistudio/Bobby_Caldwell_-_What_You_Won_t_Do_for_Love_621ca00f.m4a';
+
+export const LOST_SOUL_DOWN_AUDIO_URL =
+  '/assets/aistudio/NBSPLV_-_The_Lost_Soul_Down_X_Lost_Soul_dec04b36.m4a';
+
+export const SHUT_UP_MY_MOMS_CALLING_AUDIO_URL =
+  '/assets/aistudio/Hotel_Ugly_-_Shut_up_My_Moms_Calling_884c6bd0.m4a';
+
+export const LAST_CHRISTMAS_AUDIO_URL =
+  '/assets/aistudio/Wham__-_Last_Christmas__2__0f68657b.m4a';
+
+export const CHRISTMAS_KIDS_AUDIO_URL =
+  '/assets/aistudio/ROAR_-_Christmas_Kids_345dbf58.m4a';
+
+export const CASIN_AUDIO_URL =
+  '/assets/aistudio/glue70_-_Casin_50735863.m4a';
+
+export const BALLIN_AUDIO_URL =
+  '/assets/aistudio/Mustard__Roddy_Ricch_-_Ballin__d064fb98.m4a';
 
 export const CHILL_MUSIC_TRACKS: ChillTrackMeta[] = [
   {
@@ -33,10 +113,11 @@ export const CHILL_MUSIC_TRACKS: ChillTrackMeta[] = [
     audioSrc: HERE_WITH_ME_AUDIO_URL,
   },
   {
-    id: 'twilight-lantern',
-    title: 'โคมไฟอุ่นยามพลบค่ำ',
-    subtitle: 'เสียงพิณและเบสนุ่มๆ ยามเย็นในร้านชา',
-    bpmLabel: '70 BPM',
+    id: 'frutiger-aero',
+    title: 'frutiger aero',
+    subtitle: 'amirthetrash · ไฟล์เพลงต้นฉบับ',
+    bpmLabel: '2:14',
+    audioSrc: FRUTIGER_AERO_AUDIO_URL,
   },
   {
     id: 'smoke-in-the-glass',
@@ -46,6 +127,62 @@ export const CHILL_MUSIC_TRACKS: ChillTrackMeta[] = [
     audioSrc: SMOKE_IN_THE_GLASS_AUDIO_URL,
   },
   {
+    id: 'aquatic-ambience',
+    title: 'aquatic ambience',
+    subtitle: 'Scizzie · slowed + reverb',
+    bpmLabel: '2:05',
+    audioSrc: AQUATIC_AMBIENCE_AUDIO_URL,
+  },
+  {
+    id: 'what-you-wont-do-for-love',
+    title: "What You Won't Do for Love",
+    subtitle: 'Bobby Caldwell · ไฟล์เพลงต้นฉบับ',
+    bpmLabel: '4:47',
+    audioSrc: WHAT_YOU_WONT_DO_FOR_LOVE_AUDIO_URL,
+  },
+  {
+    id: 'lost-soul-down',
+    title: 'The Lost Soul Down X Lost Soul',
+    subtitle: 'NBSPLV · ไฟล์เพลงต้นฉบับ',
+    bpmLabel: '2:31',
+    audioSrc: LOST_SOUL_DOWN_AUDIO_URL,
+  },
+  {
+    id: 'shut-up-my-moms-calling',
+    title: 'Shut up My Moms Calling',
+    subtitle: 'Hotel Ugly · ไฟล์เพลงต้นฉบับ',
+    bpmLabel: '2:45',
+    audioSrc: SHUT_UP_MY_MOMS_CALLING_AUDIO_URL,
+  },
+  {
+    id: 'last-christmas',
+    title: 'Last Christmas',
+    subtitle: 'Wham! · ไฟล์เพลงต้นฉบับ',
+    bpmLabel: '4:23',
+    audioSrc: LAST_CHRISTMAS_AUDIO_URL,
+  },
+  {
+    id: 'christmas-kids',
+    title: 'Christmas Kids',
+    subtitle: 'ROAR · ไฟล์เพลงต้นฉบับ',
+    bpmLabel: '2:16',
+    audioSrc: CHRISTMAS_KIDS_AUDIO_URL,
+  },
+  {
+    id: 'casin',
+    title: 'Casin',
+    subtitle: 'glue70 · ไฟล์เพลงต้นฉบับ',
+    bpmLabel: '1:46',
+    audioSrc: CASIN_AUDIO_URL,
+  },
+  {
+    id: 'ballin',
+    title: "Ballin'",
+    subtitle: 'Mustard & Roddy Ricch · ไฟล์เพลงต้นฉบับ',
+    bpmLabel: '3:00',
+    audioSrc: BALLIN_AUDIO_URL,
+  },
+  {
     id: 'none',
     title: 'ปิดเพลงประกอบ',
     subtitle: 'ฟังเฉพาะเสียงชงชาและเสียงธรรมชาติ',
@@ -53,7 +190,7 @@ export const CHILL_MUSIC_TRACKS: ChillTrackMeta[] = [
   },
 ];
 
-type SynthTrackId = 'rainy-teahouse' | 'twilight-lantern';
+type SynthTrackId = 'rainy-teahouse';
 
 interface ChillPattern {
   stepMs: number;
@@ -86,32 +223,10 @@ const CHILL_PATTERNS: Record<SynthTrackId, ChillPattern> = {
     bass: [110.0, 87.31, 73.42, 82.41],
     leadWave: 'triangle',
   },
-  // Cozy warm lantern evening: Gmaj7 -> Em9 -> Cmaj7 -> D6
-  'twilight-lantern': {
-    stepMs: 428,
-    chords: [
-      [196.0, 246.94, 293.66, 369.99], // Gmaj7
-      [164.81, 196.0, 246.94, 369.99], // Em9
-      [130.81, 164.81, 196.0, 246.94], // Cmaj7
-      [146.83, 185.0, 220.0, 246.94], // D6
-    ],
-    melody: [
-      587.33, null, 493.88, null,
-      392.0, 440.0, 493.88, null,
-      659.25, null, 587.33, 493.88,
-      392.0, null, null, null,
-      523.25, null, 493.88, 392.0,
-      329.63, null, 392.0, null,
-      440.0, null, 493.88, 587.33,
-      493.88, null, 392.0, null,
-    ],
-    bass: [98.0, 82.41, 65.41, 73.42],
-    leadWave: 'sine',
-  },
 };
 
 function isSynthTrack(track: MusicTrackId): track is SynthTrackId {
-  return track === 'rainy-teahouse' || track === 'twilight-lantern';
+  return track === 'rainy-teahouse';
 }
 
 class CozySoundEngine {
@@ -140,6 +255,14 @@ class CozySoundEngine {
   private currentAudioSrc: string | null = null;
   private audioUnlocked = false;
   private isBackgrounded = false;
+
+  // Radio ad break scheduling state
+  private radioAdsEnabled = true;
+  private songsSinceLastAd = 0;
+  private activeRadioAd: RadioAdMeta | null = null;
+  private lastRadioAdId: RadioAdMeta['id'] | null = null;
+  private radioAdListeners: Set<(state: RadioAdState) => void> = new Set();
+  private onTrackAutoAdvance: ((nextTrack: MusicTrackId) => void) | null = null;
 
   private isAudioSuppressed(): boolean {
     return (
@@ -176,32 +299,172 @@ class CozySoundEngine {
     return Math.max(0, Math.min(1, 0.8 * this.masterVolume * this.musicVolume));
   }
 
+  public getRadioAdState(): RadioAdState {
+    return {
+      activeAd: this.activeRadioAd,
+      songsSinceLastAd: this.songsSinceLastAd,
+      radioAdsEnabled: this.radioAdsEnabled,
+    };
+  }
+
+  public subscribeRadioAdState(
+    listener: (state: RadioAdState) => void,
+  ): () => void {
+    this.radioAdListeners.add(listener);
+    listener(this.getRadioAdState());
+    return () => {
+      this.radioAdListeners.delete(listener);
+    };
+  }
+
+  private emitRadioAdState() {
+    const snapshot = this.getRadioAdState();
+    this.radioAdListeners.forEach((fn) => fn(snapshot));
+  }
+
+  public setOnTrackAutoAdvance(
+    handler: ((nextTrack: MusicTrackId) => void) | null,
+  ) {
+    this.onTrackAutoAdvance = handler;
+  }
+
+  public setRadioAdsEnabled(enabled: boolean) {
+    if (this.radioAdsEnabled === enabled) return;
+    this.radioAdsEnabled = enabled;
+    if (!enabled && this.activeRadioAd) {
+      this.activeRadioAd = null;
+      const fileTrack = this.getAudioFileMeta();
+      if (fileTrack?.audioSrc) {
+        this.startAudioFileTrack(fileTrack.audioSrc, true);
+      }
+    }
+    if (this.audioEl) {
+      this.audioEl.loop = !this.radioAdsEnabled;
+    }
+    this.emitRadioAdState();
+  }
+
+  private pickNextRadioAd(): RadioAdMeta {
+    if (RADIO_ADS.length <= 1) return RADIO_ADS[0];
+    const candidates = RADIO_ADS.filter((ad) => ad.id !== this.lastRadioAdId);
+    const pool = candidates.length > 0 ? candidates : RADIO_ADS;
+    const chosen = pool[Math.floor(Math.random() * pool.length)];
+    this.lastRadioAdId = chosen.id;
+    return chosen;
+  }
+
+  private getNextRadioTrackId(): MusicTrackId {
+    const playable = CHILL_MUSIC_TRACKS.filter(
+      (t) => t.id !== 'none' && Boolean(t.audioSrc),
+    );
+    if (playable.length === 0) return this.musicTrack;
+    const curIdx = playable.findIndex((t) => t.id === this.musicTrack);
+    const nextIdx = curIdx >= 0 ? (curIdx + 1) % playable.length : 0;
+    return playable[nextIdx].id;
+  }
+
+  private shouldTriggerRadioAdAfterSong(count: number): boolean {
+    if (count < 2) return false;
+    if (count === 2) return Math.random() < 0.45;
+    if (count === 3) return Math.random() < 0.65;
+    // After 4 consecutive songs without an ad, guarantee 100%
+    return true;
+  }
+
+  private advanceToNextRadioTrack() {
+    const nextTrackId = this.getNextRadioTrackId();
+    this.musicTrack = nextTrackId;
+    const nextMeta = CHILL_MUSIC_TRACKS.find(
+      (t) => t.id === nextTrackId && t.audioSrc,
+    );
+    if (nextMeta?.audioSrc && !this.isMuted && !this.isAudioSuppressed()) {
+      this.startAudioFileTrack(nextMeta.audioSrc, true);
+    }
+    this.onTrackAutoAdvance?.(nextTrackId);
+  }
+
+  private handleAudioElementEnded() {
+    if (this.musicTrack === 'none' || !this.radioAdsEnabled) return;
+
+    // If a radio ad just finished, resume directly into the next music track
+    if (this.activeRadioAd) {
+      this.activeRadioAd = null;
+      this.emitRadioAdState();
+      this.advanceToNextRadioTrack();
+      return;
+    }
+
+    // A music track just finished playing naturally on the radio
+    this.songsSinceLastAd += 1;
+    if (
+      RADIO_ADS.length > 0 &&
+      this.shouldTriggerRadioAdAfterSong(this.songsSinceLastAd)
+    ) {
+      const ad = this.pickNextRadioAd();
+      this.activeRadioAd = ad;
+      this.songsSinceLastAd = 0;
+      this.emitRadioAdState();
+      this.startAudioFileTrack(ad.audioSrc, true);
+      return;
+    }
+
+    this.emitRadioAdState();
+    this.advanceToNextRadioTrack();
+  }
+
+  private handleAudioElementError() {
+    if (this.activeRadioAd) {
+      this.activeRadioAd = null;
+      this.emitRadioAdState();
+      this.advanceToNextRadioTrack();
+    }
+  }
+
   private syncAudioElementVolume() {
     if (!this.audioEl) return;
-    const isAudioTrack = Boolean(this.getAudioFileMeta());
+    const isPlayable = Boolean(this.activeRadioAd || this.getAudioFileMeta());
     this.audioEl.volume =
-      this.isMuted || !isAudioTrack || this.isAudioSuppressed()
+      this.isMuted || !isPlayable || this.isAudioSuppressed()
         ? 0
         : this.getAudioFileVolume();
   }
 
-  private startAudioFileTrack(src: string) {
-    if (typeof window === 'undefined' || typeof Audio === 'undefined') return;
-    if (this.isAudioSuppressed()) return;
+  private ensureAudioElement(): HTMLAudioElement | null {
+    if (typeof window === 'undefined' || typeof Audio === 'undefined') {
+      return null;
+    }
     if (!this.audioEl) {
       const audio = new Audio();
-      audio.loop = true;
       audio.preload = 'auto';
+      audio.addEventListener('ended', () => {
+        this.handleAudioElementEnded();
+      });
+      audio.addEventListener('error', () => {
+        this.handleAudioElementError();
+      });
       this.audioEl = audio;
     }
-    if (this.currentAudioSrc !== src) {
+    this.audioEl.loop = !this.radioAdsEnabled;
+    return this.audioEl;
+  }
+
+  private startAudioFileTrack(src: string, forceRestart = false) {
+    if (this.isAudioSuppressed()) return;
+    const audio = this.ensureAudioElement();
+    if (!audio) return;
+    audio.loop = !this.radioAdsEnabled;
+    if (this.currentAudioSrc !== src || forceRestart) {
       this.currentAudioSrc = src;
-      this.audioEl.src = src;
-      this.audioEl.currentTime = 0;
+      audio.src = src;
+      try {
+        audio.currentTime = 0;
+      } catch {
+        // Ignore if metadata not loaded yet
+      }
     }
     this.syncAudioElementVolume();
     if (!this.isMuted && this.audioUnlocked && !this.isAudioSuppressed()) {
-      void this.audioEl.play().catch(() => {
+      void audio.play().catch(() => {
         // Ignore browser autoplay rejection until next user gesture
       });
     }
@@ -242,6 +505,10 @@ class CozySoundEngine {
     }
     if (this.isMuted) return;
 
+    if (this.activeRadioAd && this.audioUnlocked) {
+      this.startAudioFileTrack(this.activeRadioAd.audioSrc);
+      return;
+    }
     const fileTrack = this.getAudioFileMeta();
     if (fileTrack?.audioSrc && this.audioUnlocked) {
       this.startAudioFileTrack(fileTrack.audioSrc);
@@ -275,6 +542,10 @@ class CozySoundEngine {
       this.audioEl = null;
       this.currentAudioSrc = null;
     }
+    if (this.activeRadioAd) {
+      this.activeRadioAd = null;
+      this.emitRadioAdState();
+    }
     if (this.ctx) {
       try {
         void this.ctx.suspend().catch(() => {});
@@ -293,7 +564,9 @@ class CozySoundEngine {
     this.audioUnlocked = true;
     const ctx = this.ensureContext(true);
     const fileTrack = this.getAudioFileMeta();
-    if (fileTrack?.audioSrc && !this.isMuted) {
+    if (this.activeRadioAd && !this.isMuted) {
+      this.startAudioFileTrack(this.activeRadioAd.audioSrc);
+    } else if (fileTrack?.audioSrc && !this.isMuted) {
       this.startAudioFileTrack(fileTrack.audioSrc);
     } else if (
       ctx &&
@@ -362,8 +635,26 @@ class CozySoundEngine {
     const changed = this.musicTrack !== track;
     this.musicTrack = track;
     if (track === 'none') {
+      if (this.activeRadioAd) {
+        this.activeRadioAd = null;
+        this.emitRadioAdState();
+      }
       this.stopMusicLoop();
       this.stopAudioFileTrack(true);
+      return;
+    }
+
+    // Switching stations manually cancels any active ad and plays the selected track
+    if (changed && this.activeRadioAd) {
+      this.activeRadioAd = null;
+      this.emitRadioAdState();
+    }
+
+    // Keep playing current active radio ad when track prop hasn't changed
+    if (!changed && this.activeRadioAd) {
+      if (!this.isAudioSuppressed()) {
+        this.startAudioFileTrack(this.activeRadioAd.audioSrc);
+      }
       return;
     }
 
@@ -404,6 +695,15 @@ class CozySoundEngine {
         this.ctx.currentTime,
         0.15,
       );
+    }
+
+    if (this.activeRadioAd) {
+      if (muted) {
+        this.stopAudioFileTrack(false);
+      } else {
+        this.startAudioFileTrack(this.activeRadioAd.audioSrc);
+      }
+      return;
     }
 
     const fileTrack = this.getAudioFileMeta();

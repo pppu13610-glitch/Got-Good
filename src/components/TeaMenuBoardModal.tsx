@@ -2,13 +2,18 @@ import React, {useEffect, useMemo, useState} from 'react';
 import {AnimatePresence, motion} from 'motion/react';
 import {Coffee, ScrollText, Sparkles, X} from 'lucide-react';
 import {getLevelInfo, getUnlockedTeas} from '../data/progression';
-import {getEquipmentInfo} from '../data/teas';
-import {TeaCategory, TeaType} from '../types/tea';
+import {
+  canBrewTeaWithEquipment,
+  getEquipmentInfo,
+  STARTER_TEA_ID,
+} from '../data/teas';
+import {EquipmentId, TeaCategory, TeaType} from '../types/tea';
 import {soundEngine} from '../utils/soundEngine';
 import {getTeaRewardPreview, TeaVesselIcon} from './TeaSelectorModal';
 
 interface TeaMenuBoardModalProps {
   playerLevel: number;
+  ownedEquipmentIds: EquipmentId[];
   orderedTeaId?: string | null;
   orderedGuestName?: string;
   onQuickBrewTea?: (tea: TeaType) => void;
@@ -29,14 +34,24 @@ const TAP_SPRING = {type: 'spring' as const, stiffness: 420, damping: 26};
 const MODAL_EASE = [0.16, 1, 0.3, 1] as const;
 
 export const TeaMenuBoardModal: React.FC<TeaMenuBoardModalProps> = React.memo(
-  ({playerLevel, orderedTeaId, orderedGuestName, onQuickBrewTea, onClose}) => {
+  ({
+    playerLevel,
+    ownedEquipmentIds,
+    orderedTeaId,
+    orderedGuestName,
+    onQuickBrewTea,
+    onClose,
+  }) => {
     const [categoryFilter, setCategoryFilter] = useState<'all' | TeaCategory>(
       'all',
     );
 
     const unlockedTeas = useMemo(
-      () => getUnlockedTeas(playerLevel),
-      [playerLevel],
+      () =>
+        getUnlockedTeas(playerLevel).filter((t) =>
+          canBrewTeaWithEquipment(t, ownedEquipmentIds),
+        ),
+      [playerLevel, ownedEquipmentIds],
     );
     const levelInfo = useMemo(() => getLevelInfo(playerLevel), [playerLevel]);
 
@@ -115,11 +130,11 @@ export const TeaMenuBoardModal: React.FC<TeaMenuBoardModalProps> = React.memo(
                   ป้ายเมนูชาประจำร้าน
                 </h2>
                 <p className="text-[11px] text-[#D6DFCE] truncate">
-                  พร้อมชงเสิร์ฟให้ลูกค้าเลือก{' '}
+                  เฉพาะชาที่มีอุปกรณ์พร้อมเสิร์ฟ{' '}
                   <span className="font-mono-num font-semibold text-[#F4D99E]">
                     {unlockedTeas.length}
                   </span>{' '}
-                  เมนู · ระดับร้าน Lv.{playerLevel} ({levelInfo.title})
+                  เมนู · ซื้ออุปกรณ์เพิ่มเพื่อเพิ่มเมนูบนป้าย
                 </p>
               </div>
             </div>
@@ -229,7 +244,9 @@ export const TeaMenuBoardModal: React.FC<TeaMenuBoardModalProps> = React.memo(
                       <div className="flex flex-wrap items-center justify-between gap-1.5 border-t border-[#1F2823]/8 pt-1.5 text-[10px]">
                         <div className="min-w-0 flex-1 text-[#4A534D]">
                           <p className="truncate">
-                            {equipment.name}
+                            {tea.id === STARTER_TEA_ID
+                              ? 'ชาเริ่มต้น · ไม่ต้องซื้ออุปกรณ์เพิ่ม'
+                              : equipment.name}
                           </p>
                           {isOrdered && (
                             <p className="mt-0.5 flex items-center gap-1 font-bold text-[#215A31]">

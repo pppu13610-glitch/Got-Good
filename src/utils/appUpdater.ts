@@ -8,7 +8,6 @@ import {
 import {
   CREATOR_GITHUB_PROFILE_URL,
   CREATOR_GITHUB_REPO_URL,
-  CREATOR_GITHUB_USERNAME,
   isTrustedSameOrHttpsUrl,
   sanitizeExternalUrl,
 } from './security';
@@ -21,19 +20,18 @@ export const DEV_BROWSER_APP_URL =
 export const GITHUB_ACCOUNT_USERNAME = 'pppu13610-glitch';
 export const GITHUB_PRIMARY_REPO = 'Got-Good';
 
+export const GITHUB_ACCOUNT_REPOS_API =
+  `https://api.github.com/users/${GITHUB_ACCOUNT_USERNAME}/repos?sort=updated&per_page=6`;
 export const GITHUB_GOTGOOD_RAW_VERSION_URL =
-  'https://raw.githubusercontent.com/pppu13610-glitch/Got-Good/main/public/version.json';
+  `https://raw.githubusercontent.com/${GITHUB_ACCOUNT_USERNAME}/${GITHUB_PRIMARY_REPO}/main/public/version.json`;
 export const GITHUB_GOTGOOD_RAW_PACKAGE_URL =
-  'https://raw.githubusercontent.com/pppu13610-glitch/Got-Good/main/package.json';
+  `https://raw.githubusercontent.com/${GITHUB_ACCOUNT_USERNAME}/${GITHUB_PRIMARY_REPO}/main/package.json`;
 export const GITHUB_GOTGOOD_RELEASES_API =
-  'https://api.github.com/repos/pppu13610-glitch/Got-Good/releases/latest';
+  `https://api.github.com/repos/${GITHUB_ACCOUNT_USERNAME}/${GITHUB_PRIMARY_REPO}/releases/latest`;
 export const GITHUB_GOTGOOD_TAGS_API =
-  'https://api.github.com/repos/pppu13610-glitch/Got-Good/tags';
+  `https://api.github.com/repos/${GITHUB_ACCOUNT_USERNAME}/${GITHUB_PRIMARY_REPO}/tags`;
 
-export const GITHUB_FALLBACK_RAW_VERSION_URL =
-  'https://raw.githubusercontent.com/pppu13610-glitch/baan-cha-3d/main/public/version.json';
-export const GITHUB_FALLBACK_LATEST_RELEASE_API =
-  'https://api.github.com/repos/pppu13610-glitch/baan-cha-3d/releases/latest';
+const SEMVER_REGEX = /^[0-9]+\.[0-9]+\.[0-9]+$/;
 
 export interface RemoteVersionManifest {
   version: string;
@@ -43,6 +41,8 @@ export interface RemoteVersionManifest {
   browserUrl?: string;
   devBrowserUrl?: string;
   githubUrl?: string;
+  repoName?: string;
+  sourceDetail?: string;
   highlights?: string[];
 }
 
@@ -62,11 +62,14 @@ export interface VersionDeltaAnalysis {
 export interface GithubAccountCheckDetails {
   account: string;
   repo: string;
+  checkedReposCount: number;
   checkedVersion: string;
   checkedAtLabel: string;
   isTargetAccount: boolean;
   hasNewVersion: boolean;
   verifiedUrl: string;
+  sourceDetail: string;
+  reachability: 'ok' | 'rate-limited' | 'unreachable';
   highlights?: string[];
 }
 
@@ -84,7 +87,12 @@ export interface UpdateCheckResult {
   sourceLabel: string;
   checkedAtLabel: string;
   analysis: VersionDeltaAnalysis;
-  isSimulated?: boolean;
+}
+
+function normalizeSemver(raw: string | undefined | null): string | null {
+  if (!raw || typeof raw !== 'string') return null;
+  const cleaned = raw.replace(/^v/i, '').trim().split('-')[0].split('+')[0];
+  return SEMVER_REGEX.test(cleaned) ? cleaned : null;
 }
 
 export function compareSemver(a: string, b: string): number {
@@ -104,6 +112,57 @@ export function compareSemver(a: string, b: string): number {
     if (va < vb) return -1;
   }
   return 0;
+}
+
+function pickHigherManifest(
+  current: RemoteVersionManifest | null,
+  candidate: RemoteVersionManifest | null,
+): RemoteVersionManifest | null {
+  if (!candidate) return current;
+  if (!current) return candidate;
+  const cmp = compareSemver(candidate.version, current.version);
+  if (cmp > 0) return candidate;
+  if (cmp === 0) {
+    // Prefer the manifest with richer metadata (highlights/title)
+    const currentScore =
+      (current.highlights?.length ? 2 : 0) + (current.releaseTitle ? 1 : 0);
+    const candidateScore =
+      (candidate.highlights?.length ? 2 : 0) + (candidate.releaseTitle ? 1 : 0);
+    if (candidateScore > currentScore) return candidate;
+  }
+  return current;
+}
+
+export function buildRemoteVersionEntry(
+  manifest: RemoteVersionManifest,
+  fallbackCurrentVersion = CURRENT_APP_VERSION,
+): AppVersionEntry {
+  const highlights = manifest.highlights ?? [];
+  const changes =
+    highlights.length > 0
+      ? highlights.map((item, idx) => ({
+          category: (idx === 0 ? 'ฟีเจอร์ใหม่' : 'ประสิทธิภาพ') as ChangeCategory,
+          title: item,
+          detail: `รายการอัปเดตจากบัญชี GitHub @${GITHUB_ACCOUNT_USERNAME}${manifest.repoName ? ` (${manifest.repoName})` : ''}`,
+        }))
+      : [
+          {
+            category: 'ฟีเจอร์ใหม่' as ChangeCategory,
+            title: `อัปเดตเวอร์ชั่นใหม่ v${manifest.version}`,
+            detail: `ตรวจพบเวอร์ชั่นใหม่จากบัญชี GitHub @${GITHUB_ACCOUNT_USERNAME}${manifest.repoName ? ` (${manifest.repoName})` : ''} แตะปุ่มอัปเดตเพื่อนำเวอร์ชั่นใหม่ขึ้นแอปทันที`,
+          },
+        ];
+
+  return {
+    version: manifest.version,
+    previousVersion: manifest.previousVersion ?? fallbackCurrentVersion,
+    releaseDate: manifest.releaseDate ?? 'ล่าสุด',
+    releaseTitle:
+      manifest.releaseTitle ??
+      `เวอร์ชั่นใหม่ v${manifest.version} จาก @${GITHUB_ACCOUNT_USERNAME}`,
+    summary: `ตรวจพบเวอร์ชั่นใหม่ v${manifest.version} บนบัญชี GitHub @${GITHUB_ACCOUNT_USERNAME}${manifest.repoName ? ` คลัง ${manifest.repoName}` : ''} พร้อมติดตั้งและอัปเดตขึ้นบนแอปทันที`,
+    changes,
+  };
 }
 
 export function analyzeVersionUpdate(
@@ -126,7 +185,9 @@ export function analyzeVersionUpdate(
   const inspectList =
     missingReleases.length > 0
       ? missingReleases
-      : VERSION_HISTORY.slice(0, 1);
+      : remoteManifest && hasUpdate
+        ? [buildRemoteVersionEntry(remoteManifest, currentVersion)]
+        : VERSION_HISTORY.slice(0, 1);
 
   for (const rel of inspectList) {
     for (const ch of rel.changes) {
@@ -138,13 +199,13 @@ export function analyzeVersionUpdate(
     ? Math.max(1, missingReleases.length)
     : 0;
 
-  let comparisonSummary = `ตัวเกมของคุณ (v${currentVersion}) ตรงกับเวอร์ชั่นล่าสุดบนบัญชี @${GITHUB_ACCOUNT_USERNAME} และเซิร์ฟเวอร์แล้ว`;
+  let comparisonSummary = `ตัวเกมของคุณ (v${currentVersion}) ตรงกับเวอร์ชั่นล่าสุดบนบัญชี @${GITHUB_ACCOUNT_USERNAME} แล้ว`;
   if (hasUpdate) {
     const highlightCount = remoteManifest?.highlights?.length ?? 0;
     comparisonSummary =
       missingReleases.length > 0
         ? `พบอัปเดตใหม่ v${latestVersion} จากบัญชี @${GITHUB_ACCOUNT_USERNAME} (ใหม่กว่าเดิม ${missingReleases.length} รุ่น) รวม ${Object.values(categoryBreakdown).reduce((a, b) => a + b, 0)} รายการปรับปรุง`
-        : `พบเวอร์ชั่นใหม่ v${latestVersion} จากบัญชี @${GITHUB_ACCOUNT_USERNAME}${highlightCount > 0 ? ` (เพิ่มฟีเจอร์ใหม่ ${highlightCount} หัวข้อ)` : ''}`;
+        : `พบเวอร์ชั่นใหม่ v${latestVersion} จากบัญชี @${GITHUB_ACCOUNT_USERNAME}${remoteManifest?.repoName ? ` (${remoteManifest.repoName})` : ''}${highlightCount > 0 ? ` · รายละเอียดใหม่ ${highlightCount} หัวข้อ` : ''}`;
   }
 
   return {
@@ -156,16 +217,23 @@ export function analyzeVersionUpdate(
     categoryBreakdown,
     comparisonSummary,
     githubProfileUrl: CREATOR_GITHUB_PROFILE_URL,
-    githubRepoUrl: CREATOR_GITHUB_REPO_URL,
-    browserAppUrl: LIVE_BROWSER_APP_URL,
+    githubRepoUrl: sanitizeExternalUrl(
+      remoteManifest?.githubUrl,
+      CREATOR_GITHUB_REPO_URL,
+    ),
+    browserAppUrl: sanitizeExternalUrl(
+      remoteManifest?.browserUrl,
+      LIVE_BROWSER_APP_URL,
+    ),
   };
 }
 
-async function fetchManifestWithTimeout(
+async function fetchJsonWithTimeout<T>(
   url: string,
-  timeoutMs = 4500,
-): Promise<RemoteVersionManifest | null> {
-  if (!isTrustedSameOrHttpsUrl(url)) return null;
+  timeoutMs = 4200,
+  headers?: Record<string, string>,
+): Promise<{ok: true; data: T} | {ok: false; status: number}> {
+  if (!isTrustedSameOrHttpsUrl(url)) return {ok: false, status: 0};
   const controller = new AbortController();
   const timer = window.setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -173,58 +241,75 @@ async function fetchManifestWithTimeout(
     const res = await fetch(`${url}${sep}t=${Date.now()}`, {
       cache: 'no-store',
       signal: controller.signal,
-      headers: {
-        'Cache-Control': 'no-cache',
-      },
+      headers,
     });
-    if (!res.ok) return null;
-    const data = (await res.json()) as Partial<RemoteVersionManifest>;
-    if (!data || typeof data.version !== 'string') return null;
-    return {
-      version: data.version.replace(/^v/i, '').trim(),
-      previousVersion: data.previousVersion,
-      releaseDate: data.releaseDate,
-      releaseTitle: data.releaseTitle,
-      browserUrl: data.browserUrl
-        ? sanitizeExternalUrl(data.browserUrl, LIVE_BROWSER_APP_URL)
-        : undefined,
-      devBrowserUrl: data.devBrowserUrl
-        ? sanitizeExternalUrl(data.devBrowserUrl, DEV_BROWSER_APP_URL)
-        : undefined,
-      githubUrl: data.githubUrl
-        ? sanitizeExternalUrl(data.githubUrl, CREATOR_GITHUB_PROFILE_URL)
-        : undefined,
-      highlights: Array.isArray(data.highlights) ? data.highlights : undefined,
-    };
+    if (!res.ok) return {ok: false, status: res.status};
+    const data = (await res.json()) as T;
+    return {ok: true, data};
   } catch {
-    return null;
+    return {ok: false, status: 0};
   } finally {
     window.clearTimeout(timer);
   }
 }
 
+async function fetchManifestWithTimeout(
+  url: string,
+  timeoutMs = 4200,
+  extra?: Partial<RemoteVersionManifest>,
+): Promise<RemoteVersionManifest | null> {
+  const res = await fetchJsonWithTimeout<Partial<RemoteVersionManifest>>(
+    url,
+    timeoutMs,
+  );
+  if (!res.ok || !res.data || typeof res.data.version !== 'string') return null;
+  const normalized = normalizeSemver(res.data.version);
+  if (!normalized) return null;
+  return {
+    version: normalized,
+    previousVersion: res.data.previousVersion,
+    releaseDate: res.data.releaseDate,
+    releaseTitle: res.data.releaseTitle,
+    browserUrl: res.data.browserUrl
+      ? sanitizeExternalUrl(res.data.browserUrl, LIVE_BROWSER_APP_URL)
+      : undefined,
+    devBrowserUrl: res.data.devBrowserUrl
+      ? sanitizeExternalUrl(res.data.devBrowserUrl, DEV_BROWSER_APP_URL)
+      : undefined,
+    githubUrl: res.data.githubUrl
+      ? sanitizeExternalUrl(res.data.githubUrl, CREATOR_GITHUB_PROFILE_URL)
+      : undefined,
+    highlights: Array.isArray(res.data.highlights)
+      ? res.data.highlights.filter((item): item is string => typeof item === 'string')
+      : undefined,
+    ...extra,
+  };
+}
+
 async function fetchGithubPackageVersion(
-  rawPackageUrl: string,
+  repoName: string,
+  branch = 'main',
   timeoutMs = 3500,
-): Promise<string | null> {
-  const controller = new AbortController();
-  const timer = window.setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    const res = await fetch(`${rawPackageUrl}?t=${Date.now()}`, {
-      cache: 'no-store',
-      signal: controller.signal,
-    });
-    if (!res.ok) return null;
-    const data = (await res.json()) as {version?: string};
-    if (typeof data.version === 'string' && /^[0-9]+\.[0-9]+\.[0-9]+/.test(data.version.trim())) {
-      return data.version.replace(/^v/i, '').trim();
-    }
-    return null;
-  } catch {
-    return null;
-  } finally {
-    window.clearTimeout(timer);
-  }
+): Promise<RemoteVersionManifest | null> {
+  const url = `https://raw.githubusercontent.com/${GITHUB_ACCOUNT_USERNAME}/${repoName}/${branch}/package.json`;
+  const res = await fetchJsonWithTimeout<{version?: string; name?: string}>(
+    url,
+    timeoutMs,
+  );
+  if (!res.ok) return null;
+  const pkgVersion = normalizeSemver(res.data.version);
+  if (!pkgVersion) return null;
+  return {
+    version: pkgVersion,
+    releaseTitle: `GitHub ${repoName} v${pkgVersion} (@${GITHUB_ACCOUNT_USERNAME})`,
+    githubUrl: sanitizeExternalUrl(
+      `https://github.com/${GITHUB_ACCOUNT_USERNAME}/${repoName}`,
+      CREATOR_GITHUB_REPO_URL,
+    ),
+    browserUrl: LIVE_BROWSER_APP_URL,
+    repoName,
+    sourceDetail: `${repoName}/package.json`,
+  };
 }
 
 async function fetchHtmlMetaVersionFallback(
@@ -249,6 +334,7 @@ async function fetchHtmlMetaVersionFallback(
       version: match[1],
       browserUrl,
       githubUrl: CREATOR_GITHUB_PROFILE_URL,
+      sourceDetail: 'Browser Meta Tag',
     };
   } catch {
     return null;
@@ -257,182 +343,235 @@ async function fetchHtmlMetaVersionFallback(
   }
 }
 
+interface GithubRepoCheckOutcome {
+  manifest: RemoteVersionManifest | null;
+  checkedReposCount: number;
+  primaryRepoChecked: string;
+  reachability: 'ok' | 'rate-limited' | 'unreachable';
+}
+
+interface GithubRepoApiItem {
+  name?: string;
+  default_branch?: string;
+  html_url?: string;
+  fork?: boolean;
+  archived?: boolean;
+}
+
 /**
- * Checks GitHub account pppu13610-glitch across its Got-Good repo & releases
+ * Checks GitHub account pppu13610-glitch thoroughly:
+ * - Primary repo Got-Good (public/version.json, package.json, releases/latest, tags)
+ * - Lists recent public repos under pppu13610-glitch and checks their version.json / package.json
+ * Picks the highest valid semver version found across all sources.
  */
-export async function fetchGithubReleaseManifest(
-  timeoutMs = 4000,
-): Promise<RemoteVersionManifest | null> {
-  // 1. Check Got-Good version.json on main
-  const gotGoodVersionManifest = await fetchManifestWithTimeout(
-    GITHUB_GOTGOOD_RAW_VERSION_URL,
-    timeoutMs,
-  );
-  if (gotGoodVersionManifest) {
-    return {
-      ...gotGoodVersionManifest,
+async function fetchGithubAccountReleaseInfo(
+  timeoutMs = 4200,
+): Promise<GithubRepoCheckOutcome> {
+  let bestManifest: RemoteVersionManifest | null = null;
+  let checkedReposCount = 1; // Always checks Got-Good
+  let primaryRepoChecked = GITHUB_PRIMARY_REPO;
+  let sawOkResponse = false;
+  let sawRateLimit = false;
+
+  const ghHeaders = {Accept: 'application/vnd.github+json'};
+
+  // 1. Check Got-Good raw files (fast, no REST API rate limit) + releases/tags + account repos list in parallel
+  const [rawVersion, rawPkg, releaseRes, tagsRes, reposRes] = await Promise.all([
+    fetchManifestWithTimeout(GITHUB_GOTGOOD_RAW_VERSION_URL, timeoutMs, {
+      repoName: GITHUB_PRIMARY_REPO,
+      sourceDetail: `${GITHUB_PRIMARY_REPO}/public/version.json`,
       githubUrl: CREATOR_GITHUB_REPO_URL,
-    };
+    }),
+    fetchGithubPackageVersion(GITHUB_PRIMARY_REPO, 'main', timeoutMs),
+    fetchJsonWithTimeout<{
+      tag_name?: string;
+      name?: string;
+      published_at?: string;
+      body?: string;
+      html_url?: string;
+    }>(GITHUB_GOTGOOD_RELEASES_API, timeoutMs, ghHeaders),
+    fetchJsonWithTimeout<Array<{name?: string}>>(
+      GITHUB_GOTGOOD_TAGS_API,
+      timeoutMs,
+      ghHeaders,
+    ),
+    fetchJsonWithTimeout<GithubRepoApiItem[]>(
+      GITHUB_ACCOUNT_REPOS_API,
+      timeoutMs,
+      ghHeaders,
+    ),
+  ]);
+
+  if (rawVersion) {
+    sawOkResponse = true;
+    bestManifest = pickHigherManifest(bestManifest, rawVersion);
+  }
+  if (rawPkg) {
+    sawOkResponse = true;
+    bestManifest = pickHigherManifest(bestManifest, rawPkg);
   }
 
-  // 2. Check Got-Good package.json on main
-  const pkgVersion = await fetchGithubPackageVersion(
-    GITHUB_GOTGOOD_RAW_PACKAGE_URL,
-    timeoutMs,
-  );
-  if (pkgVersion) {
-    return {
-      version: pkgVersion,
-      releaseTitle: `GitHub Got-Good v${pkgVersion} (@${GITHUB_ACCOUNT_USERNAME})`,
-      githubUrl: CREATOR_GITHUB_REPO_URL,
-      browserUrl: LIVE_BROWSER_APP_URL,
-    };
-  }
-
-  // 3. Check Got-Good GitHub Releases API
-  const controller = new AbortController();
-  const timer = window.setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    const res = await fetch(GITHUB_GOTGOOD_RELEASES_API, {
-      cache: 'no-store',
-      signal: controller.signal,
-      headers: {
-        Accept: 'application/vnd.github+json',
-      },
-    });
-    if (res.ok) {
-      const data = (await res.json()) as {
-        tag_name?: string;
-        name?: string;
-        published_at?: string;
-        body?: string;
-      };
-      const rawTag = (data.tag_name ?? '').replace(/^v/i, '').trim();
-      if (/^[0-9]+\.[0-9]+\.[0-9]+$/.test(rawTag)) {
-        const highlights = typeof data.body === 'string'
-          ? data.body
+  if (releaseRes.ok) {
+    sawOkResponse = true;
+    const rawTag = normalizeSemver(releaseRes.data.tag_name);
+    if (rawTag) {
+      const highlights =
+        typeof releaseRes.data.body === 'string'
+          ? releaseRes.data.body
               .split('\n')
               .map((l) => l.replace(/^[-*•]\s*/, '').trim())
               .filter((l) => l.length > 4)
-              .slice(0, 5)
+              .slice(0, 6)
           : undefined;
-        return {
-          version: rawTag,
-          releaseTitle: data.name || `GitHub Release v${rawTag} (@${GITHUB_ACCOUNT_USERNAME})`,
-          releaseDate: data.published_at?.slice(0, 10),
-          githubUrl: CREATOR_GITHUB_REPO_URL,
-          browserUrl: LIVE_BROWSER_APP_URL,
-          highlights,
-        };
-      }
+      bestManifest = pickHigherManifest(bestManifest, {
+        version: rawTag,
+        releaseTitle:
+          releaseRes.data.name ||
+          `GitHub Release v${rawTag} (@${GITHUB_ACCOUNT_USERNAME})`,
+        releaseDate: releaseRes.data.published_at?.slice(0, 10),
+        githubUrl: sanitizeExternalUrl(
+          releaseRes.data.html_url,
+          CREATOR_GITHUB_REPO_URL,
+        ),
+        browserUrl: LIVE_BROWSER_APP_URL,
+        repoName: GITHUB_PRIMARY_REPO,
+        sourceDetail: `${GITHUB_PRIMARY_REPO} Release`,
+        highlights,
+      });
     }
-  } catch {
-    // Continue to tags/fallback
-  } finally {
-    window.clearTimeout(timer);
+  } else if (releaseRes.status === 403 || releaseRes.status === 429) {
+    sawRateLimit = true;
   }
 
-  // 4. Check Got-Good tags API
-  try {
-    const resTags = await fetch(GITHUB_GOTGOOD_TAGS_API, {
-      cache: 'no-store',
-      headers: {Accept: 'application/vnd.github+json'},
-    });
-    if (resTags.ok) {
-      const tags = (await resTags.json()) as Array<{name?: string}>;
-      if (Array.isArray(tags) && tags.length > 0) {
-        const firstTag = (tags[0]?.name ?? '').replace(/^v/i, '').trim();
-        if (/^[0-9]+\.[0-9]+\.[0-9]+$/.test(firstTag)) {
-          return {
-            version: firstTag,
-            releaseTitle: `GitHub Tag v${firstTag} (@${GITHUB_ACCOUNT_USERNAME})`,
+  if (tagsRes.ok) {
+    sawOkResponse = true;
+    if (Array.isArray(tagsRes.data)) {
+      for (const tag of tagsRes.data) {
+        const tagVer = normalizeSemver(tag.name);
+        if (tagVer) {
+          bestManifest = pickHigherManifest(bestManifest, {
+            version: tagVer,
+            releaseTitle: `GitHub Tag v${tagVer} (@${GITHUB_ACCOUNT_USERNAME})`,
             githubUrl: CREATOR_GITHUB_REPO_URL,
             browserUrl: LIVE_BROWSER_APP_URL,
-          };
+            repoName: GITHUB_PRIMARY_REPO,
+            sourceDetail: `${GITHUB_PRIMARY_REPO} Tag`,
+          });
         }
       }
     }
-  } catch {
-    // Ignore and fallback
+  } else if (tagsRes.status === 403 || tagsRes.status === 429) {
+    sawRateLimit = true;
   }
 
-  // 5. Fallback to baan-cha-3d repo if configured
-  const fallbackRaw = await fetchManifestWithTimeout(
-    GITHUB_FALLBACK_RAW_VERSION_URL,
-    timeoutMs,
-  );
-  if (fallbackRaw) return fallbackRaw;
+  // 2. Also inspect any other recent non-fork repos under pppu13610-glitch
+  if (reposRes.ok && Array.isArray(reposRes.data)) {
+    sawOkResponse = true;
+    const otherRepos = reposRes.data.filter(
+      (r) =>
+        typeof r.name === 'string' &&
+        r.name.length > 0 &&
+        r.name.toLowerCase() !== GITHUB_PRIMARY_REPO.toLowerCase() &&
+        !r.fork &&
+        !r.archived,
+    );
+    checkedReposCount = 1 + otherRepos.length;
 
-  return null;
+    if (otherRepos.length > 0) {
+      const extraManifests = await Promise.all(
+        otherRepos.slice(0, 4).map(async (repo) => {
+          const repoName = repo.name as string;
+          const branch = repo.default_branch || 'main';
+          const repoUrl = sanitizeExternalUrl(
+            repo.html_url,
+            `https://github.com/${GITHUB_ACCOUNT_USERNAME}/${repoName}`,
+          );
+          const versionJsonUrl = `https://raw.githubusercontent.com/${GITHUB_ACCOUNT_USERNAME}/${repoName}/${branch}/public/version.json`;
+          const found = await fetchManifestWithTimeout(
+            versionJsonUrl,
+            3200,
+            {
+              repoName,
+              sourceDetail: `${repoName}/public/version.json`,
+              githubUrl: repoUrl,
+            },
+          );
+          if (found) return found;
+          return fetchGithubPackageVersion(repoName, branch, 2800);
+        }),
+      );
+
+      for (const extra of extraManifests) {
+        if (extra) {
+          const before = bestManifest?.version;
+          bestManifest = pickHigherManifest(bestManifest, extra);
+          if (bestManifest === extra && (!before || compareSemver(extra.version, before) > 0)) {
+            primaryRepoChecked = extra.repoName || primaryRepoChecked;
+          }
+        }
+      }
+    }
+  } else if (!reposRes.ok && (reposRes.status === 403 || reposRes.status === 429)) {
+    sawRateLimit = true;
+  }
+
+  const reachability: GithubRepoCheckOutcome['reachability'] = sawOkResponse
+    ? 'ok'
+    : sawRateLimit
+      ? 'rate-limited'
+      : 'unreachable';
+
+  return {
+    manifest: bestManifest,
+    checkedReposCount,
+    primaryRepoChecked: bestManifest?.repoName ?? primaryRepoChecked,
+    reachability,
+  };
 }
 
 /**
  * Checks specifically for updates at the GitHub account pppu13610-glitch.
- * Optionally accepts a simulateVersion parameter (e.g. '3.2.0') for in-app testing.
  */
-export async function checkGithubAccountVersion(options?: {
-  simulateVersion?: string;
-}): Promise<UpdateCheckResult> {
+export async function checkGithubAccountVersion(): Promise<UpdateCheckResult> {
   const checkedAtLabel = new Date().toLocaleTimeString('th-TH', {
     hour: '2-digit',
     minute: '2-digit',
   });
   const isNativeApp = Capacitor.isNativePlatform();
 
-  if (options?.simulateVersion) {
-    const simVer = options.simulateVersion.replace(/^v/i, '').trim();
-    const manifest: RemoteVersionManifest = {
-      version: simVer,
-      previousVersion: CURRENT_APP_VERSION,
-      releaseDate: new Date().toLocaleDateString('th-TH', {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-      }),
-      releaseTitle: `เวอร์ชั่นปรับปรุง v${simVer} จาก ${GITHUB_ACCOUNT_USERNAME}`,
-      browserUrl: LIVE_BROWSER_APP_URL,
-      githubUrl: CREATOR_GITHUB_REPO_URL,
-      highlights: [
-        `ตรวจพบเวอร์ชั่นใหม่ v${simVer} จากบัญชี GitHub @${GITHUB_ACCOUNT_USERNAME} (${GITHUB_PRIMARY_REPO})`,
-        'พร้อมนำเวอร์ชั่นใหม่ขึ้นติดตั้งสู่ตัวแอปโดยตรงทันที',
-        'ระบบแจ้งเตือนและซิงก์อัปเดตภายในแอปทำงานสมบูรณ์',
-      ],
-    };
-    const analysis = analyzeVersionUpdate(CURRENT_APP_VERSION, simVer, manifest);
+  if (typeof navigator !== 'undefined' && !navigator.onLine) {
     return {
-      status: 'update-ready',
+      status: 'offline',
       currentVersion: CURRENT_APP_VERSION,
-      latestVersion: simVer,
-      remoteManifest: manifest,
+      latestVersion: CURRENT_APP_VERSION,
+      remoteManifest: null,
       waitingWorker: null,
-      targetSyncUrl: LIVE_BROWSER_APP_URL,
+      targetSyncUrl: null,
       isNativeApp,
-      checkedFromBrowserServer: true,
-      checkedFromGithub: true,
-      githubAccountDetails: {
-        account: GITHUB_ACCOUNT_USERNAME,
-        repo: GITHUB_PRIMARY_REPO,
-        checkedVersion: simVer,
-        checkedAtLabel,
-        isTargetAccount: true,
-        hasNewVersion: true,
-        verifiedUrl: CREATOR_GITHUB_REPO_URL,
-        highlights: manifest.highlights,
-      },
-      sourceLabel: `GitHub บัญชี @${GITHUB_ACCOUNT_USERNAME} (${GITHUB_PRIMARY_REPO})`,
+      checkedFromBrowserServer: false,
+      checkedFromGithub: false,
+      sourceLabel: 'โหมดออฟไลน์ในเครื่อง',
       checkedAtLabel,
-      analysis,
-      isSimulated: true,
+      analysis: analyzeVersionUpdate(
+        CURRENT_APP_VERSION,
+        CURRENT_APP_VERSION,
+        null,
+      ),
     };
   }
 
-  const githubManifest = await fetchGithubReleaseManifest(4500);
+  const ghOutcome = await fetchGithubAccountReleaseInfo(4500);
+  const githubManifest = ghOutcome.manifest;
   const targetVersion = githubManifest?.version ?? CURRENT_APP_VERSION;
   const hasNewer = compareSemver(targetVersion, CURRENT_APP_VERSION) > 0;
   const analysis = analyzeVersionUpdate(
     CURRENT_APP_VERSION,
     targetVersion,
     githubManifest,
+  );
+  const verifiedUrl = sanitizeExternalUrl(
+    githubManifest?.githubUrl,
+    CREATOR_GITHUB_REPO_URL,
   );
 
   return {
@@ -441,21 +580,31 @@ export async function checkGithubAccountVersion(options?: {
     latestVersion: targetVersion,
     remoteManifest: githubManifest,
     waitingWorker: null,
-    targetSyncUrl: LIVE_BROWSER_APP_URL,
+    targetSyncUrl: sanitizeExternalUrl(
+      githubManifest?.browserUrl,
+      LIVE_BROWSER_APP_URL,
+    ),
     isNativeApp,
     checkedFromBrowserServer: false,
-    checkedFromGithub: true,
+    checkedFromGithub: ghOutcome.reachability === 'ok',
     githubAccountDetails: {
       account: GITHUB_ACCOUNT_USERNAME,
-      repo: GITHUB_PRIMARY_REPO,
+      repo: ghOutcome.primaryRepoChecked,
+      checkedReposCount: ghOutcome.checkedReposCount,
       checkedVersion: targetVersion,
       checkedAtLabel,
       isTargetAccount: true,
       hasNewVersion: hasNewer,
-      verifiedUrl: CREATOR_GITHUB_REPO_URL,
+      verifiedUrl,
+      sourceDetail:
+        githubManifest?.sourceDetail ??
+        (ghOutcome.reachability === 'rate-limited'
+          ? 'GitHub API จำกัดชั่วคราว'
+          : `${GITHUB_PRIMARY_REPO}`),
+      reachability: ghOutcome.reachability,
       highlights: githubManifest?.highlights,
     },
-    sourceLabel: `GitHub @${GITHUB_ACCOUNT_USERNAME}/${GITHUB_PRIMARY_REPO}`,
+    sourceLabel: `GitHub บัญชี @${GITHUB_ACCOUNT_USERNAME} (${ghOutcome.primaryRepoChecked})`,
     checkedAtLabel,
     analysis,
   };
@@ -512,7 +661,7 @@ export async function checkLiveBrowserVersion(): Promise<UpdateCheckResult> {
       currentOrigin !== DEV_BROWSER_APP_URL &&
       !currentOrigin.includes('localhost'));
 
-  const [sameOriginManifest, liveManifestDirect, githubManifest] =
+  const [sameOriginManifest, liveManifestDirect, ghOutcome] =
     await Promise.all([
       fetchManifestWithTimeout('/version.json'),
       shouldCheckHostedBrowser
@@ -525,48 +674,42 @@ export async function checkLiveBrowserVersion(): Promise<UpdateCheckResult> {
               (await fetchHtmlMetaVersionFallback(LIVE_BROWSER_APP_URL)),
           )
         : Promise.resolve(null),
-      fetchGithubReleaseManifest(),
+      fetchGithubAccountReleaseInfo(4200),
     ]);
 
+  const githubManifest = ghOutcome.manifest;
   let bestManifest: RemoteVersionManifest | null = sameOriginManifest;
   let checkedFromBrowserServer = Boolean(sameOriginManifest);
-  const checkedFromGithub = Boolean(githubManifest);
+  const checkedFromGithub = ghOutcome.reachability === 'ok';
 
   if (liveManifestDirect) {
-    if (
-      !bestManifest ||
-      compareSemver(liveManifestDirect.version, bestManifest.version) >= 0
-    ) {
-      bestManifest = liveManifestDirect;
+    const before = bestManifest;
+    bestManifest = pickHigherManifest(bestManifest, liveManifestDirect);
+    if (bestManifest !== before) {
       checkedFromBrowserServer = true;
     }
   }
 
   if (githubManifest) {
-    if (
-      !bestManifest ||
-      compareSemver(githubManifest.version, bestManifest.version) > 0
-    ) {
-      bestManifest = githubManifest;
-    }
+    bestManifest = pickHigherManifest(bestManifest, githubManifest);
   }
 
   const latestVersion = bestManifest?.version ?? CURRENT_APP_VERSION;
   const hasNewerVersion =
     compareSemver(latestVersion, CURRENT_APP_VERSION) > 0;
   const targetSyncUrl = sanitizeExternalUrl(
-    bestManifest?.browserUrl ??
-      (liveManifestDirect ? LIVE_BROWSER_APP_URL : LIVE_BROWSER_APP_URL),
+    bestManifest?.browserUrl,
     LIVE_BROWSER_APP_URL,
   );
 
-  const sourceLabel = checkedFromGithub && checkedFromBrowserServer
-    ? `GitHub (@${GITHUB_ACCOUNT_USERNAME}) + Browser`
-    : checkedFromGithub
-      ? `GitHub บัญชี @${GITHUB_ACCOUNT_USERNAME}`
-      : checkedFromBrowserServer
-        ? 'Browser Server ปัจจุบัน'
-        : 'ตรวจสอบในเครื่อง';
+  const sourceLabel =
+    checkedFromGithub && checkedFromBrowserServer
+      ? `GitHub (@${GITHUB_ACCOUNT_USERNAME}) + Browser`
+      : checkedFromGithub
+        ? `GitHub บัญชี @${GITHUB_ACCOUNT_USERNAME}`
+        : checkedFromBrowserServer
+          ? 'Browser Server ปัจจุบัน'
+          : 'ตรวจสอบในเครื่อง';
 
   const analysis = analyzeVersionUpdate(
     CURRENT_APP_VERSION,
@@ -586,13 +729,25 @@ export async function checkLiveBrowserVersion(): Promise<UpdateCheckResult> {
     checkedFromGithub,
     githubAccountDetails: {
       account: GITHUB_ACCOUNT_USERNAME,
-      repo: GITHUB_PRIMARY_REPO,
-      checkedVersion: latestVersion,
+      repo: ghOutcome.primaryRepoChecked,
+      checkedReposCount: ghOutcome.checkedReposCount,
+      checkedVersion: githubManifest?.version ?? latestVersion,
       checkedAtLabel,
       isTargetAccount: true,
-      hasNewVersion: hasNewerVersion,
-      verifiedUrl: CREATOR_GITHUB_REPO_URL,
-      highlights: bestManifest?.highlights,
+      hasNewVersion:
+        Boolean(githubManifest) &&
+        compareSemver(githubManifest!.version, CURRENT_APP_VERSION) > 0,
+      verifiedUrl: sanitizeExternalUrl(
+        githubManifest?.githubUrl,
+        CREATOR_GITHUB_REPO_URL,
+      ),
+      sourceDetail:
+        githubManifest?.sourceDetail ??
+        (ghOutcome.reachability === 'rate-limited'
+          ? 'GitHub API จำกัดชั่วคราว'
+          : ghOutcome.primaryRepoChecked),
+      reachability: ghOutcome.reachability,
+      highlights: githubManifest?.highlights,
     },
     sourceLabel,
     checkedAtLabel,

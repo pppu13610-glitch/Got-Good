@@ -16,6 +16,21 @@
     padding: 0;
   }
 
+  *,
+  *::before,
+  *::after {
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  input,
+  textarea {
+    user-select: text;
+    -webkit-user-select: text;
+    -webkit-touch-callout: default;
+  }
+
   html {
     font-family: var(--font-body);
     background-color: #f3f1ec;

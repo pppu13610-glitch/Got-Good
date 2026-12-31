@@ -1,17 +1,49 @@
 import React, {useEffect, useRef, useState} from 'react';
 import * as THREE from 'three';
-import {Box, Pause, Play, RotateCcw} from 'lucide-react';
-import {buildCompleteTeaArtisanCharacter} from '../three/characterBuilders';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {Box, Pause, Play, RotateCcw, ZoomIn, ZoomOut} from 'lucide-react';
+import {
+  animateSeamlessHumanoid,
+  buildCompleteTeaArtisanCharacter,
+} from '../three/characterBuilders';
 import {soundEngine} from '../utils/soundEngine';
+
+function createContactShadowTexture(): THREE.CanvasTexture {
+  const size = 128;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    const grad = ctx.createRadialGradient(
+      size / 2,
+      size / 2,
+      size * 0.04,
+      size / 2,
+      size / 2,
+      size * 0.48,
+    );
+    grad.addColorStop(0, 'rgba(6, 12, 8, 0.56)');
+    grad.addColorStop(0.55, 'rgba(6, 12, 8, 0.24)');
+    grad.addColorStop(1, 'rgba(6, 12, 8, 0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, size, size);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.needsUpdate = true;
+  return tex;
+}
 
 export const LowPolyCharacterPreview: React.FC = () => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [wireframe, setWireframe] = useState(false);
   const [autoSpin, setAutoSpin] = useState(true);
+  const [zoomClose, setZoomClose] = useState(false);
   const wireframeRef = useRef(false);
   const autoSpinRef = useRef(true);
+  const zoomCloseRef = useRef(false);
   const yawRef = useRef(0.32);
-  const pitchRef = useRef(0.08);
+  const pitchRef = useRef(0.06);
   const draggingRef = useRef(false);
   const lastPointerRef = useRef<{x: number; y: number}>({x: 0, y: 0});
   const meshesRef = useRef<THREE.Mesh[]>([]);
@@ -36,6 +68,10 @@ export const LowPolyCharacterPreview: React.FC = () => {
   }, [autoSpin]);
 
   useEffect(() => {
+    zoomCloseRef.current = zoomClose;
+  }, [zoomClose]);
+
+  useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
 
@@ -51,7 +87,7 @@ export const LowPolyCharacterPreview: React.FC = () => {
     renderer.setSize(width, height, false);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
+    renderer.toneMappingExposure = 1.06;
     renderer.domElement.style.width = '100%';
     renderer.domElement.style.height = '100%';
     renderer.domElement.style.display = 'block';
@@ -59,47 +95,79 @@ export const LowPolyCharacterPreview: React.FC = () => {
 
     const scene = new THREE.Scene();
 
-    const camera = new THREE.PerspectiveCamera(36, width / height, 0.1, 25);
-    camera.position.set(0, 1.02, 2.55);
-    camera.lookAt(0, 0.88, 0);
+    // Studio IBL Environment for realistic silk sheen, hair clearcoat & brass reflections
+    const pmremGenerator = new THREE.PMREMGenerator(renderer);
+    const roomEnv = new RoomEnvironment();
+    const envTarget = pmremGenerator.fromScene(roomEnv, 0.04);
+    scene.environment = envTarget.texture;
+    scene.environmentIntensity = 0.72;
+    roomEnv.dispose();
 
-    // 3-Point Studio PBR Lighting to highlight Normal, Roughness, Metalness & Low Poly facets
-    const hemi = new THREE.HemisphereLight(0xf6f3ea, 0x3b4940, 0.95);
+    const camera = new THREE.PerspectiveCamera(34, width / height, 0.1, 25);
+    camera.position.set(0, 1.02, 2.62);
+    const lookAtPos = new THREE.Vector3(0, 0.90, 0);
+    camera.lookAt(lookAtPos);
+
+    // 3-Point Warm Teahouse Studio Lighting
+    const hemi = new THREE.HemisphereLight(0xfff9ee, 0x2f3d34, 0.72);
     scene.add(hemi);
 
-    const keyLight = new THREE.DirectionalLight(0xfff5e4, 2.05);
-    keyLight.position.set(2.4, 3.2, 2.6);
+    const keyLight = new THREE.DirectionalLight(0xfff4e0, 1.95);
+    keyLight.position.set(2.2, 3.4, 2.5);
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(0xaad5ff, 1.05);
-    rimLight.position.set(-2.4, 2.2, -2.1);
+    const rimLight = new THREE.DirectionalLight(0xaad5ff, 0.95);
+    rimLight.position.set(-2.3, 2.3, -2.0);
     scene.add(rimLight);
 
-    const fillLight = new THREE.DirectionalLight(0xeef5ec, 0.65);
-    fillLight.position.set(-1.6, 0.9, 2.0);
+    const fillLight = new THREE.DirectionalLight(0xeef5ec, 0.52);
+    fillLight.position.set(-1.6, 0.95, 2.1);
     scene.add(fillLight);
 
-    // Subtle Turntable Pedestal
-    const pedestalGeo = new THREE.CylinderGeometry(0.68, 0.74, 0.05, 16);
-    const pedestalMat = new THREE.MeshStandardMaterial({
-      color: 0x2c3b32,
-      roughness: 0.48,
-      metalness: 0.25,
-      flatShading: true,
+    // Refined 2-Tier Wood & Brushed Brass Turntable Pedestal
+    const lowerBaseGeo = new THREE.CylinderGeometry(0.76, 0.82, 0.048, 36);
+    const lowerBaseMat = new THREE.MeshStandardMaterial({
+      color: 0x243129,
+      roughness: 0.42,
+      metalness: 0.22,
     });
-    const pedestal = new THREE.Mesh(pedestalGeo, pedestalMat);
-    pedestal.position.y = -0.025;
-    scene.add(pedestal);
+    const lowerBase = new THREE.Mesh(lowerBaseGeo, lowerBaseMat);
+    lowerBase.position.y = -0.056;
+    scene.add(lowerBase);
 
-    const ringGeo = new THREE.RingGeometry(0.60, 0.63, 24);
-    const ringMat = new THREE.MeshBasicMaterial({
-      color: 0xcfa14b,
-      side: THREE.DoubleSide,
+    const upperDeckGeo = new THREE.CylinderGeometry(0.64, 0.68, 0.036, 36);
+    const upperDeckMat = new THREE.MeshStandardMaterial({
+      color: 0x3b2c22,
+      roughness: 0.55,
+      metalness: 0.08,
+    });
+    const upperDeck = new THREE.Mesh(upperDeckGeo, upperDeckMat);
+    upperDeck.position.y = -0.018;
+    scene.add(upperDeck);
+
+    const ringGeo = new THREE.TorusGeometry(0.635, 0.008, 10, 48);
+    const ringMat = new THREE.MeshStandardMaterial({
+      color: 0xd4aa54,
+      roughness: 0.28,
+      metalness: 0.85,
     });
     const ring = new THREE.Mesh(ringGeo, ringMat);
-    ring.rotation.x = -Math.PI / 2;
-    ring.position.y = 0.002;
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = 0.001;
     scene.add(ring);
+
+    // Soft Radial Contact Shadow Disc beneath character footwear
+    const shadowTex = createContactShadowTexture();
+    const shadowGeo = new THREE.PlaneGeometry(0.92, 0.92);
+    const shadowMat = new THREE.MeshBasicMaterial({
+      map: shadowTex,
+      transparent: true,
+      depthWrite: false,
+    });
+    const contactShadow = new THREE.Mesh(shadowGeo, shadowMat);
+    contactShadow.rotation.x = -Math.PI / 2;
+    contactShadow.position.y = 0.002;
+    scene.add(contactShadow);
 
     const handle = buildCompleteTeaArtisanCharacter(false, false);
     const pivot = new THREE.Group();
@@ -127,16 +195,49 @@ export const LowPolyCharacterPreview: React.FC = () => {
 
     let rafId = 0;
     let lastTime = performance.now();
+    let elapsed = 0;
 
     const tick = (now: number) => {
       const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
+      elapsed += dt;
 
       if (autoSpinRef.current && !draggingRef.current) {
-        yawRef.current += dt * 0.55;
+        yawRef.current += dt * (zoomCloseRef.current ? 0.24 : 0.48);
       }
       pivot.rotation.y = yawRef.current;
       pivot.rotation.x = THREE.MathUtils.clamp(pitchRef.current, -0.35, 0.45);
+
+      // Gentle idle breathing & head gaze sway
+      animateSeamlessHumanoid(handle.bones, elapsed, dt, {
+        isMoving: false,
+        walkPhase: 0,
+        walkSpeed: 0,
+        isPouring: false,
+        step: 'IDLE',
+        isSeated: false,
+        reducedMotion: false,
+      });
+
+      // Smooth damped camera transition between Full Body & Face/Hair Close-Up
+      const targetCamY = zoomCloseRef.current ? 1.54 : 1.02;
+      const targetCamZ = zoomCloseRef.current ? 1.02 : 2.62;
+      const targetLookY = zoomCloseRef.current ? 1.48 : 0.90;
+      camera.position.y = THREE.MathUtils.damp(
+        camera.position.y,
+        targetCamY,
+        6,
+        dt,
+      );
+      camera.position.z = THREE.MathUtils.damp(
+        camera.position.z,
+        targetCamZ,
+        6,
+        dt,
+      );
+      lookAtPos.y = THREE.MathUtils.damp(lookAtPos.y, targetLookY, 6, dt);
+      camera.lookAt(lookAtPos);
+
       renderer.render(scene, camera);
       rafId = requestAnimationFrame(tick);
     };
@@ -160,10 +261,17 @@ export const LowPolyCharacterPreview: React.FC = () => {
           }
         }
       });
-      pedestalGeo.dispose();
-      pedestalMat.dispose();
+      lowerBaseGeo.dispose();
+      lowerBaseMat.dispose();
+      upperDeckGeo.dispose();
+      upperDeckMat.dispose();
       ringGeo.dispose();
       ringMat.dispose();
+      shadowGeo.dispose();
+      shadowMat.dispose();
+      shadowTex.dispose();
+      envTarget.dispose();
+      pmremGenerator.dispose();
       renderer.dispose();
       if (renderer.domElement.parentNode === container) {
         container.removeChild(renderer.domElement);
@@ -177,7 +285,7 @@ export const LowPolyCharacterPreview: React.FC = () => {
         <div className="flex items-center gap-2">
           <Box className="h-4 w-4 text-[#8CD19A]" aria-hidden="true" />
           <span className="text-xs font-bold text-[#FAF8F3]">
-            ตัวอย่างโมเดล 3D: เจ้าบ้านชาโฉมใหม่ (โครงสร้างสมบูรณ์)
+            ตัวอย่างโมเดล 3D: เจ้าบ้านชาโฉมใหม่ (เพิ่มรายละเอียด HD)
           </span>
         </div>
         <span className="text-[10px] text-[#C5D8C9]">
@@ -217,10 +325,35 @@ export const LowPolyCharacterPreview: React.FC = () => {
       />
 
       <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
-          <span className="text-[11px] text-[#C5D8C9]">
-          3D Rig: 18 Bones · Sculpted Face, Hands, Ears & Two-Tone Footwear
+        <span className="text-[11px] text-[#C5D8C9]">
+          18 Bones · Silk Sheen, Hair Clearcoat, Detailed Eyes & Tailored Props
         </span>
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => {
+              soundEngine.playTap();
+              setZoomClose((v) => !v);
+            }}
+            className={`inline-flex min-h-[34px] items-center gap-1 rounded-lg border px-2.5 text-[11px] font-semibold transition-colors ${
+              zoomClose
+                ? 'border-[#8CD19A] bg-[#2E6F40] text-white'
+                : 'border-white/20 bg-white/10 text-[#E5EFE7] hover:bg-white/15'
+            }`}
+          >
+            {zoomClose ? (
+              <>
+                <ZoomOut className="h-3 w-3" aria-hidden="true" />
+                <span>เต็มตัว</span>
+              </>
+            ) : (
+              <>
+                <ZoomIn className="h-3 w-3" aria-hidden="true" />
+                <span>ซูมใบหน้า</span>
+              </>
+            )}
+          </button>
+
           <button
             type="button"
             onClick={() => {
@@ -262,7 +395,8 @@ export const LowPolyCharacterPreview: React.FC = () => {
             onClick={() => {
               soundEngine.playTap();
               yawRef.current = 0.32;
-              pitchRef.current = 0.08;
+              pitchRef.current = 0.06;
+              setZoomClose(false);
             }}
             aria-label="รีเซ็ตมุมกล้อง"
             className="inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-lg border border-white/20 bg-white/10 text-[#E5EFE7] hover:bg-white/15"

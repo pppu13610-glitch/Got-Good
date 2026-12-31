@@ -673,7 +673,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                         <History className="h-4 w-4 text-[#2E6F40]" aria-hidden="true" />
                         <span>
                           {updateAvailable && latestBrowserVersion
-                            ? `อัปเดตใหม่พร้อมใช้งาน (v${latestBrowserVersion})`
+                            ? `อัปเดตใหม่จาก @pppu13610-glitch (v${latestBrowserVersion})`
                             : `เช็คอัปเดตเวอร์ชั่น (v${CURRENT_APP_VERSION})`}
                         </span>
                       </motion.button>

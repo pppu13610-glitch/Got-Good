@@ -1,5 +1,11 @@
-import {GuestCharacter, GuestOrder, TimeOfDay} from '../types/tea';
+import {
+  EquipmentId,
+  GuestCharacter,
+  GuestOrder,
+  TimeOfDay,
+} from '../types/tea';
 import {getUnlockedTeas} from './progression';
+import {canBrewTeaWithEquipment, STARTER_TEA_ID, TEAS} from './teas';
 
 export const GUESTS: GuestCharacter[] = [
   {
@@ -968,8 +974,16 @@ export function createRandomGuestOrder(
   playerLevel = 1,
   previousGuestId?: string,
   timeOfDay: TimeOfDay = 'morning',
+  ownedEquipmentIds: EquipmentId[] = [],
 ): GuestOrder {
   const unlockedTeas = getUnlockedTeas(playerLevel);
+  const readyTeas = unlockedTeas.filter((t) =>
+    canBrewTeaWithEquipment(t, ownedEquipmentIds),
+  );
+  const orderableTeas =
+    readyTeas.length > 0
+      ? readyTeas
+      : [TEAS.find((t) => t.id === STARTER_TEA_ID) ?? TEAS[0]];
   const guestById = new Map(GUESTS.map((g) => [g.id, g]));
 
   const eligible = ORDER_TEMPLATES.filter((t) => {
@@ -978,7 +992,7 @@ export function createRandomGuestOrder(
     const shift = guest?.shiftPreference ?? 'any';
     if (timeOfDay === 'morning' && shift === 'night') return false;
     if (timeOfDay === 'night' && shift === 'day') return false;
-    return getTemplateUnlockedCandidates(t, unlockedTeas).length > 0;
+    return getTemplateUnlockedCandidates(t, orderableTeas).length > 0;
   });
 
   const nonRepeating = previousGuestId
@@ -1012,11 +1026,12 @@ export function createRandomGuestOrder(
 
   const guest = GUESTS.find((g) => g.id === picked.guestId) ?? GUESTS[0];
 
-  // Customer selects strictly ONE tea from unlocked teas that appear on the shop menu
-  const candidates = getTemplateUnlockedCandidates(picked, unlockedTeas);
-  const chosenPool = candidates.length > 0 ? candidates : unlockedTeas;
+  // Customer selects strictly ONE tea from teas on the shop menu that are ready to brew (owned equipment or starter tea)
+  const candidates = getTemplateUnlockedCandidates(picked, orderableTeas);
+  const chosenPool = candidates.length > 0 ? candidates : orderableTeas;
   const chosenTea =
-    chosenPool[Math.floor(Math.random() * chosenPool.length)] ?? unlockedTeas[0];
+    chosenPool[Math.floor(Math.random() * chosenPool.length)] ??
+    orderableTeas[0];
 
   const resolvedTemp = NATURALLY_ICED_TEA_IDS.has(chosenTea.id)
     ? 'iced'
